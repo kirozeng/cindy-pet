@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 3,
+  "id": "cindy-pet",
+  "name": "Cindy Pet",
+  "version": "0.1.2",
+  "minCindyVersion": "0.1.180",
+  "description": "养一只趴在聊天输入框上的冬日小猫。摸摸它、拖动它，或在装扮页换毛色、花纹、眼睛、项圈和名字。聊天挂载需支持 composerPet 的桌面版。",
+  "entry": "main.js",
+  "mcpApps": {
+    "ui": {
+      "resources": [
+        { "uri": "ui://cindy-pet/cat", "file": "pet.html" },
+        { "uri": "ui://cindy-pet/wardrobe", "file": "wardrobe.html" }
+      ],
+      "tools": {}
+    },
+    "host": {
+      "views": [
+        { "id": "cat", "title": "Cindy Pet", "resourceUri": "ui://cindy-pet/cat", "scope": "global" },
+        { "id": "wardrobe", "title": "Cindy Pet · 装扮", "resourceUri": "ui://cindy-pet/wardrobe", "scope": "global" }
+      ],
+      "contributions": [
+        { "id": "customize", "title": "Cindy Pet", "position": "settings.section", "view": "wardrobe" }
+      ],
+      "composerPet": {
+        "view": "cat", "width": 88, "height": 84, "overhang": 24,
+        "hitArea": [
+          { "x": 29, "y": 25 }, { "x": 33, "y": 25 }, { "x": 38, "y": 32 },
+          { "x": 45, "y": 32 }, { "x": 50, "y": 25 }, { "x": 53, "y": 25 },
+          { "x": 54, "y": 46 }, { "x": 64, "y": 53 }, { "x": 66, "y": 60 },
+          { "x": 29, "y": 60 }
+        ],
+        "menu": [
+          { "id": "wardrobe", "title": "装扮与取名" },
+          { "id": "pat", "title": "摸摸头" },
+          { "id": "play", "title": "逗一逗" }
+        ]
+      },
+      "settings": [
+        { "id": "nickname", "title": "宠物名字", "type": "string", "default": "", "maxLength": 24 },
+        { "id": "fur", "title": "毛色（#RRGGBB）", "type": "string", "default": "#1c1b21", "maxLength": 7 },
+        { "id": "eyes", "title": "眼睛颜色（#RRGGBB）", "type": "string", "default": "#fbf9f4", "maxLength": 7 },
+        { "id": "pattern", "title": "花纹", "type": "string", "default": "solid", "options": [
+          { "value": "solid", "label": "纯色" }, { "value": "tabby", "label": "虎斑" },
+          { "value": "bib", "label": "奶牛" }, { "value": "calico", "label": "三花" }
+        ] },
+        { "id": "collar", "title": "项圈", "type": "string", "default": "bell", "options": [
+          { "value": "none", "label": "不戴" }, { "value": "bell", "label": "铃铛" },
+          { "value": "bow", "label": "领结" }, { "value": "scarf", "label": "围巾" }
+        ] }
+      ]
+    }
+  }
+}

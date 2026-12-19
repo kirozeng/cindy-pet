@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256" role="img" aria-label="Cindy Pet F">
+<defs><linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#D09E12"/><stop offset="1" stop-color="#FFCA12"/></linearGradient></defs>
+<rect width="256" height="256" fill="url(#gold)"/>
+<path fill="#101013" d="M57 262Q84 207 78 155L146 160Q151 228 181 262Z"/>
+<g transform="rotate(-5 114 117)">
+<path fill="#101013" d="M40 122C40 96 43 57 55 32Q58 24 66 30Q85 46 98 72Q113 69 129 71Q144 51 176 34Q184 30 184 40L185 114C195 157 164 188 116 188C67 188 34 161 40 122Z"/>
+<g fill="none" stroke="#101013" stroke-width="2.8" stroke-linecap="round">
+<path d="M54 148Q34 143 15 144"/>
+<path d="M57 156Q37 157 19 166"/>
+<path d="M174 141Q197 132 220 135"/>
+<path d="M174 151Q197 146 216 151"/>
+</g>
+<g transform="translate(84 121) rotate(8)">
+<g transform="scale(1.0227272727272727 1)">
+<path fill="#fffaf0" d="M-22 1 C-22 -14 -13 -24 0 -24 C14 -24 22 -13 22 1 C22 16 13 24 0 24 C-14 24 -22 16 -22 1Z"/>
+</g>
+<ellipse cx="6" cy="3.5" rx="5.5" ry="9" fill="#101013"/>
+</g>
+<g transform="translate(148 120) rotate(-8)">
+<g transform="scale(0.9545454545454546 1)">
+<path fill="#fffaf0" d="M-22 1 C-22 -14 -13 -24 0 -24 C14 -24 22 -13 22 1 C22 16 13 24 0 24 C-14 24 -22 16 -22 1Z"/>
+</g>
+<ellipse cx="6" cy="3.5" rx="5.5" ry="9" fill="#101013"/>
+</g>
+<g transform="translate(119 140) scale(1)">
+<path fill="#fffaf0" d="M-4.9 -1.1 Q-4.7 -2.6 0 -2.6 Q4.9 -2.8 5 -1 Q5 .2 .7 3.2 Q0 3.8 -.9 3.2 Q-5 .35 -4.9 -1Z"/>
+</g>
+</g>
+<path fill="#fa4134" d="M75 190Q115 201 155 186L161 200Q121 218 73 205Z"/>
+<g transform="translate(117 211) rotate(-8) scale(1)">
+<circle r="12" fill="#101013"/>
+<circle r="9.5" fill="#e3e7f0"/>
+<path fill="#fff" d="M-8 0 A8.1 8.1 0 0 1 6 -5 Q-2 -6 -8 0"/>
+<circle cx="0" cy="2" r="2.9" fill="#24212a"/>
+<path fill="#24212a" d="M-1 3H1L1.6 10H-1.5Z"/>
+</g>
+<path fill="#101013" d="M157 261Q185 224 178 204C170 197 170 184 178 181C176 169 188 164 195 170C201 158 217 162 218 175C230 174 235 190 226 199Q217 217 223 261Z"/>
+<g transform="rotate(11 201 192)">
+<path fill="#F28A79" d="M190 200C190 192 195 186 201 186C208 186 215 195 214 200Q213 206 204 204Q201 203 198 204Q189 207 190 200Z"/>
+<g fill="#F28A79">
+<ellipse cx="185" cy="185" rx="4.2" ry="5.2"/>
+<ellipse cx="200" cy="175.8" rx="4.8" ry="6.2"/>
+<ellipse cx="216" cy="181.2" rx="4.4" ry="5.7"/>
+</g>
+</g>
+</svg>

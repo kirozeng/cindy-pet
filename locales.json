@@ -1,0 +1,695 @@
+{
+  "zh-CN": {
+    "ui": {
+      "pageTitle": "装扮与取名",
+      "name": "名字",
+      "placeholder": "还没取名",
+      "choose": "预设",
+      "fur": "毛色",
+      "pattern": "花纹",
+      "eyes": "眼睛",
+      "collar": "项圈",
+      "custom": "自选颜色",
+      "save": "保存",
+      "saved": "已保存",
+      "dirty": "未保存",
+      "saving": "保存中…",
+      "undo": "撤销",
+      "cat": "小猫互动预览",
+      "random": "随机搭配",
+      "retry": "重试",
+      "loading": "读取中…",
+      "preview": "本地预览",
+      "readError": "未能读取设置，请重试",
+      "writeError": "保存失败，已保留修改",
+      "connectionError": "无法连接 Cindy。",
+      "offline": "Cindy Pet 暂时离线",
+      "openSettings": "请从插件页打开",
+      "unsupportedLocal": "Cindy 0.1.180 暂不支持聊天宠物",
+      "unsupportedComposer": "聊天宠物需要支持该功能的桌面版及授权",
+      "hexColor": "十六进制颜色",
+      "hue": "色相",
+      "saturation": "饱和度",
+      "lightness": "明度",
+      "presets": [
+        "黑猫",
+        "橘猫",
+        "白猫",
+        "奶牛猫",
+        "三花猫"
+      ],
+      "patterns": [
+        "纯色",
+        "虎斑",
+        "奶牛",
+        "三花"
+      ],
+      "collars": [
+        "不戴",
+        "铃铛",
+        "领结",
+        "围巾"
+      ]
+    },
+    "manifest": {
+      "name": "Cindy Pet",
+      "description": "在插件详情里装扮和取名，并在支持的聊天输入框上陪伴。",
+      "whenToUse": "当用户想给聊天小猫换毛色、花纹、眼睛、项圈或名字时使用。",
+      "tools": {
+        "pet_profile": {
+          "description": "读取或保存本实例的猫咪装扮、名字与落点，供宠物及装扮页面使用。"
+        }
+      }
+    }
+  },
+  "zh-TW": {
+    "ui": {
+      "pageTitle": "裝扮與取名",
+      "name": "名字",
+      "placeholder": "尚未命名",
+      "choose": "預設",
+      "fur": "毛色",
+      "pattern": "花紋",
+      "eyes": "眼睛",
+      "collar": "項圈",
+      "custom": "自選顏色",
+      "save": "儲存",
+      "saved": "已儲存",
+      "dirty": "未儲存",
+      "saving": "儲存中…",
+      "undo": "復原",
+      "cat": "小貓互動預覽",
+      "random": "隨機搭配",
+      "retry": "重試",
+      "loading": "讀取中…",
+      "preview": "本機預覽",
+      "readError": "無法讀取設定，請重試",
+      "writeError": "儲存失敗，已保留變更",
+      "connectionError": "無法連線 Cindy。",
+      "offline": "Cindy Pet 暫時離線",
+      "openSettings": "請從插件頁開啟",
+      "unsupportedLocal": "Cindy 0.1.180 目前不支援聊天寵物",
+      "unsupportedComposer": "聊天寵物需要支援此功能的桌面版及授權",
+      "hexColor": "十六進位顏色",
+      "hue": "色相",
+      "saturation": "飽和度",
+      "lightness": "明度",
+      "presets": [
+        "黑貓",
+        "橘貓",
+        "白貓",
+        "乳牛貓",
+        "三花貓"
+      ],
+      "patterns": [
+        "純色",
+        "虎斑",
+        "乳牛",
+        "三花"
+      ],
+      "collars": [
+        "不戴",
+        "鈴鐺",
+        "蝴蝶結",
+        "圍巾"
+      ]
+    },
+    "manifest": {
+      "name": "Cindy Pet",
+      "description": "在插件詳情裡裝扮和取名，並在支援的聊天輸入框上陪伴。",
+      "whenToUse": "當使用者想替聊天小貓更換毛色、花紋、眼睛、項圈或名字時使用。",
+      "tools": {
+        "pet_profile": {
+          "description": "讀取或儲存此實例的貓咪裝扮、名字與落點，供寵物及裝扮頁面使用。"
+        }
+      }
+    }
+  },
+  "en": {
+    "ui": {
+      "pageTitle": "Customize your cat",
+      "name": "Name",
+      "placeholder": "No name yet",
+      "choose": "Presets",
+      "fur": "Coat",
+      "pattern": "Pattern",
+      "eyes": "Eyes",
+      "collar": "Collar",
+      "custom": "Custom color",
+      "save": "Save",
+      "saved": "Saved",
+      "dirty": "Unsaved",
+      "saving": "Saving…",
+      "undo": "Undo",
+      "cat": "Interactive cat preview",
+      "random": "Shuffle",
+      "retry": "Retry",
+      "loading": "Loading…",
+      "preview": "Local preview",
+      "readError": "Cannot load settings. Try again",
+      "writeError": "Save failed. Edits kept",
+      "connectionError": "Could not connect to Cindy.",
+      "offline": "Cindy Pet is temporarily offline",
+      "openSettings": "Open it from the plugin page",
+      "unsupportedLocal": "Chat pets are unavailable in Cindy 0.1.180",
+      "unsupportedComposer": "Chat pets require desktop support and approval",
+      "hexColor": "Hex color",
+      "hue": "Hue",
+      "saturation": "Saturation",
+      "lightness": "Lightness",
+      "presets": [
+        "Black",
+        "Ginger",
+        "White",
+        "Tuxedo",
+        "Calico"
+      ],
+      "patterns": [
+        "Solid",
+        "Tabby",
+        "Bib",
+        "Calico"
+      ],
+      "collars": [
+        "None",
+        "Bell",
+        "Bow",
+        "Scarf"
+      ]
+    },
+    "manifest": {
+      "name": "Cindy Pet",
+      "description": "Customize and name your cat in the plugin details, then keep it beside supported chat composers.",
+      "whenToUse": "Use when a user wants to change the chat cat's coat, pattern, eyes, collar, or name.",
+      "tools": {
+        "pet_profile": {
+          "description": "Read or save this instance’s cat appearance, name, and perch position for the pet and wardrobe pages."
+        }
+      }
+    }
+  },
+  "ja": {
+    "ui": {
+      "pageTitle": "猫をカスタマイズ",
+      "name": "名前",
+      "placeholder": "まだ名前がありません",
+      "choose": "プリセット",
+      "fur": "毛色",
+      "pattern": "模様",
+      "eyes": "目",
+      "collar": "首輪",
+      "custom": "カスタムカラー",
+      "save": "保存",
+      "saved": "保存済み",
+      "dirty": "未保存",
+      "saving": "保存中…",
+      "undo": "元に戻す",
+      "cat": "猫のインタラクティブプレビュー",
+      "random": "ランダム",
+      "retry": "再試行",
+      "loading": "読み込み中…",
+      "preview": "ローカルプレビュー",
+      "readError": "設定を読み込めません。再試行してください",
+      "writeError": "保存に失敗しました。変更は保持されています",
+      "connectionError": "Cindy に接続できません。",
+      "offline": "Cindy Pet は一時的にオフラインです",
+      "openSettings": "プラグインページから開いてください",
+      "unsupportedLocal": "Cindy 0.1.180 ではチャットペットを利用できません",
+      "unsupportedComposer": "チャットペットには対応デスクトップ版と承認が必要です",
+      "hexColor": "16進数カラー",
+      "hue": "色相",
+      "saturation": "彩度",
+      "lightness": "明度",
+      "presets": [
+        "黒猫",
+        "茶トラ",
+        "白猫",
+        "ハチワレ",
+        "三毛猫"
+      ],
+      "patterns": [
+        "単色",
+        "トラ柄",
+        "ハチワレ",
+        "三毛"
+      ],
+      "collars": [
+        "なし",
+        "鈴",
+        "蝶ネクタイ",
+        "スカーフ"
+      ]
+    },
+    "manifest": {
+      "name": "Cindy Pet",
+      "description": "プラグイン詳細で猫を着せ替えたり名前を付けたりし、対応するチャット入力欄に表示します。",
+      "whenToUse": "チャット猫の毛色、模様、目、首輪、名前を変更したいときに使います。",
+      "tools": {
+        "pet_profile": {
+          "description": "このインスタンスの猫の外見、名前、配置位置を読み取り、ペットと着せ替えページで保存します。"
+        }
+      }
+    }
+  },
+  "ko": {
+    "ui": {
+      "pageTitle": "고양이 꾸미기",
+      "name": "이름",
+      "placeholder": "아직 이름이 없습니다",
+      "choose": "프리셋",
+      "fur": "털 색",
+      "pattern": "무늬",
+      "eyes": "눈",
+      "collar": "목걸이",
+      "custom": "사용자 지정 색상",
+      "save": "저장",
+      "saved": "저장됨",
+      "dirty": "저장하지 않음",
+      "saving": "저장 중…",
+      "undo": "되돌리기",
+      "cat": "고양이 인터랙티브 미리보기",
+      "random": "무작위 조합",
+      "retry": "다시 시도",
+      "loading": "불러오는 중…",
+      "preview": "로컬 미리보기",
+      "readError": "설정을 불러오지 못했습니다. 다시 시도하세요",
+      "writeError": "저장하지 못했습니다. 변경 내용은 유지됩니다",
+      "connectionError": "Cindy에 연결할 수 없습니다.",
+      "offline": "Cindy Pet가 일시적으로 오프라인입니다",
+      "openSettings": "플러그인 페이지에서 열어 주세요",
+      "unsupportedLocal": "Cindy 0.1.180에서는 채팅 펫을 사용할 수 없습니다",
+      "unsupportedComposer": "채팅 펫에는 지원되는 데스크톱 버전과 승인이 필요합니다",
+      "hexColor": "16진수 색상",
+      "hue": "색조",
+      "saturation": "채도",
+      "lightness": "명도",
+      "presets": [
+        "검은 고양이",
+        "주황 고양이",
+        "흰 고양이",
+        "턱시도 고양이",
+        "삼색 고양이"
+      ],
+      "patterns": [
+        "단색",
+        "줄무늬",
+        "턱시도",
+        "삼색"
+      ],
+      "collars": [
+        "없음",
+        "방울",
+        "리본",
+        "스카프"
+      ]
+    },
+    "manifest": {
+      "name": "Cindy Pet",
+      "description": "플러그인 상세에서 고양이를 꾸미고 이름을 정한 뒤 지원되는 채팅 입력창에 곁에 둘 수 있습니다.",
+      "whenToUse": "채팅 고양이의 털 색, 무늬, 눈, 목걸이 또는 이름을 바꾸고 싶을 때 사용합니다.",
+      "tools": {
+        "pet_profile": {
+          "description": "이 인스턴스의 고양이 외형, 이름, 위치를 읽고 펫과 꾸미기 페이지에서 저장합니다."
+        }
+      }
+    }
+  },
+  "es": {
+    "ui": {
+      "pageTitle": "Personaliza tu gato",
+      "name": "Nombre",
+      "placeholder": "Aún no tiene nombre",
+      "choose": "Preajustes",
+      "fur": "Pelaje",
+      "pattern": "Patrón",
+      "eyes": "Ojos",
+      "collar": "Collar",
+      "custom": "Color personalizado",
+      "save": "Guardar",
+      "saved": "Guardado",
+      "dirty": "Sin guardar",
+      "saving": "Guardando…",
+      "undo": "Deshacer",
+      "cat": "Vista previa interactiva del gato",
+      "random": "Combinar al azar",
+      "retry": "Reintentar",
+      "loading": "Cargando…",
+      "preview": "Vista previa local",
+      "readError": "No se pueden cargar los ajustes. Inténtalo de nuevo",
+      "writeError": "No se pudo guardar. Se conservaron los cambios",
+      "connectionError": "No se pudo conectar con Cindy.",
+      "offline": "Cindy Pet está temporalmente sin conexión",
+      "openSettings": "Ábrelo desde la página del complemento",
+      "unsupportedLocal": "Los gatos de chat no están disponibles en Cindy 0.1.180",
+      "unsupportedComposer": "Los gatos de chat requieren compatibilidad de escritorio y aprobación",
+      "hexColor": "Color hexadecimal",
+      "hue": "Tono",
+      "saturation": "Saturación",
+      "lightness": "Luminosidad",
+      "presets": [
+        "Negro",
+        "Atigrado naranja",
+        "Blanco",
+        "Bicolor",
+        "Tricolor"
+      ],
+      "patterns": [
+        "Sólido",
+        "Atigrado",
+        "Bicolor",
+        "Tricolor"
+      ],
+      "collars": [
+        "Ninguno",
+        "Campana",
+        "Lazo",
+        "Bufanda"
+      ]
+    },
+    "manifest": {
+      "name": "Cindy Pet",
+      "description": "Personaliza y pon nombre a tu gato desde los detalles del complemento, y mantenlo junto a los compositores de chat compatibles.",
+      "whenToUse": "Úsalo cuando alguien quiera cambiar el pelaje, patrón, ojos, collar o nombre del gato del chat.",
+      "tools": {
+        "pet_profile": {
+          "description": "Lee o guarda el aspecto, el nombre y la posición del gato de esta instancia para el gato y el vestidor."
+        }
+      }
+    }
+  },
+  "fr": {
+    "ui": {
+      "pageTitle": "Personnaliser votre chat",
+      "name": "Nom",
+      "placeholder": "Pas encore de nom",
+      "choose": "Préréglages",
+      "fur": "Pelage",
+      "pattern": "Motif",
+      "eyes": "Yeux",
+      "collar": "Collier",
+      "custom": "Couleur personnalisée",
+      "save": "Enregistrer",
+      "saved": "Enregistré",
+      "dirty": "Non enregistré",
+      "saving": "Enregistrement…",
+      "undo": "Annuler",
+      "cat": "Aperçu interactif du chat",
+      "random": "Mélanger",
+      "retry": "Réessayer",
+      "loading": "Chargement…",
+      "preview": "Aperçu local",
+      "readError": "Impossible de charger les réglages. Réessayez",
+      "writeError": "Échec de l’enregistrement. Les modifications sont conservées",
+      "connectionError": "Impossible de se connecter à Cindy.",
+      "offline": "Cindy Pet est temporairement hors ligne",
+      "openSettings": "Ouvrez-le depuis la page du plugin",
+      "unsupportedLocal": "Les chats de conversation ne sont pas disponibles dans Cindy 0.1.180",
+      "unsupportedComposer": "Les chats de conversation nécessitent la prise en charge du bureau et une approbation",
+      "hexColor": "Couleur hexadécimale",
+      "hue": "Teinte",
+      "saturation": "Saturation",
+      "lightness": "Luminosité",
+      "presets": [
+        "Noir",
+        "Roux",
+        "Blanc",
+        "Bicolore",
+        "Écaille de tortue"
+      ],
+      "patterns": [
+        "Uni",
+        "Tigré",
+        "Bicolore",
+        "Écaille de tortue"
+      ],
+      "collars": [
+        "Aucun",
+        "Clochette",
+        "Nœud",
+        "Écharpe"
+      ]
+    },
+    "manifest": {
+      "name": "Cindy Pet",
+      "description": "Personnalisez et nommez votre chat dans les détails du plugin, puis gardez-le près des compositeurs de chat compatibles.",
+      "whenToUse": "À utiliser pour modifier le pelage, le motif, les yeux, le collier ou le nom du chat.",
+      "tools": {
+        "pet_profile": {
+          "description": "Lire ou enregistrer l’apparence, le nom et la position du chat de cette instance pour le chat et la garde-robe."
+        }
+      }
+    }
+  },
+  "de": {
+    "ui": {
+      "pageTitle": "Deine Katze gestalten",
+      "name": "Name",
+      "placeholder": "Noch kein Name",
+      "choose": "Vorlagen",
+      "fur": "Fellfarbe",
+      "pattern": "Muster",
+      "eyes": "Augen",
+      "collar": "Halsband",
+      "custom": "Eigene Farbe",
+      "save": "Speichern",
+      "saved": "Gespeichert",
+      "dirty": "Nicht gespeichert",
+      "saving": "Wird gespeichert…",
+      "undo": "Rückgängig",
+      "cat": "Interaktive Katzenvorschau",
+      "random": "Zufällig kombinieren",
+      "retry": "Erneut versuchen",
+      "loading": "Wird geladen…",
+      "preview": "Lokale Vorschau",
+      "readError": "Einstellungen konnten nicht geladen werden. Erneut versuchen",
+      "writeError": "Speichern fehlgeschlagen. Änderungen bleiben erhalten",
+      "connectionError": "Verbindung mit Cindy nicht möglich.",
+      "offline": "Cindy Pet ist vorübergehend offline",
+      "openSettings": "Auf der Plugin-Seite öffnen",
+      "unsupportedLocal": "Chat-Katzen sind in Cindy 0.1.180 nicht verfügbar",
+      "unsupportedComposer": "Chat-Katzen benötigen Desktop-Unterstützung und eine Genehmigung",
+      "hexColor": "Hex-Farbe",
+      "hue": "Farbton",
+      "saturation": "Sättigung",
+      "lightness": "Helligkeit",
+      "presets": [
+        "Schwarz",
+        "Orange",
+        "Weiß",
+        "Kuhflecken",
+        "Schildpatt"
+      ],
+      "patterns": [
+        "Einfarbig",
+        "Getigert",
+        "Kuhflecken",
+        "Schildpatt"
+      ],
+      "collars": [
+        "Keines",
+        "Glocke",
+        "Schleife",
+        "Schal"
+      ]
+    },
+    "manifest": {
+      "name": "Cindy Pet",
+      "description": "Gestalte und benenne deine Katze in den Plugin-Details und zeige sie in unterstützten Chat-Eingabefeldern.",
+      "whenToUse": "Verwende es, wenn Fellfarbe, Muster, Augen, Halsband oder Name der Chat-Katze geändert werden sollen.",
+      "tools": {
+        "pet_profile": {
+          "description": "Liest oder speichert Aussehen, Name und Position der Katze dieser Instanz für Haustier und Garderobe."
+        }
+      }
+    }
+  },
+  "pt-PT": {
+    "ui": {
+      "pageTitle": "Personalizar o seu gato",
+      "name": "Nome",
+      "placeholder": "Ainda sem nome",
+      "choose": "Predefinições",
+      "fur": "Pelagem",
+      "pattern": "Padrão",
+      "eyes": "Olhos",
+      "collar": "Coleira",
+      "custom": "Cor personalizada",
+      "save": "Guardar",
+      "saved": "Guardado",
+      "dirty": "Não guardado",
+      "saving": "A guardar…",
+      "undo": "Anular",
+      "cat": "Pré-visualização interativa do gato",
+      "random": "Combinar aleatoriamente",
+      "retry": "Tentar novamente",
+      "loading": "A carregar…",
+      "preview": "Pré-visualização local",
+      "readError": "Não foi possível carregar as definições. Tente novamente",
+      "writeError": "Falha ao guardar. As alterações foram mantidas",
+      "connectionError": "Não foi possível ligar ao Cindy.",
+      "offline": "O Cindy Pet está temporariamente offline",
+      "openSettings": "Abra-o na página do plugin",
+      "unsupportedLocal": "Os gatos de chat não estão disponíveis no Cindy 0.1.180",
+      "unsupportedComposer": "Os gatos de chat requerem suporte de ambiente de trabalho e aprovação",
+      "hexColor": "Cor hexadecimal",
+      "hue": "Matiz",
+      "saturation": "Saturação",
+      "lightness": "Luminosidade",
+      "presets": [
+        "Preto",
+        "Ruivo",
+        "Branco",
+        "Tuxedo",
+        "Tricolor"
+      ],
+      "patterns": [
+        "Sólido",
+        "Tigrado",
+        "Tuxedo",
+        "Tricolor"
+      ],
+      "collars": [
+        "Nenhuma",
+        "Sino",
+        "Laço",
+        "Cachecol"
+      ]
+    },
+    "manifest": {
+      "name": "Cindy Pet",
+      "description": "Personalize e dê um nome ao seu gato nos detalhes do plugin e mantenha-o junto aos compositores de chat compatíveis.",
+      "whenToUse": "Use quando quiser alterar a pelagem, o padrão, os olhos, a coleira ou o nome do gato de chat.",
+      "tools": {
+        "pet_profile": {
+          "description": "Lê ou guarda o aspeto, o nome e a posição do gato desta instância para o animal e o guarda-roupa."
+        }
+      }
+    }
+  },
+  "pt-BR": {
+    "ui": {
+      "pageTitle": "Personalize seu gato",
+      "name": "Nome",
+      "placeholder": "Ainda sem nome",
+      "choose": "Predefinições",
+      "fur": "Pelagem",
+      "pattern": "Padrão",
+      "eyes": "Olhos",
+      "collar": "Coleira",
+      "custom": "Cor personalizada",
+      "save": "Salvar",
+      "saved": "Salvo",
+      "dirty": "Não salvo",
+      "saving": "Salvando…",
+      "undo": "Desfazer",
+      "cat": "Prévia interativa do gato",
+      "random": "Combinar aleatoriamente",
+      "retry": "Tentar novamente",
+      "loading": "Carregando…",
+      "preview": "Prévia local",
+      "readError": "Não foi possível carregar as configurações. Tente novamente",
+      "writeError": "Falha ao salvar. As alterações foram mantidas",
+      "connectionError": "Não foi possível conectar ao Cindy.",
+      "offline": "O Cindy Pet está temporariamente offline",
+      "openSettings": "Abra pela página do plugin",
+      "unsupportedLocal": "Gatos de chat não estão disponíveis no Cindy 0.1.180",
+      "unsupportedComposer": "Gatos de chat exigem suporte para desktop e aprovação",
+      "hexColor": "Cor hexadecimal",
+      "hue": "Matiz",
+      "saturation": "Saturação",
+      "lightness": "Luminosidade",
+      "presets": [
+        "Preto",
+        "Laranja",
+        "Branco",
+        "Tuxedo",
+        "Tricolor"
+      ],
+      "patterns": [
+        "Sólido",
+        "Tigrado",
+        "Tuxedo",
+        "Tricolor"
+      ],
+      "collars": [
+        "Nenhuma",
+        "Sino",
+        "Laço",
+        "Cachecol"
+      ]
+    },
+    "manifest": {
+      "name": "Cindy Pet",
+      "description": "Personalize e dê um nome ao seu gato nos detalhes do plugin e mantenha-o junto aos compositores de chat compatíveis.",
+      "whenToUse": "Use quando quiser mudar a pelagem, o padrão, os olhos, a coleira ou o nome do gato de chat.",
+      "tools": {
+        "pet_profile": {
+          "description": "Lê ou salva a aparência, o nome e a posição do gato desta instância para o pet e o guarda-roupa."
+        }
+      }
+    }
+  },
+  "id": {
+    "ui": {
+      "pageTitle": "Sesuaikan kucing Anda",
+      "name": "Nama",
+      "placeholder": "Belum ada nama",
+      "choose": "Preset",
+      "fur": "Warna bulu",
+      "pattern": "Pola",
+      "eyes": "Mata",
+      "collar": "Kalung",
+      "custom": "Warna khusus",
+      "save": "Simpan",
+      "saved": "Tersimpan",
+      "dirty": "Belum disimpan",
+      "saving": "Menyimpan…",
+      "undo": "Urungkan",
+      "cat": "Pratinjau kucing interaktif",
+      "random": "Acak",
+      "retry": "Coba lagi",
+      "loading": "Memuat…",
+      "preview": "Pratinjau lokal",
+      "readError": "Tidak dapat memuat pengaturan. Coba lagi",
+      "writeError": "Gagal menyimpan. Perubahan tetap dipertahankan",
+      "connectionError": "Tidak dapat terhubung ke Cindy.",
+      "offline": "Cindy Pet sedang offline",
+      "openSettings": "Buka dari halaman plugin",
+      "unsupportedLocal": "Kucing chat tidak tersedia di Cindy 0.1.180",
+      "unsupportedComposer": "Kucing chat memerlukan dukungan desktop dan persetujuan",
+      "hexColor": "Warna heksadesimal",
+      "hue": "Rona",
+      "saturation": "Saturasi",
+      "lightness": "Kecerahan",
+      "presets": [
+        "Hitam",
+        "Jingga",
+        "Putih",
+        "Tuxedo",
+        "Calico"
+      ],
+      "patterns": [
+        "Solid",
+        "Tabby",
+        "Tuxedo",
+        "Calico"
+      ],
+      "collars": [
+        "Tidak ada",
+        "Lonceng",
+        "Pita",
+        "Syal"
+      ]
+    },
+    "manifest": {
+      "name": "Cindy Pet",
+      "description": "Sesuaikan dan beri nama kucing Anda di detail plugin, lalu tampilkan di kolom chat yang didukung.",
+      "whenToUse": "Gunakan saat pengguna ingin mengubah bulu, pola, mata, kalung, atau nama kucing chat.",
+      "tools": {
+        "pet_profile": {
+          "description": "Baca atau simpan tampilan, nama, dan posisi kucing pada instans ini untuk pet dan halaman pakaian."
+        }
+      }
+    }
+  }
+}

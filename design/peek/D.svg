@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256" role="img" aria-label="Cindy Pet D">
+<defs><linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#EDAA08"/><stop offset="1" stop-color="#FFD735"/></linearGradient></defs>
+<rect width="256" height="256" fill="url(#gold)"/>
+<path fill="#101013" d="M56 262Q81 227 88 184H169Q173 226 201 262Z"/>
+<g transform="rotate(6 128 132)">
+<path fill="#101013" d="M34 130Q32 91 44 46Q47 37 55 42Q78 54 96 78Q126 70 157 77Q181 50 202 41Q210 37 211 47Q222 86 220 124C236 175 195 207 127 208C61 209 25 180 34 130Z"/>
+<g fill="none" stroke="#101013" stroke-width="2.8" stroke-linecap="round">
+<path d="M49 155Q31 149 11 152"/>
+<path d="M51 165Q27 164 12 171"/>
+<path d="M205 152Q224 146 244 148"/>
+<path d="M203 162Q227 159 246 168"/>
+</g>
+<g transform="translate(87 131) rotate(-4)">
+<g transform="scale(1.3727272727272728 1.25)">
+<path fill="#fffaf0" d="M-22 1 C-22 -14 -13 -24 0 -24 C14 -24 22 -13 22 1 C22 16 13 24 0 24 C-14 24 -22 16 -22 1Z"/>
+</g>
+<ellipse cx="-7" cy="-4" rx="7.5" ry="11" fill="#101013"/>
+</g>
+<g transform="translate(164 131) rotate(5)">
+<g transform="scale(1.3727272727272728 1.25)">
+<path fill="#fffaf0" d="M-22 1 C-22 -14 -13 -24 0 -24 C14 -24 22 -13 22 1 C22 16 13 24 0 24 C-14 24 -22 16 -22 1Z"/>
+</g>
+<ellipse cx="-8" cy="-4" rx="7.5" ry="11" fill="#101013"/>
+</g>
+<g transform="translate(124 153) scale(1.1)">
+<path fill="#fffaf0" d="M-4.9 -1.1 Q-4.7 -2.6 0 -2.6 Q4.9 -2.8 5 -1 Q5 .2 .7 3.2 Q0 3.8 -.9 3.2 Q-5 .35 -4.9 -1Z"/>
+</g>
+</g>
+<path fill="#fa4134" d="M82 205Q122 221 176 210L182 226Q127 238 77 219Z"/>
+<g transform="translate(128 229) rotate(-6) scale(1.08)">
+<circle r="12" fill="#101013"/>
+<circle r="9.5" fill="#e3e7f0"/>
+<path fill="#fff" d="M-8 0 A8.1 8.1 0 0 1 6 -5 Q-2 -6 -8 0"/>
+<circle cx="0" cy="2" r="2.9" fill="#24212a"/>
+<path fill="#24212a" d="M-1 3H1L1.6 10H-1.5Z"/>
+</g>
+</svg>

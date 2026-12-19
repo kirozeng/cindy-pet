@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 3,
+  "id": "cindy-pet",
+  "name": "Cindy Pet",
+  "icon": "assets/icon.png",
+  "version": "0.1.3",
+  "minCindyVersion": "0.1.180",
+  "description": "Customize and name your cat in the plugin details and preview its interactions.",
+  "entry": "main.js",
+  "settingsHtml": "settings.html",
+  "whenToUse": "Use when a user wants to customize the cat or preview its interactions."
+}

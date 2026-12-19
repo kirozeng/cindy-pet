@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 3,
+  "id": "cindy-pet",
+  "name": "Cindy Pet",
+  "version": "0.1.4-dev.3",
+  "minCindyVersion": "0.1.184",
+  "description": "在插件详情里装扮和取名。聊天挂载需要支持 composerPet 的桌面端并批准宠物事件，启用后在已有本机聊天自动出现。",
+  "entry": "main.js",
+  "settingsHtml": "settings.html",
+  "mcpApps": {
+    "ui": {
+      "resources": [
+        {
+          "uri": "ui://cindy-pet/cat",
+          "file": "pet.html"
+        },
+        {
+          "uri": "ui://cindy-pet/wardrobe",
+          "file": "wardrobe.html"
+        }
+      ],
+      "tools": {
+        "pet_profile": {
+          "visibility": [
+            "app"
+          ]
+        }
+      }
+    },
+    "host": {
+      "views": [
+        {
+          "id": "cat",
+          "title": "小猫互动预览",
+          "resourceUri": "ui://cindy-pet/cat",
+          "scope": "global"
+        },
+        {
+          "id": "wardrobe",
+          "title": "装扮与取名",
+          "resourceUri": "ui://cindy-pet/wardrobe",
+          "scope": "global"
+        }
+      ],
+      "composerPet": {
+        "view": "cat",
+        "width": 88,
+        "height": 84,
+        "overhang": 24,
+        "hitArea": [
+          {
+            "x": 29,
+            "y": 25
+          },
+          {
+            "x": 33,
+            "y": 25
+          },
+          {
+            "x": 38,
+            "y": 32
+          },
+          {
+            "x": 45,
+            "y": 32
+          },
+          {
+            "x": 50,
+            "y": 25
+          },
+          {
+            "x": 53,
+            "y": 25
+          },
+          {
+            "x": 54,
+            "y": 46
+          },
+          {
+            "x": 64,
+            "y": 53
+          },
+          {
+            "x": 66,
+            "y": 60
+          },
+          {
+            "x": 29,
+            "y": 60
+          }
+        ],
+        "menu": [
+          {
+            "id": "wardrobe",
+            "title": "装扮与取名"
+          },
+          {
+            "id": "pat",
+            "title": "摸摸头"
+          },
+          {
+            "id": "play",
+            "title": "逗一逗"
+          }
+        ]
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "pet_profile",
+      "description": "仅读取或保存本实例的猫咪外观与名字，供宠物及装扮页面使用。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "operation": {
+            "enum": [
+              "get",
+              "update"
+            ]
+          },
+          "patch": {
+            "type": "object",
+            "properties": {
+              "nickname": {
+                "type": "string",
+                "maxLength": 24
+              },
+              "fur": {
+                "type": "string",
+                "maxLength": 24
+              },
+              "eyes": {
+                "type": "string",
+                "maxLength": 24
+              },
+              "collar": {
+                "type": "string",
+                "maxLength": 24
+              },
+              "pattern": {
+                "type": "string",
+                "maxLength": 24
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "operation"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}
