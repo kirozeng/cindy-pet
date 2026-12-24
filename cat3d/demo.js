@@ -187,8 +187,14 @@ function carry(ms, path, grab) {
   play(ms, t => { const [dx, lift] = path(t); drag.left = clamp(left + dx * way, 0, room); drag.lift = lift }, () => { release(); setTimeout(() => roll(), 50) })
 }
 const ease = t => t * t * (3 - 2 * t)
+function hover(x, y, ms) { all({ kind: 'leave' }); all({ kind: 'enter', x, y }); setTimeout(() => all({ kind: 'leave' }), ms + 1800) }
 const acts = {
   orbit() { inside = true; play(5200, t => { const a = t * Math.PI * 2; all({ kind: 'pointer', x: 44 + Math.sin(a) * 125, y: 44 + Math.cos(a) * 88 }) }, () => setTimeout(() => { if (!script) all({ kind: 'leave' }); inside = false }, 1600)) },
+  tap() { all({ kind: 'enter', x: 30, y: 38 }); tap(30, 38) },
+  double() { tap(40, 38); tap(40, 38) },
+  tail() { tap(62, 62) },
+  stretch() { hover(32, 60, 420) },
+  wave() { all({ kind: 'enter', x: 44, y: 40 }); setTimeout(() => { all({ kind: 'leave' }); setTimeout(() => { all({ kind: 'enter', x: 50, y: 40 }); setTimeout(() => all({ kind: 'leave' }), 1400) }, 700) }, 60) },
   pat() { all({ kind: 'enter', x: 40, y: 20 }); tap(30, 22) },
   swing() { carry(2600, t => [Math.sin(t * Math.PI * 4) * 46 * (1 - t * .4) + 50 * t, 78 * ease(Math.min(1, t * 4))], false) },
   grip() { carry(900, t => [50 * ease(t), 120 * ease(Math.min(1, t * 1.6))], true) },

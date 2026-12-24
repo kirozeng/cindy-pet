@@ -3,7 +3,9 @@
 import { MAX_VERTS, STRIDE } from './gl.ts'
 
 export const TAIL = 8
-const BEND = Math.cos(50 * Math.PI / 180)
+// The pose names eight guide points. The tail itself is a chain of short equal
+// links that only ever turn, so it can neither crumple nor change its length.
+const LINKS = 16
 // Flat channel layout. Every channel gets its own spring, so a pose change
 // travels through the body instead of cross-fading.
 export const H = 0, M = 4, C = 8, N = 12, HEAD = 16          // hip, mid, chest, neck: x y z r. head: x y z
@@ -30,26 +32,28 @@ function pose(s: Sketch) {
   return out
 }
 const upright: P3[] = [[0,29,-28],[0,31,-37],[1,37,-43],[3,46,-45],[5,55,-43],[7,63,-39],[8,69,-34],[8,72,-28]]
+// Sitting with the tail up: pleased, or asking what that was.
+const raised: P3[] = [[-2.7,6.8,-25.0],[12.5,6.5,-24.0],[23.8,12.8,-23.0],[28.5,22.5,-22.0],[28.1,32.7,-21.0],[29.6,42.1,-20.0],[36.3,49.0,-19.0],[44.9,48.5,-18.0]]
 export const poses = {
   // Rounded back, chest up, two front legs together. The tail leaves the rump
   // sideways, drops over the ledge and turns its tip back in.
   sit: pose({ hip: [15.8,-15,16.8], mid: [23.5,-7.5,15.6], chest: [25,3.5,13], neck: [33,7,10.5], head: [43.5,10],
     shoulder: [7.6,22,8,6.6], paw: [7.4,2.6,15.5], joint: [9,14,-10,11], knee: [14.2,10.5,.5,8.6], foot: [13,2.8,9],
-    tail: [[3,8,-26],[13,7,-31],[23,4.5,-28],[29.5,-2,-20],[29.5,-10,-12],[23.5,-15,-8],[15.5,-14.8,-7],[9,-12.4,-7]] }),
+    tail: [[10.1,10.8,-25],[20.5,8.1,-24.1],[27.9,2.7,-21.8],[30.6,-3.8,-18.7],[28.3,-9.9,-15.3],[21.8,-13.9,-12.2],[13.1,-15,-9.9],[4.4,-12.9,-9]] }),
   stand: pose({ hip: [29,-17,12.6], mid: [31.5,-5,12.4], chest: [29,8,12.2], neck: [38,15,9.8], head: [49,19],
     shoulder: [7,25,9,6.6], paw: [7,2.6,12], joint: [7.4,25,-17,8.8], knee: [8.6,14,-14,6.2], foot: [7.6,2.6,-19],
     tail: upright }),
   // Weight gathered over all four feet, before a rise, a pounce or a landing.
   crouch: pose({ hip: [17,-15,14.8], mid: [19.5,-4,14.2], chest: [15.5,8,12.4], neck: [22,14,10], head: [31.5,18],
     shoulder: [9,17,9,6.4], paw: [9.4,2.6,16], joint: [9.4,15,-14,10.5], knee: [14,10,-7,7.4], foot: [12,2.7,-8],
-    tail: [[1,14,-28],[3,13,-37],[7,12,-44],[13,11,-48],[20,10,-48],[26,10,-45],[30,12,-41],[32,15,-37]] }),
+    tail: [[9.4,8.7,-30],[20.7,7.1,-29],[29.5,3.2,-26.4],[33.9,-2.2,-22.9],[33.3,-7.5,-19.1],[28.3,-11.4,-15.6],[20.6,-13.1,-13],[12.1,-12.2,-12]] }),
   bow: pose({ hip: [33,-19,12.4], mid: [26,-7,12.2], chest: [13.5,8,11.6], neck: [18,16,9.6], head: [27,22],
     shoulder: [8,13,11,6.2], paw: [8.8,2.4,37], joint: [7.6,30,-19,8.8], knee: [8.6,17,-15,6.2], foot: [8,2.6,-21],
     tail: [[0,37,-29],[0,41,-37],[0,47,-43],[1,55,-46],[2,63,-46],[3,70,-42],[4,74,-36],[4,75,-30]] }),
   // Chin on the ledge, back rising behind it, tail hanging and hooked.
   sleep: pose({ hip: [16,-17,16.8], mid: [21,-5,16.4], chest: [15,8,13.2], neck: [16,15,10.6], head: [19,22],
     shoulder: [9.5,11,12,6.2], paw: [9.5,1.8,24], joint: [10.5,12.5,-15,11.4], knee: [15.4,9.4,-6,8.8], foot: [13.6,2.6,2.5],
-    tail: [[5,8,-33],[14,6,-36],[23,1,-33],[28,-7,-26],[27,-14.5,-18],[20.5,-19,-12],[12.5,-19,-9],[6,-15.5,-8]] }),
+    tail: [[4.4,9.4,-30],[18,6.1,-28.8],[27.7,0.1,-25.6],[31.4,-6.8,-21.3],[29,-13,-16.7],[22.1,-16.7,-12.4],[12.7,-17.2,-9.2],[3.4,-14.6,-8]] }),
   // Lifted by the scruff. Back legs and tail fall under their own weight.
   held: pose({ hip: [-9,1,12.8], mid: [8,-2,11.8], chest: [25,-1,12], neck: [36,2,10.4], head: [45,8],
     shoulder: [8.6,26,4,6.4], paw: [10.2,5.5,12.5], joint: [7,-11,1,8.8], knee: [9.8,-20,5.5,6.6], foot: [8.4,-31,5],
@@ -72,11 +76,11 @@ export type Root = {
   roll: number; px: number; py: number    // swing around the scruff
   sway: number                            // sideways sway of the hips, view space
   shake: number                           // roll wave through head → chest → hips
-  tail: number; curl: number              // tail swing in radians, lift of the tip
+  tail: number; curl: number; raise: number              // tail swing in radians, lift of the tip
   driftX: number; driftY: number          // how far the whole page moved since the last frame
 }
 export type HeadPose = { yaw: number, pitch: number, roll: number, ears: Float64Array } // ears: L out, L back, R out, R back
-export type Extras = { collar: number, bell: number, bow: number, scarf: number, pads: number[], feather: number, featherSide: number, featherX: number, featherY: number }
+export type Extras = { collar: number, bell: number, bow: number, scarf: number, pads: number[] }
 
 // Skull template: wide, slightly flat on top, fuller below the eyes, small muzzle.
 const HEAD_U = 36, HEAD_V = 24
@@ -108,7 +112,9 @@ export function createRig() {
   const grids: number[] = []
   /** Joints of the last frame in view space, for the skeleton overlay. */
   const bones: number[][] = []
-  const tail = new Float64Array(TAIL * 3), speed = new Float64Array(TAIL * 3)
+  const link = new Float64Array(LINKS * 3), spin = new Float64Array(LINKS * 3), aim = new Float64Array(LINKS * 3), twist = new Float64Array(LINKS * 3)
+  const curve = new Float64Array(65 * 3), run = new Float64Array(65)
+  let long = 68
   let hung = false
 
   function vertex(x: number, y: number, z: number, nx: number, ny: number, nz: number, a: number, b: number, c: number, mat: number, detail: number) {
@@ -233,58 +239,95 @@ export function createRig() {
       paw(p, root.feet[2+side], extra.pads[2+side], c[hp+1] - 2.6, 0)
       bones.push(j, k, p)
     }
-    // The tail lives in view space with its own inertia. Stiff at the rump,
-    // loose at the tip; segment lengths are restored from the root outwards.
-    const tp: number[] = []
+    // Tail. A B-spline through the guide points gives the wanted curve, with no
+    // corner anywhere. Every link then turns towards its own part of that curve:
+    // quickly at the rump, later and softer at the tip.
     const start = place(c[TL], c[TL+1], c[TL+2], root.hip, 0)
-    let last = start, lastGoal = start, way: P3 = [0,0,-1], energy = 0
-    const was = tail.slice(), shift = [0,1,2].map(n => start[n]-was[n])
-    const steps = hung && dt > 0 ? Math.max(1, Math.ceil(dt / .009)) : 0, h = steps ? dt / steps : 0
+    const inner: P3 = [spine[0]*.5+start[0]*.5, spine[1]*.5+start[1]*.5, spine[2]*.5+start[2]*.5]
+    const guide: P3[] = [inner, start]
     for (let i = 1; i < TAIL; i++) {
-      const o = i*3, u = i/(TAIL-1), goal = place(c[TL+o], c[TL+o+1], c[TL+o+2], root.hip, 0)
-      const a = root.tail*u**.5, X = goal[0]-start[0], Y = goal[1]-start[1]
-      goal[0] = start[0] + X*Math.cos(a) - Y*Math.sin(a)
-      goal[1] = start[1] + X*Math.sin(a) + Y*Math.cos(a) + root.curl*Math.max(0, u-.45)*1.8
-      if (!steps) { for (let k = 0; k < 3; k++) { tail[o+k] = goal[k]; speed[o+k] = 0 } }
-      else {
-        tail[o] -= root.driftX*u*.75; tail[o+1] -= root.driftY*u*.75
-        const stiff = (520*(1-u)+120*u) * (1-loose*.55), damp = 2*.40*Math.sqrt(stiff)
-        for (let n = 0; n < steps; n++) for (let k = 0; k < 3; k++) {
-          speed[o+k] += ((goal[k]-tail[o+k])*stiff - speed[o+k]*damp)*h
-          tail[o+k] += speed[o+k]*h
-        }
-        const length = Math.hypot(goal[0]-lastGoal[0], goal[1]-lastGoal[1], goal[2]-lastGoal[2])
-        const d: P3 = [tail[o]-last[0], tail[o+1]-last[1], tail[o+2]-last[2]], dl = Math.hypot(...d) || 1
-        d[0] /= dl; d[1] /= dl; d[2] /= dl
-        // No joint folds further than a real tail would, even when the goal flips over.
-        if (i > 1) {
-          const cos = d[0]*way[0]+d[1]*way[1]+d[2]*way[2]
-          if (cos < BEND) {
-            const side: P3 = [d[0]-way[0]*cos, d[1]-way[1]*cos, d[2]-way[2]*cos], sl = Math.hypot(...side)
-            const k = sl > 1e-4 ? Math.sqrt(1-BEND*BEND)/sl : 0
-            for (let n = 0; n < 3; n++) d[n] = way[n]*BEND + side[n]*k
-          }
-        }
-        way = d
-        tail[o] = last[0]+d[0]*length; tail[o+1] = last[1]+d[1]*length; tail[o+2] = last[2]+d[2]*length
-        // Nor does it cross half the picture between two frames.
-        const went = Math.hypot(tail[o]-was[o]-shift[0], tail[o+1]-was[o+1]-shift[1], tail[o+2]-was[o+2]-shift[2]), most = 260*dt + 950*dt*u
-        if (went > most) for (let n = 0; n < 3; n++) tail[o+n] = was[o+n]+shift[n] + (tail[o+n]-was[o+n]-shift[n])*most/went
-        energy = Math.max(energy, Math.abs(speed[o]), Math.abs(speed[o+1]), Math.abs(goal[0]-tail[o])*4, Math.abs(goal[1]-tail[o+1])*4)
+      const u = i/(TAIL-1), k = root.raise, q = raised[i]
+      const g = place(c[TL+i*3]+(q[0]-c[TL+i*3])*k, c[TL+i*3+1]+(q[1]-c[TL+i*3+1])*k, c[TL+i*3+2]+(q[2]-c[TL+i*3+2])*k, root.hip, 0)
+      const a = root.tail*1.25*u*(2-u)*.8, X = g[0]-start[0], Y = g[1]-start[1]
+      guide.push([start[0] + X*Math.cos(a) - Y*Math.sin(a), start[1] + X*Math.sin(a) + Y*Math.cos(a) + root.curl*u*u*1.5, g[2]])
+    }
+    const spans = guide.length + 1, knot = (i: number, k: number) => {
+      if (i < 1) return 2*guide[0][k]-guide[1][k]
+      const n = guide.length
+      return i > n ? 2*guide[n-1][k]-guide[n-2][k] : guide[i-1][k]
+    }
+    let total = 0
+    for (let i = 0; i <= 64; i++) {
+      const t = i/64*(spans-2), j = Math.min(spans-3, Math.floor(t)), f = t-j, g = 1-f
+      const w = [g*g*g/6, (3*f*f*f-6*f*f+4)/6, (-3*f*f*f+3*f*f+3*f+1)/6, f*f*f/6]
+      for (let k = 0; k < 3; k++) curve[i*3+k] = w[0]*knot(j,k)+w[1]*knot(j+1,k)+w[2]*knot(j+2,k)+w[3]*knot(j+3,k)
+      if (i) total += Math.hypot(curve[i*3]-curve[i*3-3], curve[i*3+1]-curve[i*3-2], curve[i*3+2]-curve[i*3-1])
+      run[i] = total
+    }
+    // Between two poses the guides bunch up. The tail keeps its length regardless,
+    // a little shorter in the air so that a hard swing stays on the page.
+    const step = total/LINKS, full = loose > .5 ? 56 : 68
+    long = !hung || dt <= 0 ? full : long + (full-long)*(1-Math.exp(-dt/.14))
+    const bone = long/LINKS
+    let px = curve[0], py = curve[1], pz = curve[2]
+    for (let i = 0, j = 0; i < LINKS; i++) {
+      const s = step*(i+1)
+      while (j < 63 && run[j+1] < s) j++
+      const f = Math.min(1, (s-run[j])/Math.max(1e-6, run[j+1]-run[j])), at = (k: number) => curve[j*3+k]+(curve[j*3+3+k]-curve[j*3+k])*f
+      const x = at(0), y = at(1), z = at(2), l = Math.hypot(x-px, y-py, z-pz) || 1
+      aim[i*3] = (x-px)/l; aim[i*3+1] = (y-py)/l; aim[i*3+2] = (z-pz)/l
+      px = x; py = y; pz = z
+    }
+    let energy = 0
+    if (!hung || dt <= 0) { link.set(aim); spin.fill(0) }
+    else {
+      const steps = Math.max(1, Math.ceil(dt/.008)), h = dt/steps
+      // Air drags the tail against the way the page moves.
+      const wx = -root.driftX*.30, wy = -root.driftY*.30
+      for (let i = 0; i < LINKS; i++) {
+        const o = i*3, u = i/(LINKS-1), x = link[o], y = link[o+1], z = link[o+2]
+        spin[o] += -z*wy*u; spin[o+1] += z*wx*u; spin[o+2] += (x*wy-y*wx)*u
       }
-      last = [tail[o], tail[o+1], tail[o+2]]; lastGoal = goal
+      for (let n = 0; n < steps; n++) {
+        for (let i = 0; i < LINKS; i++) {
+          // Shortest turn from this link to its target, as a rotation vector.
+          const o = i*3, ax = link[o], ay = link[o+1], az = link[o+2], bx = aim[o], by = aim[o+1], bz = aim[o+2]
+          let cx = ay*bz-az*by, cy = az*bx-ax*bz, cz = ax*by-ay*bx
+          const sin = Math.hypot(cx, cy, cz), dot = ax*bx+ay*by+az*bz, angle = Math.atan2(sin, dot)
+          // Straight about: swing out sideways, the whole tail the same way round.
+          if (sin < .05 && dot < 0) { cz += .05; const l = Math.hypot(cx,cy,cz); cx *= angle/l; cy *= angle/l; cz *= angle/l }
+          else { const k = sin > 1e-6 ? angle/sin : 1; cx *= k; cy *= k; cz *= k }
+          twist[o] = cx; twist[o+1] = cy; twist[o+2] = cz
+        }
+        for (let i = 0; i < LINKS; i++) {
+          const o = i*3, u = i/(LINKS-1), w = (27-14*u)*(1-loose*.30), z = .66-.12*u
+          let wx = 0, wy = 0, wz = 0
+          // Each link also shares its error with its neighbours, which keeps the bend even.
+          const a = Math.max(0,i-1)*3, b = Math.min(LINKS-1,i+1)*3
+          const tx = twist[o]*.5+(twist[a]+twist[b])*.25, ty = twist[o+1]*.5+(twist[a+1]+twist[b+1])*.25, tz = twist[o+2]*.5+(twist[a+2]+twist[b+2])*.25
+          const mx = (spin[a]+spin[b])*.5-spin[o], my = (spin[a+1]+spin[b+1])*.5-spin[o+1], mz = (spin[a+2]+spin[b+2])*.5-spin[o+2]
+          spin[o] += (tx*w*w - 2*z*w*spin[o] + mx*26)*h; spin[o+1] += (ty*w*w - 2*z*w*spin[o+1] + my*26)*h; spin[o+2] += (tz*w*w - 2*z*w*spin[o+2] + mz*26)*h
+          const fast = Math.hypot(spin[o],spin[o+1],spin[o+2]), k = fast > 24 ? 24/fast : 1
+          wx = spin[o] *= k; wy = spin[o+1] *= k; wz = spin[o+2] *= k
+          const x = link[o], y = link[o+1], q = link[o+2]
+          const X = x+(wy*q-wz*y)*h, Y = y+(wz*x-wx*q)*h, Z = q+(wx*y-wy*x)*h, l = Math.hypot(X,Y,Z) || 1
+          link[o] = X/l; link[o+1] = Y/l; link[o+2] = Z/l
+          if (n === steps-1) energy = Math.max(energy, fast*2.2, Math.hypot(tx,ty,tz)*16)
+        }
+      }
     }
-    hung = true; tail.set(start)
-    for (let i = 0; i < TAIL; i++) {
-      const o = i*3, p: P3 = i ? [tail[o], tail[o+1], tail[o+2]] : start
-      // The page ends 24 px below the ledge. A swinging tail bunches up before it.
-      const low = -43 + p[2]*.158 - p[1]
-      if (i && low > 0) p[1] += low - 4.5*(1-Math.exp(-low/4.5))
-      tp.push(...p, i === 0 ? 5.4 : i < TAIL-1 ? 5.0 : 4.5); bones.push(p)
+    hung = true
+    const tp: number[] = []
+    let at: P3 = [curve[0], curve[1], curve[2]]
+    for (let i = 0; i <= LINKS; i++) {
+      const u = i/LINKS
+      if (i) at = [at[0]+link[i*3-3]*bone, at[1]+link[i*3-2]*bone, at[2]+link[i*3-1]*bone]
+      // The page ends 24 px below the ledge. Ease the curve flat well before it.
+      const low = -34 + at[2]*.158 - at[1], y = low > 0 ? at[1]+low-12.5*(1-Math.exp(-low/12.5)) : at[1]
+      tp.push(at[0], y, at[2], 5.75-.55*u-1.0*u**4)
+      if (i%2 === 0) bones.push([at[0], y, at[2]])
     }
-    // Root the tail inside the rump.
-    tp.unshift(spine[0]*.45+start[0]*.55, spine[1]*.45+start[1]*.55, spine[2]*.45+start[2]*.55, 6.2)
-    hose(tp, TAIL+1, 34, 12, 4, [0,.3,1])
+    hose(tp, LINKS+1, 48, 14, 4, [0,.3,1])
 
     // Head
     const sy = Math.sin(head.yaw), cy = Math.cos(head.yaw), sp = Math.sin(head.pitch), cp = Math.cos(head.pitch)
@@ -367,7 +410,6 @@ export function createRig() {
         hose(pts, 4, 10, 10, 7, fz, 1, .5)
       }
     }
-    if (extra.feather > .01) feather(extra)
     if (shape !== lastShape) {
       lastShape = shape
       const list: number[] = []
@@ -397,12 +439,6 @@ export function createRig() {
           [r*q*k,0,-r*s*k],[dn[0]*1.7*k,dn[1]*1.7*k,dn[2]*1.7*k],[fw[0]*r*k,fw[1]*r*k,fw[2]*r*k],12)
         spot(0,-1.1,2.5); spot(-2.9,2.9,1.15); spot(0,3.9,1.2); spot(2.9,2.9,1.15)
       }
-    }
-    function feather(e: Extras) {
-      const m = e.featherSide, x = m*(39+e.featherX), y = 66+e.featherY, k = e.feather
-      hose([x+m*3,y+16,22,.75, x+m*4.5,y+8,22,.75, x+m*1.5,y-2,22,.75, x,y-9,22,.75], 4, 10, 6, 13, [0,0,1])
-      const drop = (dx: number, dy: number, w: number, h: number, mat: number) => ball(x+dx, y-9+dy, 22.5, [w*k,0,0],[-dx*.4,h*k,0],[0,0,1.6], mat)
-      drop(-2.6,-6.2,3.2,6.2,5); drop(3,-4.6,2.8,4.6,7); drop(0,0,2.2,2.2,9)
     }
   }
   return { build, bones, rest() { hung = false } }

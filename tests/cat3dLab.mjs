@@ -10,7 +10,7 @@ export const pages = {
   svg: () => readFileSync(resolve(dist, 'composer/pet.html'), 'utf8'),
 }
 /** cells: [{kind, zoom, size, bones, profile, dark}] laid out in columns. */
-export async function lab(cells, { columns = 4, cell = 88, dpr = 2, headless = true, clock = false, live = false } = {}) {
+export async function lab(cells, { columns = 4, cell = 88, dpr = 2, headless = true, clock = false, live = false, lab: bench = false } = {}) {
   const browser = await chromium.launch({ headless, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }) })
   const rows = Math.ceil(cells.length / columns), zoom = cell / 88
   const page = await browser.newPage({ deviceScaleFactor: dpr, viewport: live ? { width: 700, height: 420 } : { width: columns * cell, height: Math.max(60, Math.round(rows * cell * 84 / 88)) }, reducedMotion: 'no-preference' })
@@ -22,7 +22,7 @@ export async function lab(cells, { columns = 4, cell = 88, dpr = 2, headless = t
     if (url.pathname === '/') return route.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset=utf-8><style>body{margin:0;background:#888}#grid{display:grid;grid-template-columns:repeat(' + columns + ',' + cell + 'px)}.c{position:relative;height:' + cell * 84 / 88 + 'px;' + (live ? '' : 'overflow:hidden') + '}#grid{' + (live ? 'padding:200px 0 0 260px' : '') + '}.c.dark{background:#20222b}.c.light{background:#f6f5f2}.c i{position:absolute;left:0;right:0;bottom:0;height:' + 24 * zoom + 'px;border-top:1px solid #8886;background:#8882}iframe{border:0;position:absolute;left:0;top:0;width:88px;height:84px;transform-origin:0 0;transform:scale(' + zoom + ')}</style><div id=grid></div>' })
     const cellOf = cells[Number(url.searchParams.get('i'))]
     const html = pages[cellOf.kind ?? '3d']().replace('@modelcontextprotocol/ext-apps', 'data:text/javascript;base64,' + sdk)
-      .replace('<html ', '<html ' + (cellOf.zoom === 0 ? '' : 'data-zoom="' + zoom + '" ') + (cellOf.size ? 'data-size="' + cellOf.size + '" ' : '') + (cellOf.bones ? 'data-bones ' : ''))
+      .replace('<html ', '<html ' + (cellOf.zoom === 0 ? '' : 'data-zoom="' + zoom + '" ') + (cellOf.size ? 'data-size="' + cellOf.size + '" ' : '') + (bench ? "data-lab " : "") + (cellOf.bones ? 'data-bones ' : ''))
     return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html })
   })
   if (clock) await page.clock.install({ time: 1_800_000_000_000 })

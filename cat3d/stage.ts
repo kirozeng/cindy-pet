@@ -63,7 +63,7 @@ function at(beats: readonly (readonly (number | undefined)[])[] | undefined, t: 
 function nextChange(c: Clip, e: number) {
   let next = c.ms
   const edge = (ms: number) => { if (ms > e && ms < next) next = ms }
-  for (const beats of [c.head, c.back, c.ear, c.otherEar, c.paw, c.otherPaw, c.pads, c.otherPads, c.tail, c.curl, c.eyes] as (readonly (readonly (number | undefined)[])[] | undefined)[]) {
+  for (const beats of [c.head, c.back, c.ear, c.otherEar, c.paw, c.otherPaw, c.pads, c.otherPads, c.tail, c.curl, c.raise, c.eyes] as (readonly (readonly (number | undefined)[])[] | undefined)[]) {
     if (!beats?.length) continue
     let i = 0
     while (i < beats.length && beats[i][0]! <= e) i++
@@ -73,7 +73,7 @@ function nextChange(c: Clip, e: number) {
     edge(to[0]!)
   }
   for (const list of [c.face, c.near, c.far, c.pose, c.turn, c.tongue]) for (const [ms] of list ?? []) edge(ms)
-  for (const span of [c.shake && [c.shake.at, c.shake.ms], c.shed && [c.shed[0], 1200*c.shed[2]], c.feather && [0, 1040]]) {
+  for (const span of [c.shake && [c.shake.at, c.shake.ms], c.shed && [c.shed[0], 1200*c.shed[2]]]) {
     if (!span) continue
     const [from, ms] = span
     if (e >= from && e < from+ms) return 0
@@ -84,9 +84,9 @@ function nextChange(c: Clip, e: number) {
 }
 
 // Gesture offsets, added on top of the sprung skeleton.
-const O = { hx: 0, hy: 1, hr: 2, hyaw: 3, hpitch: 4, bx: 5, broll: 6, bw: 7, bh: 8, earL: 9, foldL: 10, earR: 11, foldR: 12, pawL: 13, pawR: 16, padL: 19, padR: 20, tail: 21, curl: 22, ex: 23, ey: 24, shake: 25, charm: 26, size: 27 }
+const O = { hx: 0, hy: 1, hr: 2, hyaw: 3, hpitch: 4, bx: 5, broll: 6, bw: 7, bh: 8, earL: 9, foldL: 10, earR: 11, foldR: 12, pawL: 13, pawR: 16, padL: 19, padR: 20, tail: 21, curl: 22, ex: 23, ey: 24, shake: 25, charm: 26, raise: 27, size: 28 }
 
-type Playing = { clip: Clip, side: number, start: number, slot: string, done?: () => void }
+type Playing = { clip: Clip, side: number, start: number, slot: string, done?: () => void, reach?: [number, number] }
 
 export function createStage(el: HTMLElement) {
   const canvas = document.createElement('canvas')
@@ -120,7 +120,7 @@ export function createStage(el: HTMLElement) {
   let world: { x: number, y: number } | null = null, drift = { x: 0, y: 0 }
   let asleepAt = 0, settledAsleep = false, taps: { at: number, side: number }[] = [], tapSide = 0
   let thinking = false, workTimer = 0, looksAt = 0
-  let touch: { x: number, y: number } | null = null
+  let touch: { x: number, y: number } | null = null, spot: { x: number, y: number } | null = null
   let headBox = { x: 0, y: 43.5 }
 
   const has = (name: string) => el.hasAttribute('data-' + name)
@@ -193,7 +193,7 @@ export function createStage(el: HTMLElement) {
     if (name === 'sit' || napping) for (const p of playing) {
       const e = t - p.start
       for (const [ms, next] of p.clip.pose ?? []) if (e >= ms) name = next
-      for (const [ms, next] of p.clip.turn ?? []) if (e >= ms) { turn = next; turnSide = p.side }
+      for (const [ms, next] of p.clip.turn ?? []) if (e >= ms) { turn = next; turnSide = p.clip.oneWay ? 1 : p.side }
     }
     return { held, gripping, falling, napping, name, turn, turnSide, airborne: held || gripping || falling }
   }
@@ -209,7 +209,7 @@ export function createStage(el: HTMLElement) {
     const target = poses[s.name]
     const longness = s.held || s.falling ? clamp((Number(el.style.getPropertyValue('--body-y')) || 1) - 1, 0, .5) / .4 : 0
     const upright = air || sleeping || s.name !== 'sit' ? 0 : yaw.stand
-    for (let i = 0; i < SIZE; i++) goal[i] = upright ? target[i] + (poses.stand[i]-target[i])*upright*.62 : target[i]
+    for (let i = 0; i < SIZE; i++) goal[i] = upright ? target[i] + (poses.stand[i]-target[i])*upright*(i < TL ? .62 : .2) : target[i]
     if (s.held) for (let i = 0; i < SIZE; i++) goal[i] = poses.fall[i] + (poses.held[i]-poses.fall[i])*clamp(longness, 0, 1.12)
     const omega = s.held ? 17 : s.gripping ? 24 : s.falling ? 22 : sleeping ? 3.4 : s.name === 'crouch' ? 17 : s.name === 'sit' ? 14 : 13
     const zeta = sleeping ? .92 : s.held ? .62 : .56
@@ -286,20 +286,20 @@ export function createStage(el: HTMLElement) {
     const root = {
       chest: yaw.chest + spin.x + o[O.hyaw]*DEG*.16, hip: yaw.hip + spin.x*.8, feet,
       x: tx/UNIT, y: -ty/UNIT, roll: -angle, px: px*86-41, py: 84-py*84,
-      sway: sway.x, shake: o[O.shake], tail: (o[O.tail]*1.15 - (air ? sw : 0))*DEG, curl: o[O.curl],
+      sway: sway.x, shake: o[O.shake], tail: (o[O.tail]*1.15 - (air ? sw : 0))*DEG, curl: o[O.curl], raise: clamp(o[O.raise],0,1),
       driftX: reduced ? 0 : drift.x, driftY: reduced ? 0 : drift.y,
     }
     drift = { x: 0, y: 0 }
+    // A gesture may look further round, but not so far that the face is gone.
+    const turned = Math.max(35*DEG, Math.abs(skull.yaw))
     const head = {
-      yaw: skull.yaw + spin.x*.6 + (o[O.hx]*1.7+o[O.hyaw])*DEG, pitch: skull.pitch + (-o[O.hy]*.7+o[O.hpitch])*DEG,
+      yaw: clamp(skull.yaw + (o[O.hx]*1.7+o[O.hyaw])*DEG, -turned, turned) + spin.x*.6, pitch: skull.pitch + (-o[O.hy]*.7+o[O.hpitch])*DEG,
       roll: -(o[O.hr] + o[O.shake]*1.15)*DEG,
       ears: Float64Array.of(o[O.earL]*DEG + ear(0,o), o[O.foldL], o[O.earR]*DEG + ear(1,o), o[O.foldR]),
     }
-    const feather = playing.find(p => p.clip.feather), fe = feather ? t-feather.start : 0
     const result = rig.build(out, root, head, {
       collar, bell: charm.x + (air ? -angle*.4 : 0), bow: -Math.abs(charm.x)*.35 + charm.x*.15, scarf: charm.x*1.2 + (air ? -angle*.5 : 0),
       pads: [o[O.padL], o[O.padR], s.held ? .35 : 0, s.held ? .35 : 0],
-      feather: feather ? smooth(0,130,fe)*(1-smooth(820,1040,fe)) : 0, featherSide: feather?.side ?? 1, featherX: Math.sin(fe/95)*2.4, featherY: Math.sin(fe/130)*5,
     }, reduced ? 0 : dt, air ? .55 : sleeping ? .35 : 0)
     if (result.changed) renderer!.indices(result.indices)
     headBox = { x: result.head[0], y: result.head[1] }
@@ -341,10 +341,10 @@ export function createStage(el: HTMLElement) {
       for (const [beats, pads, left] of [[c.paw, c.pads, m < 0], [c.otherPaw, c.otherPads, m > 0]] as const) {
         const j = left ? O.pawL : O.pawR, dir = left ? -1 : 1
         const up = -at(beats,e,2)
-        add[j] += at(beats,e,1)*dir; add[j+1] += up; add[j+2] += at(beats,e,5) + Math.max(0,up)*.16
+        add[j] += at(beats,e,1)*dir*(p.reach?.[0] ?? 1); add[j+1] += up*(p.reach?.[1] ?? 1); add[j+2] += at(beats,e,5) + Math.max(0,up)*.16
         add[left ? O.padL : O.padR] += at(pads,e,1)
       }
-      add[O.tail] += at(c.tail,e,1)*m; add[O.curl] += at(c.curl,e,1)
+      add[O.tail] += at(c.tail,e,1)*m; add[O.curl] += at(c.curl,e,1); add[O.raise] += at(c.raise,e,1)
       add[O.ex] += at(c.eyes,e,1)*m; add[O.ey] += at(c.eyes,e,2)
       if (c.shake && e > c.shake.at && e < c.shake.at+c.shake.ms) {
         const u = (e-c.shake.at)/c.shake.ms
@@ -486,7 +486,11 @@ export function createStage(el: HTMLElement) {
     energy = Math.max(Math.abs(gx-gaze.x), Math.abs(gy-gaze.y))
     let tongue = 0
     for (const p of playing) for (const [ms, v] of p.clip.tongue ?? []) if (t-p.start >= ms) tongue = v
-    face.tongue = tongue
+    if (tongue < 0 || face.tongue < 0) {
+      const d = Math.min(0,tongue)-face.tongue
+      face.tongue = Math.abs(d) < .02 ? Math.min(0,tongue) : face.tongue + d*(1-Math.exp(-dt/.075))
+      energy = Math.max(energy, Math.abs(d))
+    } else face.tongue = tongue
     for (let i = 0; i < 2; i++) {
       const [mood] = moodNow(t, s, i), want = moods[mood as keyof typeof moods], lid = lids[i]
       const lidQuick = reduced ? 1 : 1-Math.exp(-dt/.030), irisQuick = reduced ? 1 : 1-Math.exp(-dt/.055)
@@ -550,8 +554,8 @@ export function createStage(el: HTMLElement) {
     })
     chain([0,1,2,3,4], [1,.78,.25])
     for (const side of [0,1]) { const o = 5+side*6; chain([2,o,o+1,o+2], [.35,.82,1]); chain([0,o+3,o+4,o+5], [1,.42,.5]) }
-    const tail = 17; chain([0, ...Array.from({ length: TAIL }, (_, i) => tail+i)], [.72,.58,1])
-    const ears = tail+TAIL; chain([4,ears,ears+1], [.45,.9,.6]); chain([4,ears+2,ears+3], [.45,.9,.6])
+    const tail = 17; chain([0, ...Array.from({ length: 9 }, (_, i) => tail+i)], [.72,.58,1])
+    const ears = tail+9; chain([4,ears,ears+1], [.45,.9,.6]); chain([4,ears+2,ears+3], [.45,.9,.6])
   }
 
   // ————— Inputs —————
@@ -601,15 +605,25 @@ export function createStage(el: HTMLElement) {
     motion(value: boolean) { reduced = value; if (value) { playing = []; pointer = null } scheduleBlink(); wake() },
     react(name: Reaction, side: number, nap: string | undefined, done: () => void) {
       if (name === 'soft' || name === 'firm') squash.v -= name === 'firm' ? 7 : 3
-      return start(reaction(name, nap), side, 'reaction', done)
+      // It sits turned to the left, so a wave only shows on that side.
+      return start(reaction(name, nap), name === 'return' ? -1 : side, 'reaction', done)
     },
     stopReaction() { stopSlot('reaction') },
-    greet(name: Greeting, side: number, done: () => void) { return start(greetings[name], side, 'greeting', done) },
+    greet(name: Greeting, side: number, done: () => void) {
+      const clip = greetings[name], ms = start(clip, side, 'greeting', done)
+      if (clip.bat && spot) {
+        // Near the fingertip, though never tucked in front of the chest.
+        const x = (spot.x-ORIGIN_X)/UNIT/scale()*(side < 0 ? -1 : 1), y = (37-spot.y)/UNIT/scale()
+        playing.at(-1)!.reach = [clamp(x-3,15,24)/20, clamp(y,24,44)/34]
+      }
+      spot = null
+      return ms
+    },
     stopGreeting() { stopSlot('greeting') },
     touched(at: { x: number, y: number } | null) { touch = at },
     /** Side of the ear under the last tap, judged in skull space. Asks once. */
     tappedEar() {
-      const at = touch
+      const at = spot = touch
       touch = null
       if (!at) return 0
       const c = Math.cos(skull.yaw), px = ((at.x-ORIGIN_X)/UNIT/scale()-headBox.x), py = ((37-at.y)/UNIT/scale()-headBox.y)

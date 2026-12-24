@@ -120,6 +120,12 @@ vec3 eyes(vec3 col, vec3 p){
   float tri = max(abs(n.x)*.80 + (-n.y)*.62 - 1.55, n.y-.95);
   col = mix(col, uNose, cover(tri-.35));
   if(uTongue>.01) col = mix(col, vec3(.91,.51,.55), uTongue*cover(length((n-vec2(0.,-4.6))/vec2(1.,1.35))-1.9));
+  if(uTongue<-.02){
+    // Yawn: the mouth opens downwards from under the nose, tongue at the bottom.
+    float o = -uTongue; vec2 m = n-vec2(0.,-3.6-3.9*o);
+    float hole = cover(length(m/vec2(3.3*(.6+.4*o),3.9*o+.2))*3.-3.);
+    col = mix(col, mix(vec3(.36,.12,.15), vec3(.91,.51,.55), cover(length((m+vec2(0.,2.7*o))/vec2(1.15,1.))-2.2*o)), hole);
+  }
   return col;
 }
 void main(){
