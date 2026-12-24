@@ -1,0 +1,336 @@
+// A small WebGL2 renderer for one flat-shaded character. Two passes:
+//   1. colour + packed depth into a supersampled target
+//   2. resolve, outer rim from dilated coverage, inner contour from depth steps
+// Everything is drawn in "cat units": the 86 × 84 space of the SVG cat, y up,
+// origin on the ledge. Orthographic, so the head never changes size.
+export const STRIDE = 11 // position 3, normal 3, material-space 3, material, detail
+export const MAX_VERTS = 9000
+
+export type Look = {
+  /** Material colours, linear order used by the shader. */
+  palette: Float32Array
+  pattern: number
+  eye: number[]; pupil: number[]; ink: number[]; line: number[]; nose: number[]
+  eyeRim: number; gloss: number
+  rim: [number[], number[], number[]]
+  shade: number; sheen: number
+}
+export type Face = {
+  /** half width, upper lid, lower lid, openness — for each eye */
+  lid: Float32Array
+  /** x, y, radius x, radius y — for each eye */
+  pupil: Float32Array
+  /** closed curve: +1 asleep (U), −1 smiling (∩) */
+  arc: Float32Array
+  tongue: number
+}
+export type Fx = { x: number, y: number, x2: number, y2: number, r: number, soft: number, color: number[], alpha: number }
+
+const sceneVs = `#version 300 es
+layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec3 aUv; layout(location=3) in vec2 aMat;
+uniform vec4 uView; uniform vec2 uPitch;
+out vec3 vNor; out vec3 vUv; flat out int vMat; out float vDetail; out float vDepth;
+vec3 tilt(vec3 p){ return vec3(p.x, p.y*uPitch.x - p.z*uPitch.y, p.y*uPitch.y + p.z*uPitch.x); }
+void main(){
+  vec3 p = tilt(aPos);
+  vNor = tilt(aNor); vUv = aUv; vMat = int(aMat.x+.5); vDetail = aMat.y; vDepth = p.z;
+  gl_Position = vec4(p.xy*uView.xy + uView.zw, -p.z/220., 1.);
+}`
+
+const sceneFs = `#version 300 es
+precision highp float; precision highp int;
+in vec3 vNor; in vec3 vUv; flat in int vMat; in float vDetail; in float vDepth;
+layout(location=0) out vec4 oColor; layout(location=1) out vec4 oData;
+uniform vec3 uPal[14]; uniform int uPattern;
+uniform vec3 uEye, uPupil, uInk, uNose; uniform float uEyeRim, uGloss, uShade, uSheen, uTongue;
+uniform vec4 uLid[2]; uniform vec4 uIris[2]; uniform float uArc[2];
+float cover(float d){ return clamp(.5 - d/max(fwidth(d),1e-4), 0., 1.); }
+// Stripes, bib and patches live in head space, so they turn with the skull.
+vec3 faceCoat(vec3 p, vec3 base){
+  if(uPattern==1){
+    float back = p.z<0. ? 1. : 0.;
+    float crown = 0.;
+    for(int i=-1;i<=1;i++){
+      float x = p.x - float(i)*7.4*(1.-.012*max(0.,-p.z));
+      float bottom = (i==0?6.5:9.5) - back*18.;
+      crown = max(crown, cover(max(abs(x) - 2.3*smoothstep(bottom-1.,bottom+9.,p.y), bottom-p.y)));
+    }
+    float cheek = 0.; float ax = abs(p.x);
+    for(int i=0;i<2;i++){
+      float y = p.y + 3.6 + float(i)*6. + (ax-20.)*.18;
+      cheek = max(cheek, cover(abs(y) - 1.35*smoothstep(13.5,24.,ax)));
+    }
+    return mix(base, uPal[2], max(crown, cheek*step(13.5,ax)));
+  }
+  if(uPattern==2){
+    // A white muzzle with a narrow blaze between the eyes.
+    float w = p.y>-4. ? 3.1*(1.-smoothstep(-4.,2.5,p.y)) : mix(3.1, 27., smoothstep(-3.5,-14.,p.y));
+    float d = abs(p.x) - w;
+    return mix(base, uPal[1], cover(d)*step(0.,p.z+4.)*step(.05,w));
+  }
+  if(uPattern==3){
+    float a = length((p-vec3(-17.,9.,5.))/vec3(17.5,16.5,21.))-1.;
+    float b = length((p-vec3(18.,11.,-2.))/vec3(16.5,17.5,23.))-1.;
+    base = mix(base, uPal[3], cover(a)); return mix(base, uPal[4], cover(b));
+  }
+  return base;
+}
+vec3 bodyCoat(vec3 tube, vec3 base){
+  float turn = atan(tube.y,tube.z)/3.14159; vec2 uv = vec2(tube.x, turn);
+  float a = abs(turn); // 0 along the back, 1 under the belly
+  if(uPattern==1){
+    float s = abs(fract(uv.x*5.2+.1)-.5) - .15*(1.-smoothstep(.42,.72,a));
+    return mix(base, uPal[2], cover(s)*step(a,.7)*step(.04,uv.x)*step(uv.x,.8));
+  }
+  if(uPattern==2) return mix(base, uPal[1], cover(.62 - a - .14*smoothstep(.45,.85,uv.x)));
+  if(uPattern==3){
+    float p = length(vec2((uv.x-.30)*3.6, (uv.y+.24)*2.3))-.50;
+    float q = length(vec2((uv.x-.68)*4.2, (uv.y-.36)*2.4))-.55;
+    base = mix(base, uPal[3], cover(p)); return mix(base, uPal[4], cover(q));
+  }
+  return base;
+}
+vec3 eyes(vec3 col, vec3 p){
+  for(int i=0;i<2;i++){
+    float side = i==0?-1.:1.;
+    vec2 q = p.xy - vec2(side*11.6, 3.2);
+    float c=.990, s=.139*side; q = vec2(c*q.x + s*q.y, -s*q.x + c*q.y); // outward tilt of the ovals
+    vec4 lid = uLid[i];
+    if(lid.w>.24){
+      // Two half ovals that share a width: upper and lower lid.
+      vec2 r = vec2(lid.x, max(.4,(q.y>0.?lid.y:lid.z)*lid.w));
+      float k0 = length(q/r), d = k0*(k0-1.)/max(length(q/(r*r)),1e-3);
+      if(uEyeRim>.01) col = mix(col, uInk, uEyeRim*cover(d-1.15));
+      vec3 eye = mix(uEye, vec3(1.,.97,.91), uGloss*smoothstep(2.,-8.,q.y)*.6);
+      vec4 k = uIris[i];
+      vec2 pq = (q-k.xy)/k.zw;
+      eye = mix(eye, uPupil, cover((length(pq)-1.)*min(k.z,k.w)));
+      if(uGloss>.01) eye = mix(eye, vec3(1.,.98,.94), cover(length(q-vec2(-3.2,3.6))-1.2));
+      col = mix(col, eye, cover(d));
+    } else {
+      // Closed: one round-ended stroke. Exact distance to a shallow arc.
+      float x = clamp(q.x,-6.4,6.4), u = x/6.4;
+      float y = uArc[i]*(2.7*u*u-1.5);
+      float slope = uArc[i]*5.4*u/6.4;
+      float d = length(vec2(q.x-x, (q.y-y)/sqrt(1.+slope*slope))) - 1.12;
+      col = mix(col, uInk, cover(d));
+    }
+  }
+  vec2 n = p.xy - vec2(0.,-5.3);
+  float tri = max(abs(n.x)*.80 + (-n.y)*.62 - 1.55, n.y-.95);
+  col = mix(col, uNose, cover(tri-.35));
+  if(uTongue>.01) col = mix(col, vec3(.91,.51,.55), uTongue*cover(length((n-vec2(0.,-4.6))/vec2(1.,1.35))-1.9));
+  return col;
+}
+void main(){
+  vec3 n = normalize(vNor), col;
+  int m = vMat;
+  if(m==0) col = bodyCoat(vUv, uPal[0]);
+  else if(m==1){ col = faceCoat(vUv, uPal[0]); if(vUv.z>0.) col = eyes(col, vUv); }
+  else if(m==2){ // ears, inner surface slightly warmer
+    vec3 side = uPattern==3 ? (vUv.x<0.?uPal[3]:uPal[4]) : uPal[0];
+    float in_ = cover(max(abs(vUv.y)-.60*(1.-vUv.z*.9), vUv.z-.80));
+    col = mix(side, uPal[6], in_*step(.0,vDetail)*.9);
+  }
+  else if(m==3){ // legs; detail 1 marks the paw
+    col = uPal[0];
+    if(uPattern==1) col = mix(col, uPal[2], cover(abs(fract(vUv.x*2.6)-.5)-.13)*step(vUv.x,.86));
+    if(uPattern==2) col = mix(col, uPal[1], cover(vUv.x-.46));
+  }
+  else if(m==4){ // tail
+    col = uPal[0];
+    if(uPattern==1) col = mix(col, uPal[2], cover(abs(fract(vUv.x*6.)-.5)-.17));
+  }
+  else { col = uPal[m]; if(m==7 && vDetail>.5) col = mix(col, vec3(.737,.894,.831), cover(abs(abs(vUv.x-.76)-.13)-.045)); }
+  // Cartoon light: one soft-edged shadow step and a faint top plane.
+  float l = dot(n, normalize(vec3(-.42,.78,.52)));
+  float lit = smoothstep(-.20,-.08,l);
+  bool face = m==1 && vUv.z>4.;
+  col *= mix(face ? mix(1.,uShade,.35) : uShade, 1., lit);
+  if(m<5 && !face) col += uSheen*smoothstep(.70,.86,l);
+  float d = clamp(vDepth/240.+.5, 0., 1.)*255.;
+  oColor = vec4(col, 1.);
+  oData = vec4(floor(d)/255., fract(d), m==1?1.:0., 1.);
+}`
+
+const postVs = `#version 300 es
+layout(location=0) in vec2 aPos; out vec2 vUv; void main(){ vUv=aPos*.5+.5; gl_Position=vec4(aPos,0.,1.); }`
+const postFs = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 oColor;
+uniform sampler2D uColor, uData; uniform vec2 uTexel; uniform float uRim, uLineWidth, uSs;
+uniform vec3 uRimA, uRimB, uRimC, uLine; uniform vec2 uRimX; uniform float uLineAlpha;
+float depth(vec2 p){ vec4 d = texture(uData,p); return d.a<.5 ? -999. : (d.r*255.+d.g)/255.*240.-120.; }
+void main(){
+  vec3 sum = vec3(0.); float a = 0., line = 0.;
+  int n = int(uSs);
+  for(int j=0;j<n;j++) for(int i=0;i<n;i++){
+    vec2 p = vUv + (vec2(i,j) - .5*(uSs-1.))*uTexel;
+    vec4 c = texture(uColor,p);
+    sum += c.rgb*c.a; a += c.a;
+    if(c.a>.5){
+      // Draw the contour on the farther surface, next to whatever covers it.
+      float here = depth(p), step_ = 0.; vec2 w = uTexel*uLineWidth;
+      step_ = max(step_, depth(p+vec2(w.x,0.))-here); step_ = max(step_, depth(p-vec2(w.x,0.))-here);
+      step_ = max(step_, depth(p+vec2(0.,w.y))-here); step_ = max(step_, depth(p-vec2(0.,w.y))-here);
+      line += smoothstep(5.5,10.5,step_);
+    }
+  }
+  float inv = 1./(uSs*uSs); a *= inv; line *= inv; sum *= inv;
+  sum = mix(sum, uLine*a, clamp(line*uLineAlpha,0.,1.));
+  // Dilate per subsample, so the outer edge is as smooth as the fur's.
+  float grown = a;
+  if(a<.999){
+    grown = 0.;
+    for(int j=0;j<n;j++) for(int i=0;i<n;i++){
+      vec2 p = vUv + (vec2(i,j) - .5*(uSs-1.))*uTexel;
+      float hit = texture(uColor,p).a;
+      for(int k=0;k<20 && hit<.99;k++){
+        float t = float(k)*.31415927; vec2 o = vec2(cos(t),sin(t))*uTexel*uRim;
+        hit = max(hit, max(texture(uColor,p+o).a, texture(uColor,p+o*.5).a));
+      }
+      grown += hit;
+    }
+    grown = max(a, grown*inv);
+  }
+  float g = clamp((vUv.x-uRimX.x)/(uRimX.y-uRimX.x),0.,1.);
+  vec3 rim = g<.46 ? mix(uRimA,uRimB,g/.46) : mix(uRimB,uRimC,(g-.46)/.54);
+  float r = grown*(1.-a);
+  oColor = vec4(sum + rim*r, a + r);
+}`
+
+const fxVs = `#version 300 es
+layout(location=0) in vec2 aPos; uniform vec4 uView, uSeg; uniform float uR; out vec2 vP;
+void main(){ vec2 lo=min(uSeg.xy,uSeg.zw)-uR-1.5, hi=max(uSeg.xy,uSeg.zw)+uR+1.5; vP=mix(lo,hi,aPos*.5+.5);
+  gl_Position=vec4(vP*uView.xy+uView.zw,0.,1.); }`
+const fxFs = `#version 300 es
+precision highp float; in vec2 vP; out vec4 oColor; uniform vec4 uSeg, uTint; uniform float uR, uSoft, uFlat;
+void main(){ vec2 a=vP-uSeg.xy, b=uSeg.zw-uSeg.xy; a.y*=uFlat; float h=clamp(dot(a,b)/max(dot(b,b),1e-4),0.,1.);
+  float d=length(a-b*h)-uR; float c=uSoft>0.?pow(smoothstep(0.,-uR,d),1.2):clamp(.5-d/max(fwidth(d),1e-4),0.,1.);
+  c*=uTint.a; oColor=vec4(uTint.rgb*c,c); }`
+
+type Uniforms = Record<string, WebGLUniformLocation | null>
+
+export function createRenderer(canvas: HTMLCanvasElement) {
+  const gl = canvas.getContext('webgl2', {
+    alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false,
+    powerPreference: 'low-power', desynchronized: false, preserveDrawingBuffer: false,
+  })
+  if (!gl) return null
+  function program(vs: string, fs: string) {
+    const p = gl!.createProgram()!
+    for (const [type, source] of [[gl!.VERTEX_SHADER, vs], [gl!.FRAGMENT_SHADER, fs]] as const) {
+      const s = gl!.createShader(type)!
+      gl!.shaderSource(s, source); gl!.compileShader(s); gl!.attachShader(p, s); gl!.deleteShader(s)
+    }
+    gl!.linkProgram(p)
+    if (!gl!.getProgramParameter(p, gl!.LINK_STATUS) && !gl!.isContextLost()) {
+      const log = (gl!.getAttachedShaders(p) ?? []).map(s => gl!.getShaderInfoLog(s)).join('\n')
+      throw new Error('cat3d shader: ' + (gl!.getProgramInfoLog(p) || log))
+    }
+    const u: Uniforms = {}
+    const count = gl!.getProgramParameter(p, gl!.ACTIVE_UNIFORMS) as number
+    for (let i = 0; i < count; i++) {
+      const name = gl!.getActiveUniform(p, i)!.name.replace('[0]', '')
+      u[name] = gl!.getUniformLocation(p, name)
+    }
+    return { p, u }
+  }
+  const scene = program(sceneVs, sceneFs), post = program(postVs, postFs), fx = program(fxVs, fxFs)
+
+  const vbo = gl.createBuffer(), ibo = gl.createBuffer(), sceneVao = gl.createVertexArray()
+  gl.bindVertexArray(sceneVao)
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
+  gl.bufferData(gl.ARRAY_BUFFER, MAX_VERTS * STRIDE * 4, gl.DYNAMIC_DRAW)
+  for (const [at, size, offset] of [[0,3,0],[1,3,3],[2,3,6],[3,2,9]]) {
+    gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, size, gl.FLOAT, false, STRIDE * 4, offset * 4)
+  }
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo)
+  const quadVao = gl.createVertexArray(), quad = gl.createBuffer()
+  gl.bindVertexArray(quadVao); gl.bindBuffer(gl.ARRAY_BUFFER, quad)
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW)
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
+
+  const fbo = gl.createFramebuffer(), color = gl.createTexture(), data = gl.createTexture(), depth = gl.createRenderbuffer()
+  let width = 0, height = 0, ss = 2, indexCount = 0
+  function resize(w: number, h: number, dpr: number) {
+    const nextSs = dpr < 1.5 ? 3 : 2
+    if (w === width && h === height && nextSs === ss && canvas.width === w) return
+    width = canvas.width = w; height = canvas.height = h; ss = nextSs
+    gl!.bindFramebuffer(gl!.FRAMEBUFFER, fbo)
+    for (const [texture, filter, slot] of [[color, gl!.LINEAR, gl!.COLOR_ATTACHMENT0], [data, gl!.NEAREST, gl!.COLOR_ATTACHMENT1]] as const) {
+      gl!.bindTexture(gl!.TEXTURE_2D, texture)
+      gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA8, w * ss, h * ss, 0, gl!.RGBA, gl!.UNSIGNED_BYTE, null)
+      gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MIN_FILTER, filter)
+      gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MAG_FILTER, filter)
+      gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_WRAP_S, gl!.CLAMP_TO_EDGE)
+      gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_WRAP_T, gl!.CLAMP_TO_EDGE)
+      gl!.framebufferTexture2D(gl!.FRAMEBUFFER, slot, gl!.TEXTURE_2D, texture, 0)
+    }
+    gl!.bindRenderbuffer(gl!.RENDERBUFFER, depth)
+    gl!.renderbufferStorage(gl!.RENDERBUFFER, gl!.DEPTH_COMPONENT24, w * ss, h * ss)
+    gl!.framebufferRenderbuffer(gl!.FRAMEBUFFER, gl!.DEPTH_ATTACHMENT, gl!.RENDERBUFFER, depth)
+    gl!.drawBuffers([gl!.COLOR_ATTACHMENT0, gl!.COLOR_ATTACHMENT1])
+  }
+  const PITCH = 9 * Math.PI / 180
+  return {
+    gl, resize,
+    indices(list: Uint16Array) {
+      gl.bindVertexArray(sceneVao)
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, list, gl.STATIC_DRAW)
+      indexCount = list.length
+    },
+    /** unit: device pixels per cat unit. ox, oy: ledge origin in device pixels from the lower left. */
+    draw(mesh: Float32Array, verts: number, look: Look, face: Face, unit: number, ox: number, oy: number, under: Fx[], over: Fx[]) {
+      const view = [2 * unit / width, 2 * unit / height, 2 * ox / width - 1, 2 * oy / height - 1]
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo)
+      gl.viewport(0, 0, width * ss, height * ss)
+      gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true)
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+      gl.useProgram(scene.p); gl.bindVertexArray(sceneVao)
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, mesh, 0, verts * STRIDE)
+      const u = scene.u
+      gl.uniform4fv(u.uView, view); gl.uniform2f(u.uPitch, Math.cos(PITCH), Math.sin(PITCH))
+      gl.uniform3fv(u.uPal, look.palette); gl.uniform1i(u.uPattern, look.pattern)
+      gl.uniform3fv(u.uEye, look.eye); gl.uniform3fv(u.uPupil, look.pupil)
+      gl.uniform3fv(u.uInk, look.ink); gl.uniform3fv(u.uNose, look.nose)
+      gl.uniform1f(u.uEyeRim, look.eyeRim); gl.uniform1f(u.uGloss, look.gloss)
+      gl.uniform1f(u.uShade, look.shade); gl.uniform1f(u.uSheen, look.sheen); gl.uniform1f(u.uTongue, face.tongue)
+      gl.uniform4fv(u.uLid, face.lid); gl.uniform4fv(u.uIris, face.pupil); gl.uniform1fv(u.uArc, face.arc)
+      gl.drawElements(gl.TRIANGLES, indexCount, gl.UNSIGNED_SHORT, 0)
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+      gl.viewport(0, 0, width, height)
+      gl.disable(gl.DEPTH_TEST); gl.clear(gl.COLOR_BUFFER_BIT)
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+      gl.bindVertexArray(quadVao)
+      const effects = (list: Fx[]) => {
+        if (!list.length) return
+        gl.useProgram(fx.p); gl.uniform4fv(fx.u.uView, view)
+        for (const f of list) {
+          if (f.alpha < .004) continue
+          gl.uniform4f(fx.u.uSeg, f.x, f.y, f.x2, f.y2); gl.uniform1f(fx.u.uR, f.r); gl.uniform1f(fx.u.uSoft, f.soft)
+          gl.uniform1f(fx.u.uFlat, f.soft || 1)
+          gl.uniform4f(fx.u.uTint, f.color[0], f.color[1], f.color[2], f.alpha)
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+        }
+      }
+      effects(under)
+      gl.useProgram(post.p)
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, data)
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, color)
+      const v = post.u
+      gl.uniform1i(v.uColor, 0); gl.uniform1i(v.uData, 1)
+      gl.uniform2f(v.uTexel, 1 / (width * ss), 1 / (height * ss)); gl.uniform1f(v.uSs, ss)
+      gl.uniform1f(v.uRim, Math.max(1.55 * unit, 1.05) * ss); gl.uniform1f(v.uLineWidth, 1.15 * unit * ss)
+      gl.uniform3fv(v.uRimA, look.rim[0]); gl.uniform3fv(v.uRimB, look.rim[1]); gl.uniform3fv(v.uRimC, look.rim[2])
+      gl.uniform2f(v.uRimX, (ox - 29 * unit) / width, (ox + 39 * unit) / width)
+      gl.uniform3fv(v.uLine, look.line); gl.uniform1f(v.uLineAlpha, .85)
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+      effects(over)
+    },
+    dispose() { gl.getExtension('WEBGL_lose_context')?.loseContext() },
+  }
+}
+export type Renderer = NonNullable<ReturnType<typeof createRenderer>>

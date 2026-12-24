@@ -82,7 +82,7 @@ const html='<!doctype html><meta charset="utf-8"><style>html{color-scheme:dark}b
 const base='http://pet.test'
 const wrapper=api.mcpAppDirectSandboxDocument(base+'/pet',base+'/bridge','dark')
 const sdk=read(createRequire(import.meta.url).resolve('@modelcontextprotocol/ext-apps/app-with-deps'))
-const pet=read(resolve(dist,process.argv.includes('--dev14')?'flight/dev14.html':process.argv.includes('--dev7')?'fast/dev7.html':process.argv.includes('--dev4')?'drag/dev4.html':'composer/pet.html')).replace('@modelcontextprotocol/ext-apps','data:text/javascript;base64,'+Buffer.from(sdk).toString('base64'))
+const pet=read(resolve(dist,process.argv.includes('--3d')?'cat3d/pet-3d.html':process.argv.includes('--dev14')?'flight/dev14.html':process.argv.includes('--dev7')?'fast/dev7.html':process.argv.includes('--dev4')?'drag/dev4.html':'composer/pet.html')).replace('@modelcontextprotocol/ext-apps','data:text/javascript;base64,'+Buffer.from(sdk).toString('base64'))
 let saves=0,saved={}
 const handler=api.createGhostPageHandler({ghost:{...local,dir:resolve(dist,'local')},origin:base, isCurrent:()=>true,log:console,
   ghostAppContextProvider:()=>({ok:true,context:{uiLocale:'zh-CN'}}),
@@ -148,7 +148,7 @@ try {
     await page.waitForSelector('#ready[data-active=true]',{state:'attached'})
     await page.waitForSelector('[data-pet-hit]')
     const frame=page.frameLocator('iframe').frameLocator('iframe')
-    await frame.locator('.winter-cat-art').waitFor()
+    await frame.locator('.winter-cat-art').waitFor({state:'attached'}) // The 3D page keeps it as a hidden fallback.
     return frame
   }
   const frame=await enable()
@@ -265,7 +265,7 @@ try {
   await page.bringToFront()
   const hit=page.locator('[data-pet-hit]')
   await hit.hover({position:{x:40,y:42}})
-  await frame.locator('.winter-cat-art[data-pattern=solid]').waitFor()
+  await frame.locator('.winter-cat-art[data-pattern=solid]').waitFor({state:'attached'})
   assert.equal(await frame.getByText('团子').count(),0)
   await hit.click({position:{x:40,y:42},button:'right'})
   await page.getByText('装扮与取名').click()
@@ -273,7 +273,7 @@ try {
   await page.evaluate(()=>window.enable(null))
   await hit.waitFor({state:'detached'});assert.equal(await page.locator('iframe').count(),0)
   await enable();await hit.hover({position:{x:40,y:42}})
-  await frame.locator('.winter-cat-art[data-pattern=solid]').waitFor()
+  await frame.locator('.winter-cat-art[data-pattern=solid]').waitFor({state:'attached'})
   assert.equal(await frame.getByText('团子').count(),0)
   assert(reads>=2);assert.deepEqual(errors,[])
   console.log('PASS: first enable, empty KV, typing, existing data, save/reopen, right-click, sync, disable and re-enable')

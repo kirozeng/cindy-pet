@@ -13,6 +13,8 @@
   },
   "include": [
     "*.ts",
-    "*.tsx"
+    "*.tsx",
+    "cat3d/*.ts",
+    "cat3d/*.tsx"
   ]
 }

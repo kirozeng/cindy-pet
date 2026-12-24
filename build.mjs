@@ -10,10 +10,15 @@ const dist = resolve(root, 'dist')
 const sdk = '@modelcontextprotocol/ext-apps'
 
 // 每个 MCP App 都是独立内联文档。SDK 由宿主注入，离线预览不包含宿主代码。
-async function page(entry) {
+// 3D 原型与 SVG 版共用 pet.tsx。只替换外观和动作模块，宿主通信与落点代码原样编入。
+const cat3d = { name: 'cat3d', setup(b) {
+  b.onResolve({ filter: /^\.\/(WinterCatArt\.tsx|mascot\.ts|reactions\.ts|winterCatPet\.ts|winterCatCarry\.ts)$/ }, args =>
+    args.resolveDir === root ? { path: resolve(root, 'cat3d', args.path) } : undefined)
+} }
+async function page(entry, plugins = []) {
   const { outputFiles } = await build({
     entryPoints: [resolve(root, entry)], outfile: 'app.js', bundle: true, minify: true,
-    format: 'esm', target: 'es2022', write: false, jsx: 'automatic', external: [sdk],
+    format: 'esm', target: 'es2022', write: false, jsx: 'automatic', external: [sdk], plugins,
   })
   const script = outputFiles.find(item => item.path.endsWith('.js'))?.text
   const css = outputFiles.find(item => item.path.endsWith('.css'))?.text
@@ -69,5 +74,15 @@ for (const mode of ['local', 'composer']) {
   console.log('Cindy Pet',manifest.version,output)
 }
 await writeFile(resolve(dist, 'cindy-pet-preview.html'), preview)
+// 原型单独输出，不进入 .cindy 包。
+await mkdir(resolve(dist, 'cat3d'), { recursive: true })
+const pet3d = await page('pet.tsx', [cat3d])
+await writeFile(resolve(dist, 'cat3d', 'pet-3d.html'), pet3d)
+// 对照演示页。两种聊天页和 SDK 都内嵌，双击即可打开。
+const { outputFiles: [{ text: presets }] } = await build({ stdin: { contents: "export { presets as default } from './profile.ts'", resolveDir: root }, bundle: true, format: 'cjs', write: false })
+const demoData = JSON.stringify({ pages: { '3d': pet3d, svg: pet }, presets: new Function('module', presets + ';return module.exports.default')({}),
+  sdk: 'data:text/javascript;base64,' + (await readFile(resolve(root, 'node_modules', sdk, 'dist/src/app-with-deps.js'))).toString('base64') }).replaceAll('<', '\\u003c')
+const demoScript = await readFile(resolve(root, 'cat3d/demo.js'), 'utf8'), demoPage = await readFile(resolve(root, 'cat3d/demo.html'), 'utf8')
+await writeFile(resolve(dist, 'cat3d', 'demo.html'), demoPage.replace('__DATA__', () => demoData).replace('__SCRIPT__', () => demoScript.replace(/<\/script/gi, '<\\/script')))
 
 await writeFile(resolve(dist, 'cindy-pet-playground.html'), await page('playground.tsx'))

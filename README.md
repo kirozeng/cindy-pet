@@ -109,6 +109,16 @@ npm run compare
 
 [挂载协议](https://github.com/makecindy/cindy/blob/59ac8f8fd2b00bb0ba69cc447acd696a03ec24b0/apps/desktop/resources/system-skills/cindy-plugin-creator/references/plugin-host-ui.md) 来自 Cindy #19766。聊天画布为 88 × 84 CSS 像素，SVG 本体为 38 × 37，底部预留 24 像素给下垂的尾巴与后腿，该区域允许点击穿透。只接收父窗口的 v1 宠物事件，收到布局后再处理互动。视线只跟随宿主转发的聊天区指针或预览内指针。页面隐藏时停绘并暂停刷新，释放时移除监听与渲染内容。
 
+## 3D 原型
+
+`cat3d/` 是聊天宠物的 3D 版试验，单独输出到 `dist/cat3d`，不进入 .cindy 包，SVG 猫仍是默认版本。
+
+- [对照演示](dist/cat3d/demo.html) 可以直接打开，同屏有原尺寸、放大和 SVG 对照。
+- 构建时只替换外观和动作模块（`WinterCatArt.tsx`、`mascot.ts`、`reactions.ts`、`winterCatPet.ts`、`winterCatCarry.ts` 的外层包装）。包装内部仍调用原模块，`pet.tsx`、`perch.ts`、`bridge.ts` 原样编入，坐标和回传时序不变。
+- `gl.ts` 是渲染器，`rig.ts` 是骨骼、姿势和网格，`clips.ts` 是动作节拍，`stage.ts` 负责弹簧、视线和何时重绘。
+- WebGL2 不可用或上下文丢失时显示原来的 SVG 猫，恢复后切回。
+- `node tests/cat3d.mjs` 检查静止、隐藏、减弱动态、后备切换和资源释放。`node tests/cat3dPerf.mjs` 对比两版的帧数、CPU 和体积。隔离宿主测试加 `--3d` 可改用 3D 页面。
+
 ## 可选的宿主组件集成测试
 
 额外准备与 #19766 指定提交一致、已装好工作区依赖的 Cindy 源码目录。下列命令中的变量分别指向源码根目录、独立 Electron 可执行文件和待验证的本地插件安装目录。测试只读源码与安装文件，使用临时数据，不启动 Cindy 主程序。
