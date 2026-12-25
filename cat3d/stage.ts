@@ -78,9 +78,6 @@ export function createStage(el: HTMLElement) {
   canvas.className = 'cat3d'; canvas.setAttribute('aria-hidden', 'true')
   let renderer: Renderer | null = null
   try { renderer = createRenderer(canvas) } catch (error) { console.error(error) }
-  const options = document.documentElement.dataset
-  // Only the demo page sets these. The chat page always uses the nominal size.
-  const zoom = Number(options.zoom) || 1, larger = () => Number(options.size) || 1
   const show = 'show' in el.dataset // in the wardrobe
 
   const rig = createRig()
@@ -117,7 +114,7 @@ export function createStage(el: HTMLElement) {
   /** The wardrobe lifts the cat by its margin, in px of the page. */
   const lifted = () => parseFloat(el.style.marginBottom) || 0
   /** Page coordinates in cat units. */
-  const toCat = (p: Point) => ({ x: (p.x-ORIGIN_X)/UNIT/larger(), y: (37-p.y)/UNIT/larger() })
+  const toCat = (p: Point) => ({ x: (p.x-ORIGIN_X)/UNIT, y: (37-p.y)/UNIT })
   /** From the middle of the head to a point on the page, in CSS px, y down. */
   const fromHead = (p: Point) => [p.x-(ORIGIN_X + headBox.x*UNIT), p.y-(37 - headBox.y*UNIT)]
 
@@ -519,8 +516,8 @@ export function createStage(el: HTMLElement) {
       const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight, k = el.offsetWidth/38 || 1
       page = { w, h, x: el.offsetLeft+ORIGIN_X*k, y: h-el.offsetTop-el.offsetHeight-lifted(), k }
     }
-    const dpr = (window.devicePixelRatio || 1)*zoom, pixels = (n: number) => Math.max(1, Math.round(n*dpr))
-    renderer!.draw(cat.mesh, cat.verts, cat.indices, look, face, pixels(page.w), pixels(page.h), dpr, UNIT*dpr*page.k*larger(), page.x*dpr, page.y*dpr, under, over)
+    const dpr = window.devicePixelRatio || 1, pixels = (n: number) => Math.max(1, Math.round(n*dpr))
+    renderer!.draw(cat.mesh, cat.verts, cat.indices, look, face, pixels(page.w), pixels(page.h), dpr, UNIT*dpr*page.k, page.x*dpr, page.y*dpr, under, over)
   }
 
   // ————— Inputs —————

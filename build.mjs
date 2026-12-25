@@ -10,7 +10,7 @@ const dist = resolve(root, 'dist')
 const sdk = '@modelcontextprotocol/ext-apps'
 
 // 每个 MCP App 都是独立内联文档。SDK 由宿主注入，离线预览不包含宿主代码。
-// 3D 原型与 SVG 版共用 pet.tsx。只替换外观和动作模块，宿主通信与落点代码原样编入。
+// 3D 版与 SVG 版共用 pet.tsx。只替换外观和动作模块，宿主通信与落点代码原样编入。
 const cat3d = { name: 'cat3d', setup(b) {
   b.onResolve({ filter: /^\.\/(WinterCatArt\.tsx|mascot\.ts|reactions\.ts|winterCatPet\.ts|winterCatCarry\.ts|bridge\.ts|Wardrobe\.tsx)$/ }, args =>
     args.resolveDir === root ? { path: resolve(root, 'cat3d', args.path) } : undefined)
@@ -75,24 +75,23 @@ for (const mode of ['local', 'composer']) {
   console.log('Cindy Pet',manifest.version,output)
 }
 await writeFile(resolve(dist, 'cindy-pet-preview.html'), preview)
-// 原型单独输出，不进入 .cindy 包。
-await mkdir(resolve(dist, 'cat3d'), { recursive: true })
+// 正式包：聊天版清单和后台，配 3D 的猫与装扮页，SVG 猫只作 WebGL 后备。
+// 目录内容即官方仓库的 cindy-pet/。那里只收四种清单语言，LICENSE 和 NOTICE 由其打包脚本加入。
+const official = resolve(dist, 'official'), chat = resolve(dist, 'composer')
 const pet3d = await page('pet.tsx', [cat3d])
-await writeFile(resolve(dist, 'cat3d', 'pet-3d.html'), pet3d)
+await rm(official, { recursive: true, force: true })
+await mkdir(resolve(official, 'locales'), { recursive: true })
+for (const file of ['assets', 'main.js', 'settings.html']) await cp(resolve(chat, file), resolve(official, file), { recursive: true })
+const listed = Object.fromEntries(['en', 'zh-CN', 'ja', 'ko'].map(locale => [locale, 'locales/' + locale + '.json']))
+for (const file of Object.values(listed)) await copyFile(resolve(chat, file), resolve(official, file))
+await writeFile(resolve(official, 'ghost.json'), JSON.stringify({ ...local, ...composer, locales: listed }, null, 2) + '\n')
+await writeFile(resolve(official, 'THIRD-PARTY-LICENSES.txt'), licenses.join('\n'))
+await writeFile(resolve(official, 'pet.html'), pet3d)
+await writeFile(resolve(official, 'wardrobe.html'), await page('editor.tsx', [cat3d]))
+await settings(official, [cat3d])
+// 开发用的离线页面，不进包。
+await mkdir(resolve(dist, 'cat3d'), { recursive: true })
 await writeFile(resolve(dist, 'cat3d', 'wardrobe.html'), await page('preview.tsx', [cat3d]))
-// 实机试用版：与聊天版同一套清单和后台，只把猫和装扮页换成 3D 页面。名称带 3D，便于和正式版区分。
-const trial = resolve(dist, 'composer-3d'), chat = resolve(dist, 'composer')
-await rm(trial, { recursive: true, force: true })
-await cp(chat, trial, { recursive: true })
-await writeFile(resolve(trial, 'pet.html'), pet3d)
-await writeFile(resolve(trial, 'wardrobe.html'), await page('editor.tsx', [cat3d]))
-await settings(trial, [cat3d])
-for (const file of ['ghost.json', ...Object.keys(locales).map(locale => 'locales/' + locale + '.json')]) {
-  const value = JSON.parse(await readFile(resolve(trial, file), 'utf8'))
-  if (value.name) value.name += ' 3D'
-  if (file === 'ghost.json') value.version = '0.1.5-3d.4'
-  await writeFile(resolve(trial, file), JSON.stringify(value, null, 2) + '\n')
-}
 // 对照演示页。两种聊天页和 SDK 都内嵌，双击即可打开。
 const { outputFiles: [{ text: presets }] } = await build({ stdin: { contents: "export { presets as default } from './profile.ts'", resolveDir: root }, bundle: true, format: 'cjs', write: false })
 const demoData = JSON.stringify({ pages: { '3d': pet3d, svg: pet }, presets: new Function('module', presets + ';return module.exports.default')({}),

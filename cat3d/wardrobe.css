@@ -40,6 +40,6 @@
 .irises .swatch:not(.picker)::after { content:''; width:7px; height:12px; border-radius:50%; background:#1c1b21; }
 
 @media(max-width:539px) {
-  .studio-page fieldset { grid-template-columns:minmax(0,1fr); }
+  .studio-page fieldset { grid-template-columns:minmax(0,1fr); gap:12px; } /* The host scrolls beyond 800px. */
   .cards.whole .card { font-size:11px; }
 }

@@ -1,0 +1,76 @@
+// Upgrade check: node tests/upgrade.mjs <directory of the published 0.1.4 package>
+// The old package saves a cat and drops it somewhere. The new one must show the same cat in the same place.
+import { chromium } from 'playwright-core'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { runInNewContext } from 'node:vm'
+import { createRequire } from 'node:module'
+
+const old = resolve(process.argv[2]), next = resolve(import.meta.dirname, '../dist/official')
+const sdk = 'data:text/javascript;base64,' + readFileSync(createRequire(import.meta.url).resolve('@modelcontextprotocol/ext-apps/app-with-deps')).toString('base64')
+let kv = { other: 'untouched' }
+
+/** The plugin's own main.js on the shared data. */
+function plugin(dir) {
+  let handle, reply
+  runInNewContext(readFileSync(resolve(dir, 'main.js'), 'utf8'), {
+    cindy: { onHostMessage: fn => handle = fn, send: r => reply = r }, AbortSignal,
+    fetch: async (_, init) => init?.method === 'PUT' ? (kv = JSON.parse(init.body), new Response(null, { status: 204 })) : Response.json(kv),
+  })
+  return async args => { await handle({ type: 'tool-call', tool: 'pet_profile', callId: '1', args }); return reply }
+}
+const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' })
+const errors = []
+async function open(dir) {
+  const page = await browser.newPage({ viewport: { width: 760, height: 800 } }), call = plugin(dir)
+  page.on('pageerror', e => errors.push(e.message))
+  await page.exposeFunction('pet_profile', call)
+  await page.route('http://pet.test/**', r => {
+    const path = new URL(r.request().url()).pathname
+    if (path === '/app-context') return r.fulfill({ json: { context: { uiLocale: 'zh-CN' } } })
+    if (path === '/kv') return r.request().method() === 'GET' ? r.fulfill({ json: kv }) : (kv = r.request().postDataJSON(), r.fulfill({ status: 204 }))
+    if (path === '/pet') return r.fulfill({ contentType: 'text/html', body: readFileSync(resolve(dir, 'pet.html'), 'utf8').replace('@modelcontextprotocol/ext-apps', sdk) })
+    if (path === '/chat') return r.fulfill({ contentType: 'text/html', body: `<iframe src="/pet" style="border:0;width:88px;height:84px"></iframe><script>
+      addEventListener('message', async ({ source, data }) => {
+        const reply = result => source.postMessage({ jsonrpc: '2.0', id: data.id, result }, '*')
+        if (data.type === 'cindy:pet-position') window.left = data.left
+        if (data.method === 'ui/initialize') reply({ protocolVersion: data.params.protocolVersion, hostInfo: { name: 'test', version: '1' }, hostCapabilities: { serverTools: {} }, hostContext: { theme: 'light', locale: 'en', cindy: { window: { visible: true } } } })
+        if (data.method === 'ui/notifications/initialized') source.postMessage({ type: 'cindy:composer-pet', version: 1, event: { kind: 'layout', width: 88, height: 84, left: 100, maxLeft: 600, overhang: 24, composerHeight: 100, activity: 'idle' } }, '*')
+        if (data.method === 'tools/call') reply((await pet_profile(data.params.arguments)).result)
+      })</script>` })
+    return r.fulfill({ path: resolve(dir, path.slice(1)) })
+  })
+  const settings = async () => { await page.goto('http://pet.test/settings.html'); await page.waitForSelector('fieldset:enabled') }
+  const chat = async () => {
+    await page.goto('http://pet.test/chat')
+    const cat = page.frameLocator('iframe').locator('.winter-cat-art'); await cat.waitFor({ state: 'attached' })
+    await page.waitForFunction(() => window.left !== undefined); await page.waitForTimeout(600)
+    return { left: await page.evaluate(() => window.left), pattern: await cat.getAttribute('data-pattern'), live: await page.frameLocator('iframe').locator('.winter-mascot[data-3d]').count() }
+  }
+  return { page, call, settings, chat }
+}
+try {
+  const before = await open(old), after = await open(next)
+  await before.settings()
+  await before.page.getByText('橘猫').click()
+  await before.page.fill('#nickname', 'Mai')
+  await before.page.locator('.picker').first().click(); await before.page.getByRole('dialog').locator('input[type=text]').fill('#82c7a9'); await before.page.keyboard.press('Tab'); await before.page.keyboard.press('Escape')
+  await before.page.locator('[type=submit]').click(); await before.page.waitForTimeout(300)
+  assert.equal((await before.call({ operation: 'land', ratio: .73, at: Date.now() })).ok, true)
+  const saved = structuredClone(kv), was = await before.chat()
+  assert.deepEqual([saved.nickname, saved.fur, saved.pattern, saved.other, saved.petPerch.ratio], ['Mai', '#82c7a9', 'tabby', 'untouched', .73])
+
+  const now = await after.chat()
+  assert.equal(was.live, 0); assert.equal(now.live, 1)
+  assert.deepEqual({ ...now, live: 0 }, was)
+  assert.deepEqual(JSON.parse(JSON.stringify(await after.call({ operation: 'get' }))), JSON.parse(JSON.stringify(await before.call({ operation: 'get' }))))
+  await after.settings()
+  assert.equal(await after.page.inputValue('#nickname'), 'Mai')
+  assert.equal(await after.page.locator('.picker').first().getAttribute('data-color'), '#82c7a9')
+  assert.deepEqual(kv, saved, 'opening the new version writes nothing')
+  await after.page.fill('#nickname', 'Mia'); await after.page.locator('[type=submit]').click(); await after.page.waitForTimeout(300)
+  assert.deepEqual(kv, { ...saved, nickname: 'Mia' })
+  assert.deepEqual(errors, [])
+  console.log('PASS upgrade', JSON.stringify(saved), JSON.stringify(now))
+} finally { await browser.close() }

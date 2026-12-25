@@ -51,13 +51,15 @@
 
 ## 两个构建版本
 
-两个包共用插件 ID `cindy-pet` 和数据格式。只在合适的宿主中选择一个版本。
+几个目录共用插件 ID `cindy-pet` 和数据格式。
 
-| 版本 | Forge 产物 | 适用范围 |
-| --- | --- | --- |
-| 0.1.3 本机版 | [本机包](dist/local/cindy-pet-0.1.3.cindy) | Cindy 0.1.180 可在详情页互动和保存。无独立宠物视图，从 0.1.2 更新无需新增授权。 |
-| 0.1.4-dev.27 聊天开发版 | [聊天包](dist/composer/cindy-pet-0.1.4-dev.27.cindy) | 保留动作、装扮、拖放和聊天挂载能力，Cindy composer 仍受宿主 88×84 与 24px overhang 上限约束。 |
-| 0.1.4-dev.16 聊天开发版 | [聊天包](dist/composer/cindy-pet-0.1.4-dev.16.cindy) | 最低版本为 Cindy 0.1.184。增强上下视线，新增探头、目送和舔爪，沿用 [dev.15](dist/composer/cindy-pet-0.1.4-dev.15.cindy) 的拖放、位置记忆和权限。 |
+| 目录 | 用途 |
+| --- | --- |
+| `dist/official` | 0.2.0 正式包，内容就是官方仓库的 `cindy-pet/`。聊天宠物和装扮页都是 3D 猫，SVG 猫作后备。清单语言只放官方仓库要求的四种，界面文案仍有 11 种。 |
+| `dist/composer` | 同一套清单和后台，配 SVG 猫。供测试对照，不发布。 |
+| `dist/local` | 0.1.3 本机版，适用于 Cindy 0.1.180，只有详情页，没有独立宠物视图。 |
+
+版本号和更新说明只写在 `composer.json`。
 
 聊天包以已核对的 Cindy 0.1.184 作为最低版本。0.1.180 缺少 composerPet，只能使用详情功能。从详情包切换到聊天包需要批准对应的宠物事件和页面工具。
 
@@ -99,26 +101,27 @@ npm run compare
 - [互动预览](dist/cindy-pet-preview.html) 可以直接打开，地址末尾加 #en 可看英文。预览使用浏览器 localStorage，和 Cindy 实例数据隔离。离线预览可垂直提放，聊天外框移动及落点由宿主处理。
 - `npm run smoke` 通过真实 MCP Apps SDK 与模拟父窗口验证握手、视线、菜单、单击与双击、打字、状态、保存失败与重试、拖放、释放和重新挂载，并检查独立预览。
 - `npm run compare` 重建 [原猫对照页](dist/cindy-pet-compare.html)，输出 [浅色](dist/compare-light.png)、[深色](dist/compare-dark.png) 和 [逐格差异像素数](dist/comparison.json)。
-- 在 Cindy Forge 中分别将 `dist/local` 和 `dist/composer` 的绝对路径作为 `ghost_forge_pack` 的 dir，使用 `unzip -t` 检查对应的 .cindy。不要打包整个 dist、旧版输出、截图或测试代码。
+- 在 Cindy Forge 中将 `dist/official` 的绝对路径作为 `ghost_forge_pack` 的 dir，使用 `unzip -t` 检查对应的 .cindy。不要打包整个 dist、旧版输出、截图或测试代码。
 
 ## 数据与挂载
 
 两个版本都通过顶层 `settingsHtml` 嵌入装扮页。宿主分别从 `host.settings` 和 `settings.section` 生成全局设置子项，不会自动去重。新版移除这两项声明。详情页通过同源 `/kv` 读写原实例顶层的 `nickname`、`fur`、`eyes`、`pattern`、`collar`。PUT 会替换整份数据，因此写入前重读并合并改动字段。读取失败时禁用保存，保存失败保留草稿。多个页面同时写入同一字段可能相互覆盖。
 
-聊天开发版使用页面私有工具 `pet_profile`，让宠物和右键装扮页访问同一份实例数据。除上述五项外，宠物在收到主动拖放的落地确认后，保存相对位置 petPerch.ratio 和用于丢弃旧请求的时间戳 at。工具对模型不可见。两版均不请求网络、文件或聊天正文权限。空配置直接渲染无名黑猫，SDK 连接后读取外观，可见时每 5 秒刷新，悬停也会触发刷新。悬停时不显示名字。右键菜单仅保留「装扮与取名」。
+聊天开发版使用页面私有工具 `pet_profile`，让宠物和右键装扮页访问同一份实例数据。除上述五项外，宠物在收到主动拖放的落地确认后，保存相对位置 petPerch.ratio 和用于丢弃旧请求的时间戳 at。工具对模型不可见。两版均不请求网络、文件或聊天正文权限。空配置直接渲染无名黑猫，SDK 连接后读取外观，可见时每 5 秒刷新，悬停也会触发刷新。悬停时不显示名字。右键菜单只有一项「Cindy Pet」，打开装扮页。
 
 [挂载协议](https://github.com/makecindy/cindy/blob/59ac8f8fd2b00bb0ba69cc447acd696a03ec24b0/apps/desktop/resources/system-skills/cindy-plugin-creator/references/plugin-host-ui.md) 来自 Cindy #19766。聊天画布为 88 × 84 CSS 像素，SVG 本体为 38 × 37，底部预留 24 像素给下垂的尾巴与后腿，该区域允许点击穿透。只接收父窗口的 v1 宠物事件，收到布局后再处理互动。视线只跟随宿主转发的聊天区指针或预览内指针。页面隐藏时停绘并暂停刷新，释放时移除监听与渲染内容。
 
-## 3D 原型
+## 3D 猫
 
-`cat3d/` 是聊天宠物的 3D 版试验，单独输出到 `dist/cat3d`，不进入正式的 .cindy 包，SVG 猫仍是默认版本。`dist/composer-3d` 是实机试用包，名为 Cindy Pet 3D，替换聊天里的猫和装扮页。装扮页的离线预览是 `dist/cat3d/wardrobe.html`。
+`cat3d/` 是正式版的聊天宠物和装扮页，构建到 `dist/official`。装扮页的离线预览是 `dist/cat3d/wardrobe.html`。
 
-- [对照演示](dist/cat3d/demo.html) 可以直接打开，同屏有原尺寸、放大和 SVG 对照。
+- [对照演示](dist/cat3d/demo.html) 可以直接打开，同屏有原尺寸、放大和 SVG 对照。只供开发，不进包。
 - 构建时只替换外观和动作模块（`WinterCatArt.tsx`、`mascot.ts`、`reactions.ts`、`winterCatPet.ts`、`winterCatCarry.ts` 的外层包装），另给 `bridge.ts` 包一层，让宠物事件到 `pet.tsx` 为止，不再被 SDK 逐条校验。包装内部仍调用原模块，`pet.tsx`、`perch.ts`、`bridge.ts` 原样编入，坐标和回传时序不变。
 - `gl.ts` 是渲染器，`math.ts` 是向量和插值，`rig.ts` 是骨骼、姿势和网格，`clips.ts` 是动作节拍，`stage.ts` 负责弹簧、视线和何时重绘。
 - WebGL2 不可用或上下文丢失时显示原来的 SVG 猫，恢复后切回。
 - `node tests/wardrobe3d.mjs` 检查 3D 装扮页的转圈、拎起、保存、后备和 11 种语言的排版。`tests/picker.mjs` 加 `--3d` 可改测 3D 装扮页的取色面板。
-- `node tests/cat3d.mjs` 检查静止、隐藏、减弱动态、后备切换和资源释放。`node tests/cat3dPerf.mjs` 对比两版的帧数、CPU 和体积。隔离宿主测试加 `--3d` 可改用 3D 页面。
+- `node tests/cat3d.mjs` 检查静止、隐藏、减弱动态、后备切换和资源释放。`node tests/cat3dPerf.mjs` 对比两版的帧数、CPU 和体积。隔离宿主测试加 `--3d` 可改测正式包。
+- `node tests/upgrade.mjs <0.1.4 包目录>` 先用线上 0.1.4 保存装扮和落点，再用正式包读同一份数据，检查外观、名字和位置不变。
 
 ## 宣传片
 

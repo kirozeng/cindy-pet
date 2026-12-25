@@ -6,7 +6,7 @@ import { resolve } from 'node:path'
 const root = resolve(import.meta.dirname, '..'), out = resolve(root, 'dist/promo'), [lang = 'en', stills] = process.argv.slice(2)
 await mkdir(out, { recursive: true })
 const { presets } = await import('../profile.ts')
-const data = JSON.stringify({ lang, presets, copy: JSON.parse(await readFile(resolve(import.meta.dirname, 'copy.json'))), page: await readFile(resolve(root, 'dist/cat3d/pet-3d.html'), 'utf8'),
+const data = JSON.stringify({ lang, presets, copy: JSON.parse(await readFile(resolve(import.meta.dirname, 'copy.json'))), page: await readFile(resolve(root, 'dist/official/pet.html'), 'utf8'),
   sdk: 'data:text/javascript;base64,' + await readFile(resolve(root, 'node_modules/@modelcontextprotocol/ext-apps/dist/src/app-with-deps.js'), 'base64') }).replaceAll('<', '\\u003c')
 const html = (await readFile(resolve(import.meta.dirname, 'stage.html'), 'utf8')).replace('__DATA__', () => data)
   .replace('__SCRIPT__', await readFile(resolve(import.meta.dirname, 'film.js'), 'utf8').then(s => () => s.replace(/<\/script/gi, '<\\/script')))

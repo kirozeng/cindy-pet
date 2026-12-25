@@ -58,7 +58,7 @@ class World {
       const pet = { id: pets.length, world: this, cat, left, lift: 0, box: document.createElement('div'), frame: document.createElement('iframe') }
       pets.push(pet); this.pets.push(pet); pet.box.className = 'pet'; pet.box.append(pet.frame); this.el.append(pet.box)
       pet.frame.style.colorScheme = theme
-      pet.frame.srcdoc = data.page.replace('<html ', `<html data-zoom="${zoom}" `).replace('<head>', '<head><script>(' + shim + ')(' + pet.id + ')</' + 'script>').replace('@modelcontextprotocol/ext-apps', data.sdk)
+      pet.frame.srcdoc = data.page.replace('<head>', `<head><script>devicePixelRatio *= ${zoom};(` + shim + ')(' + pet.id + ')</' + 'script>').replace('@modelcontextprotocol/ext-apps', data.sdk)
       place(pet, left, 0)
     }
   }

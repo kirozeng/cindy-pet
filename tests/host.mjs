@@ -49,7 +49,8 @@ const load=file=>JSON.parse(read(file))
 const installed=manifest=>({manifest,instanceKey,namespace:'local',namespaceState:'confirmed',enabled:true,uiCapabilityApproved:true,approval:{state:'approved',revision:'test'}})
 const old=installed(load(resolve(import.meta.dirname,'manifest-0.1.2.json')))
 const local=installed(load(resolve(dist,'local/ghost.json')))
-const next=installed(load(resolve(dist,'composer/ghost.json')))
+const shipped=resolve(dist,process.argv.includes('--3d')?'official':'composer')
+const next=installed(load(resolve(shipped,'ghost.json')))
 for (const ghost of [old,local,next]) {
   const parsed=api.validateGhostManifest(ghost.manifest)
   assert(parsed.ok,parsed.reason)
@@ -67,10 +68,12 @@ if (process.argv.includes('--electron')) process.exit(0)
 if(process.argv.includes('--perch')){
   // dev.13 removed two menu commands. Cindy compares the entire menu for
   // consent, so check the actual installed predecessor, including its icon.
-  const prior=installed(load(resolve(import.meta.dirname,'manifest-dev14.json')))
-  prior.approvedComposerPet=api.composerPetApproval(prior.manifest.mcpApps.host)
-  assert.equal(api.evaluateGhostInstallConsent(prior,next.manifest),null)
-  console.log(prior.manifest.version,'→',next.manifest.version,'no new grants')
+  for(const file of ['manifest-dev14.json','manifest-0.1.4.json']){
+    const prior=installed(load(resolve(import.meta.dirname,file)))
+    prior.approvedComposerPet=api.composerPetApproval(prior.manifest.mcpApps.host)
+    assert.equal(api.evaluateGhostInstallConsent(prior,next.manifest),null)
+    console.log(prior.manifest.version,'→',next.manifest.version,'no new grants')
+  }
 }
 const renderer=resolve(src,'renderer')
 const chat=(await build({stdin:{resolveDir:renderer,loader:'tsx',contents:read(resolve(import.meta.dirname,flight?'taskChat.tsx':'chat.tsx'))},
@@ -82,13 +85,13 @@ const html='<!doctype html><meta charset="utf-8"><style>html{color-scheme:dark}b
 const base='http://pet.test'
 const wrapper=api.mcpAppDirectSandboxDocument(base+'/pet',base+'/bridge','dark')
 const sdk=read(createRequire(import.meta.url).resolve('@modelcontextprotocol/ext-apps/app-with-deps'))
-const pet=read(resolve(dist,process.argv.includes('--3d')?'cat3d/pet-3d.html':process.argv.includes('--dev14')?'flight/dev14.html':process.argv.includes('--dev7')?'fast/dev7.html':process.argv.includes('--dev4')?'drag/dev4.html':'composer/pet.html')).replace('@modelcontextprotocol/ext-apps','data:text/javascript;base64,'+Buffer.from(sdk).toString('base64'))
+const pet=read(process.argv.includes('--dev14')?resolve(dist,'flight/dev14.html'):process.argv.includes('--dev7')?resolve(dist,'fast/dev7.html'):process.argv.includes('--dev4')?resolve(dist,'drag/dev4.html'):resolve(shipped,'pet.html')).replace('@modelcontextprotocol/ext-apps','data:text/javascript;base64,'+Buffer.from(sdk).toString('base64'))
 let saves=0,saved={}
-const handler=api.createGhostPageHandler({ghost:{...local,dir:resolve(dist,'local')},origin:base, isCurrent:()=>true,log:console,
+const handler=api.createGhostPageHandler({ghost:{...local,dir:process.argv.includes('--3d')?shipped:resolve(dist,'local')},origin:base, isCurrent:()=>true,log:console,
   ghostAppContextProvider:()=>({ok:true,context:{uiLocale:'zh-CN'}}),
   ghostKvStore:{read(id){assert.equal(id,instanceKey);return saved},write(id,data){assert.equal(id,instanceKey);saved=data;saves++;if(flight)history.push({at:Date.now(),kind:"put",value:data.petPerch})}}})
 let onHostMessage, toolResult
-runInNewContext(read(resolve(dist,'composer/main.js')),{
+runInNewContext(read(resolve(shipped,'main.js')),{
   cindy:{onHostMessage:fn=>{onHostMessage=fn},send:r=>{toolResult=r}},AbortSignal,
   fetch:(path,init)=>handler(new Request(base+path,init)),
 })
@@ -255,7 +258,7 @@ try {
   await openDetail();assert.equal(await preview.inputValue('#nickname'),'团子')
   for(const colorScheme of ['dark','light']) {
     await preview.emulateMedia({colorScheme})
-    await preview.setViewportSize({width:colorScheme==='dark'?840:462,height:colorScheme==='dark'?536:790})
+    await preview.setViewportSize({width:colorScheme==='dark'?840:462,height:800}) // The host's limit
     assert(await preview.evaluate(()=>document.body.offsetHeight<=800 && document.documentElement.scrollWidth<=innerWidth))
     await preview.waitForTimeout(180)
     assert.equal(await preview.locator('header').count(),1)
@@ -268,7 +271,8 @@ try {
   await frame.locator('.winter-cat-art[data-pattern=solid]').waitFor({state:'attached'})
   assert.equal(await frame.getByText('团子').count(),0)
   await hit.click({position:{x:40,y:42},button:'right'})
-  await page.getByText('装扮与取名').click()
+  // The chat fixture renders the host's dropdown items as plain buttons, titled by the manifest.
+  await page.getByRole('button',{name:entry.pet.menu[0].title,exact:true}).click()
   await new Promise(done=>setTimeout(done,350));assert.equal(opened,1)
   await page.evaluate(()=>window.enable(null))
   await hit.waitFor({state:'detached'});assert.equal(await page.locator('iframe').count(),0)

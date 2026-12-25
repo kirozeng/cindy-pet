@@ -6,10 +6,10 @@ import { chromium } from 'playwright-core'
 export const dist = resolve(import.meta.dirname, '../dist')
 const sdk = readFileSync(createRequire(import.meta.url).resolve('@modelcontextprotocol/ext-apps/app-with-deps')).toString('base64')
 export const pages = {
-  '3d': () => readFileSync(resolve(dist, 'cat3d/pet-3d.html'), 'utf8'),
+  '3d': () => readFileSync(resolve(dist, 'official/pet.html'), 'utf8'),
   svg: () => readFileSync(resolve(dist, 'composer/pet.html'), 'utf8'),
 }
-/** cells: [{kind, zoom, size, profile, dark}] laid out in columns. */
+/** cells: [{kind, zoom, profile, dark}] laid out in columns. */
 export async function lab(cells, { columns = 4, cell = 88, dpr = 2, headless = true, clock = false, live = false } = {}) {
   const browser = await chromium.launch({ headless, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }) })
   const rows = Math.ceil(cells.length / columns), zoom = cell / 88
@@ -22,7 +22,7 @@ export async function lab(cells, { columns = 4, cell = 88, dpr = 2, headless = t
     if (url.pathname === '/') return route.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset=utf-8><style>body{margin:0;background:#888}#grid{display:grid;grid-template-columns:repeat(' + columns + ',' + cell + 'px)}.c{position:relative;height:' + cell * 84 / 88 + 'px;' + (live ? '' : 'overflow:hidden') + '}#grid{' + (live ? 'padding:200px 0 0 260px' : '') + '}.c.dark{background:#20222b}.c.light{background:#f6f5f2}.c i{position:absolute;left:0;right:0;bottom:0;height:' + 24 * zoom + 'px;border-top:1px solid #8886;background:#8882}iframe{border:0;position:absolute;left:0;top:0;width:88px;height:84px;transform-origin:0 0;transform:scale(' + zoom + ')}</style><div id=grid></div>' })
     const cellOf = cells[Number(url.searchParams.get('i'))]
     const html = pages[cellOf.kind ?? '3d']().replace('@modelcontextprotocol/ext-apps', 'data:text/javascript;base64,' + sdk)
-      .replace('<html ', '<html ' + (cellOf.zoom === 0 ? '' : 'data-zoom="' + zoom + '" ') + (cellOf.size ? 'data-size="' + cellOf.size + '" ' : ''))
+      .replace('<head>', '<head><script>devicePixelRatio *= ' + (cellOf.zoom === 0 ? 1 : zoom) + '</script>') // sharp when scaled up
     return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html })
   })
   if (clock) await page.clock.install({ time: 1_800_000_000_000 })

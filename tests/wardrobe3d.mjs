@@ -1,4 +1,4 @@
-// The 3D wardrobe as the trial package ships it, on an isolated origin. No host connection.
+// The 3D wardrobe as the official package ships it, on an isolated origin. No host connection.
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { lookOf } from '../cat3d/look.ts'
 import { presets } from '../profile.ts'
-const root = resolve(import.meta.dirname, '..'), dir = resolve(root, 'dist/composer-3d')
+const root = resolve(import.meta.dirname, '..'), dir = resolve(root, 'dist/official')
 const locales = JSON.parse(await readFile(resolve(root, 'locales.json')))
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' })
 const errors = []

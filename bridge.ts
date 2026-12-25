@@ -2,6 +2,7 @@ import { parsePerch, type Perch } from './perch.ts'
 import { App } from '@modelcontextprotocol/ext-apps'
 import { profile, type Profile } from './profile.ts'
 import { resolveLocale, type LocaleCode } from './locale.ts'
+import { version } from './composer.json'
 
 const limits = { timeout: 10_000, maxTotalTimeout: 10_000 }
 export interface Store {
@@ -19,7 +20,7 @@ function settingsResult(reply: Awaited<ReturnType<App['callServerTool']>>) {
 
 /** SDK、工具调用和生命周期共用同一个 App，挂载完成前先装好事件监听。 */
 export function bridge(pet: boolean, changed: (visible: boolean, locale: LocaleCode) => void, dispose: () => void) {
-  const app = new App({ name: 'Cindy Pet', version: '0.1.4-dev.27' }, {}, { autoResize: !pet })
+  const app = new App({ name: 'Cindy Pet', version }, {}, { autoResize: !pet })
   const abort = new AbortController()
   const options = { ...limits, signal: abort.signal }
   let connected = false

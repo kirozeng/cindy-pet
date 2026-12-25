@@ -93,8 +93,7 @@ function resize() {
 function load() {
   for (const p of pets) {
     p.ready = false
-    const attributes = p.kind === '3d' ? (p.big ? ' data-zoom="' + Math.ceil(zoom) + '"' : '') : ''
-    p.frame.srcdoc = data.pages[p.kind].replace('<html ', '<html' + attributes + ' ').replace('<head>', '<head><script>(' + shim + ')(' + p.id + ')</' + 'script>').replace('@modelcontextprotocol/ext-apps', data.sdk)
+    p.frame.srcdoc = data.pages[p.kind].replace('<head>', '<head><script>devicePixelRatio *= ' + (p.big ? Math.ceil(zoom) : 1) + ';(' + shim + ')(' + p.id + ')</' + 'script>').replace('@modelcontextprotocol/ext-apps', data.sdk)
   }
 }
 
