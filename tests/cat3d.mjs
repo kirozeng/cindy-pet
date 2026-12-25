@@ -15,6 +15,8 @@ const state = () => inside(0, () => ({ live: document.querySelector('.winter-mas
   svg: document.querySelector('.winter-cat-art').checkVisibility(), canvas: document.querySelector('canvas.cat3d')?.checkVisibility() ?? false }))
 const context = window => page.evaluate(w => window.frames_[0].contentWindow.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/host-context-changed', params: { cindy: { window: w } } }, '*'), window)
 const report = {}
+const rejected = []
+page.on('console', m => { if (m.text().startsWith('Ignoring non-JSON-RPC')) rejected.push(m.text()) })
 
 assert.deepEqual(await state(), { live: true, svg: false, canvas: true })
 await wait(700)
@@ -23,6 +25,7 @@ assert(report.idle < 60, 'a resting cat keeps drawing: ' + report.idle)
 await send(0, { kind: 'pointer', x: 120, y: 20 })
 report.moving = await draws(400)
 assert(report.moving > 8, 'pointer does not wake the cat')
+assert.equal(rejected.length, 0, 'the SDK validates pet events again')
 
 await context({ visible: false }); await wait(120)
 await send(0, { kind: 'pointer', x: -60, y: 20 })

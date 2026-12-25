@@ -6,31 +6,29 @@
 export const STRIDE = 11 // position 3, normal 3, material-space 3, material, detail
 export const MAX_VERTS = 9000
 
-export type Look = {
-  /** Material colours, linear order used by the shader. */
-  palette: Float32Array
-  pattern: number
-  eye: number[]; pupil: number[]; ink: number[]; line: number[]; nose: number[]
-  eyeRim: number; gloss: number
-  rim: [number[], number[], number[]]
-  shade: number; sheen: number
-}
+type Uniforms = Record<string, number | ArrayLike<number>>
+/** Shader inputs by name: the coat changes when the cat is dressed, the face every frame. */
+export type Look = { fur: number[], coat: Uniforms, edge: Uniforms }
 export type Face = {
   /** half width, upper lid, lower lid, openness — for each eye */
-  lid: Float32Array
+  uLid: Float32Array
   /** x, y, radius x, radius y — for each eye */
-  pupil: Float32Array
+  uIris: Float32Array
   /** closed curve: +1 asleep (U), −1 smiling (∩) */
-  arc: Float32Array
-  tongue: number
+  uArc: Float32Array
+  /** 1 shows the tongue, below 0 the mouth opens for a yawn */
+  uTongue: number
 }
-export type Fx = { x: number, y: number, x2: number, y2: number, r: number, soft: number, color: number[], alpha: number }
+/** A round-ended stroke next to the cat, a dot when both ends meet. */
+export type Fx = { uSeg: number[], uR: number, uSoft: number, uTint: number[] }
 
+const PITCH = 9 * Math.PI / 180
 const sceneVs = `#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec3 aUv; layout(location=3) in vec2 aMat;
-uniform vec4 uView; uniform vec2 uPitch;
+uniform vec4 uView;
+const vec2 PITCH = vec2(${Math.cos(PITCH)}, ${Math.sin(PITCH)});
 out vec3 vNor; out vec3 vUv; flat out int vMat; out float vDetail; out float vDepth;
-vec3 tilt(vec3 p){ return vec3(p.x, p.y*uPitch.x - p.z*uPitch.y, p.y*uPitch.y + p.z*uPitch.x); }
+vec3 tilt(vec3 p){ return vec3(p.x, p.y*PITCH.x - p.z*PITCH.y, p.y*PITCH.y + p.z*PITCH.x); }
 void main(){
   vec3 p = tilt(aPos);
   vNor = tilt(aNor); vUv = aUv; vMat = int(aMat.x+.5); vDetail = aMat.y; vDepth = p.z;
@@ -41,7 +39,7 @@ const sceneFs = `#version 300 es
 precision highp float; precision highp int;
 in vec3 vNor; in vec3 vUv; flat in int vMat; in float vDetail; in float vDepth;
 layout(location=0) out vec4 oColor; layout(location=1) out vec4 oData;
-uniform vec3 uPal[14]; uniform int uPattern;
+uniform vec3 uPal[13]; uniform int uPattern;
 uniform vec3 uEye, uPupil, uInk, uNose; uniform float uEyeRim, uGloss, uShade, uSheen, uTongue;
 uniform vec4 uLid[2]; uniform vec4 uIris[2]; uniform float uArc[2];
 float cover(float d){ return clamp(.5 - d/max(fwidth(d),1e-4), 0., 1.); }
@@ -165,7 +163,7 @@ const postFs = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 oColor;
 uniform sampler2D uColor, uData; uniform vec2 uTexel; uniform float uRim, uLineWidth, uSs;
-uniform vec3 uRimA, uRimB, uRimC, uLine; uniform vec2 uRimX; uniform float uLineAlpha;
+uniform vec3 uRimA, uRimB, uRimC, uLine; uniform vec2 uRimX;
 float depth(vec2 p){ vec4 d = texture(uData,p); return d.a<.5 ? -999. : (d.r*255.+d.g)/255.*240.-120.; }
 void main(){
   vec3 sum = vec3(0.); float a = 0., line = 0.;
@@ -183,17 +181,17 @@ void main(){
     }
   }
   float inv = 1./(uSs*uSs); a *= inv; line *= inv; sum *= inv;
-  sum = mix(sum, uLine*a, clamp(line*uLineAlpha,0.,1.));
+  sum = mix(sum, uLine*a, line*.85);
   // Dilate per subsample, so the outer edge is as smooth as the fur's.
   float grown = a;
   if(a<.999){
     grown = 0.;
     for(int j=0;j<n;j++) for(int i=0;i<n;i++){
       vec2 p = vUv + (vec2(i,j) - .5*(uSs-1.))*uTexel;
-      float hit = texture(uColor,p).a;
+      float hit = texture(uColor,p).a; vec2 o = vec2(uRim,0.);
       for(int k=0;k<20 && hit<.99;k++){
-        float t = float(k)*.31415927; vec2 o = vec2(cos(t),sin(t))*uTexel*uRim;
-        hit = max(hit, max(texture(uColor,p+o).a, texture(uColor,p+o*.5).a));
+        hit = max(hit, max(texture(uColor,p+o*uTexel).a, texture(uColor,p+o*.5*uTexel).a));
+        o = mat2(.95105652,.30901699,-.30901699,.95105652)*o; // a twentieth of a turn
       }
       grown += hit;
     }
@@ -210,131 +208,108 @@ layout(location=0) in vec2 aPos; uniform vec4 uView, uSeg; uniform float uR; out
 void main(){ vec2 lo=min(uSeg.xy,uSeg.zw)-uR-1.5, hi=max(uSeg.xy,uSeg.zw)+uR+1.5; vP=mix(lo,hi,aPos*.5+.5);
   gl_Position=vec4(vP*uView.xy+uView.zw,0.,1.); }`
 const fxFs = `#version 300 es
-precision highp float; in vec2 vP; out vec4 oColor; uniform vec4 uSeg, uTint; uniform float uR, uSoft, uFlat;
-void main(){ vec2 a=vP-uSeg.xy, b=uSeg.zw-uSeg.xy; a.y*=uFlat; float h=clamp(dot(a,b)/max(dot(b,b),1e-4),0.,1.);
+precision highp float; in vec2 vP; out vec4 oColor; uniform vec4 uSeg, uTint; uniform float uR, uSoft;
+void main(){ vec2 a=vP-uSeg.xy, b=uSeg.zw-uSeg.xy; if(uSoft>0.) a.y*=uSoft; float h=clamp(dot(a,b)/max(dot(b,b),1e-4),0.,1.);
   float d=length(a-b*h)-uR; float c=uSoft>0.?pow(smoothstep(0.,-uR,d),1.2):clamp(.5-d/max(fwidth(d),1e-4),0.,1.);
   c*=uTint.a; oColor=vec4(uTint.rgb*c,c); }`
 
-type Uniforms = Record<string, WebGLUniformLocation | null>
-
 export function createRenderer(canvas: HTMLCanvasElement) {
-  const gl = canvas.getContext('webgl2', {
-    alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false,
-    powerPreference: 'low-power', desynchronized: false, preserveDrawingBuffer: false,
-  })
+  const gl = canvas.getContext('webgl2', { antialias: false, depth: false, powerPreference: 'low-power' })
   if (!gl) return null
-  function program(vs: string, fs: string) {
-    const p = gl!.createProgram()!
-    for (const [type, source] of [[gl!.VERTEX_SHADER, vs], [gl!.FRAGMENT_SHADER, fs]] as const) {
-      const s = gl!.createShader(type)!
-      gl!.shaderSource(s, source); gl!.compileShader(s); gl!.attachShader(p, s); gl!.deleteShader(s)
+  const program = (vs: string, fs: string) => {
+    const p = gl.createProgram()
+    const shaders = ([[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as const).map(([type, source]) => {
+      const s = gl.createShader(type)!
+      gl.shaderSource(s, source); gl.compileShader(s); gl.attachShader(p, s)
+      return s
+    })
+    gl.linkProgram(p)
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost())
+      throw new Error('cat3d shader: ' + [gl.getProgramInfoLog(p), ...shaders.map(s => gl.getShaderInfoLog(s))].join('\n'))
+    shaders.forEach(s => gl.deleteShader(s))
+    // One setter per uniform, chosen by its type in the shader.
+    const set: Record<string, (value: Iterable<number>) => void> = {}
+    for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) {
+      const { name, type } = gl.getActiveUniform(p, i)!, at = gl.getUniformLocation(p, name)
+      const kind = ({ [gl.FLOAT]: '1fv', [gl.FLOAT_VEC2]: '2fv', [gl.FLOAT_VEC3]: '3fv', [gl.FLOAT_VEC4]: '4fv' } as const)[type] ?? '1iv'
+      set[name.replace('[0]', '')] = value => gl[`uniform${kind}`](at, value as number[])
     }
-    gl!.linkProgram(p)
-    if (!gl!.getProgramParameter(p, gl!.LINK_STATUS) && !gl!.isContextLost()) {
-      const log = (gl!.getAttachedShaders(p) ?? []).map(s => gl!.getShaderInfoLog(s)).join('\n')
-      throw new Error('cat3d shader: ' + (gl!.getProgramInfoLog(p) || log))
+    return (...groups: Uniforms[]) => {
+      gl.useProgram(p)
+      for (const group of groups) for (const name in group) { const v = group[name]; set[name](typeof v === 'number' ? [v] : v as number[]) }
     }
-    const u: Uniforms = {}
-    const count = gl!.getProgramParameter(p, gl!.ACTIVE_UNIFORMS) as number
-    for (let i = 0; i < count; i++) {
-      const name = gl!.getActiveUniform(p, i)!.name.replace('[0]', '')
-      u[name] = gl!.getUniformLocation(p, name)
-    }
-    return { p, u }
   }
   const scene = program(sceneVs, sceneFs), post = program(postVs, postFs), fx = program(fxVs, fxFs)
 
-  const vbo = gl.createBuffer(), ibo = gl.createBuffer(), sceneVao = gl.createVertexArray()
+  const sceneVao = gl.createVertexArray(), vbo = gl.createBuffer()
   gl.bindVertexArray(sceneVao)
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer())
   gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
   gl.bufferData(gl.ARRAY_BUFFER, MAX_VERTS * STRIDE * 4, gl.DYNAMIC_DRAW)
-  for (const [at, size, offset] of [[0,3,0],[1,3,3],[2,3,6],[3,2,9]]) {
+  for (const [at, size, offset] of [[0,3,0], [1,3,3], [2,3,6], [3,2,9]]) {
     gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, size, gl.FLOAT, false, STRIDE * 4, offset * 4)
   }
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo)
-  const quadVao = gl.createVertexArray(), quad = gl.createBuffer()
-  gl.bindVertexArray(quadVao); gl.bindBuffer(gl.ARRAY_BUFFER, quad)
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW)
+  const quadVao = gl.createVertexArray()
+  gl.bindVertexArray(quadVao)
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW)
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
 
-  const fbo = gl.createFramebuffer(), color = gl.createTexture(), data = gl.createTexture(), depth = gl.createRenderbuffer()
-  let width = 0, height = 0, ss = 2, indexCount = 0
-  function resize(w: number, h: number, dpr: number) {
-    const nextSs = dpr < 1.5 ? 3 : 2
-    if (w === width && h === height && nextSs === ss && canvas.width === w) return
-    width = canvas.width = w; height = canvas.height = h; ss = nextSs
-    gl!.bindFramebuffer(gl!.FRAMEBUFFER, fbo)
-    for (const [texture, filter, slot] of [[color, gl!.LINEAR, gl!.COLOR_ATTACHMENT0], [data, gl!.NEAREST, gl!.COLOR_ATTACHMENT1]] as const) {
-      gl!.bindTexture(gl!.TEXTURE_2D, texture)
-      gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA8, w * ss, h * ss, 0, gl!.RGBA, gl!.UNSIGNED_BYTE, null)
-      gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MIN_FILTER, filter)
-      gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MAG_FILTER, filter)
-      gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_WRAP_S, gl!.CLAMP_TO_EDGE)
-      gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_WRAP_T, gl!.CLAMP_TO_EDGE)
-      gl!.framebufferTexture2D(gl!.FRAMEBUFFER, slot, gl!.TEXTURE_2D, texture, 0)
-    }
-    gl!.bindRenderbuffer(gl!.RENDERBUFFER, depth)
-    gl!.renderbufferStorage(gl!.RENDERBUFFER, gl!.DEPTH_COMPONENT24, w * ss, h * ss)
-    gl!.framebufferRenderbuffer(gl!.FRAMEBUFFER, gl!.DEPTH_ATTACHMENT, gl!.RENDERBUFFER, depth)
-    gl!.drawBuffers([gl!.COLOR_ATTACHMENT0, gl!.COLOR_ATTACHMENT1])
+  const fbo = gl.createFramebuffer(), depth = gl.createRenderbuffer()
+  // The colour stays on texture unit 0 and the packed depth on unit 1.
+  const layers = [gl.LINEAR, gl.NEAREST].map((filter, i) => {
+    const texture = gl.createTexture()
+    gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, texture)
+    for (const [name, value] of [[gl.TEXTURE_MIN_FILTER, filter], [gl.TEXTURE_MAG_FILTER, filter], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]])
+      gl.texParameteri(gl.TEXTURE_2D, name, value)
+    return texture
+  })
+  post({ uColor: 0, uData: 1 })
+  gl.clearColor(0, 0, 0, 0)
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+
+  let width = 0, height = 0, ss = 0, bound: Uint16Array | null = null, worn: Look | null = null
+  const resize = (w: number, h: number, samples: number) => {
+    if (w === width && h === height && samples === ss) return
+    width = canvas.width = w; height = canvas.height = h; ss = samples
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo)
+    layers.forEach((texture, i) => {
+      gl.activeTexture(gl.TEXTURE0 + i)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w * ss, h * ss, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, texture, 0)
+    })
+    gl.bindRenderbuffer(gl.RENDERBUFFER, depth)
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w * ss, h * ss)
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth)
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1])
   }
-  const PITCH = 9 * Math.PI / 180
   return {
-    gl, resize,
-    indices(list: Uint16Array) {
-      gl.bindVertexArray(sceneVao)
-      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, list, gl.STATIC_DRAW)
-      indexCount = list.length
-    },
-    /** unit: device pixels per cat unit. ox, oy: ledge origin in device pixels from the lower left. */
-    draw(mesh: Float32Array, verts: number, look: Look, face: Face, unit: number, ox: number, oy: number, under: Fx[], over: Fx[]) {
-      const view = [2 * unit / width, 2 * unit / height, 2 * ox / width - 1, 2 * oy / height - 1]
+    /** w, h: page in device pixels. unit: device pixels per cat unit. ox, oy: ledge origin in device pixels from the lower left. */
+    draw(mesh: Float32Array, verts: number, indices: Uint16Array, look: Look, face: Face, w: number, h: number, dpr: number, unit: number, ox: number, oy: number, under: Fx[], over: Fx[]) {
+      resize(w, h, dpr < 1.5 ? 3 : 2)
+      const view = { uView: [2 * unit / w, 2 * unit / h, 2 * ox / w - 1, 2 * oy / h - 1] }
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo)
-      gl.viewport(0, 0, width * ss, height * ss)
-      gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true)
-      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-      gl.useProgram(scene.p); gl.bindVertexArray(sceneVao)
+      gl.viewport(0, 0, w * ss, h * ss)
+      gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST)
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+      gl.bindVertexArray(sceneVao)
+      if (indices !== bound) gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, bound = indices, gl.STATIC_DRAW)
       gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, mesh, 0, verts * STRIDE)
-      const u = scene.u
-      gl.uniform4fv(u.uView, view); gl.uniform2f(u.uPitch, Math.cos(PITCH), Math.sin(PITCH))
-      gl.uniform3fv(u.uPal, look.palette); gl.uniform1i(u.uPattern, look.pattern)
-      gl.uniform3fv(u.uEye, look.eye); gl.uniform3fv(u.uPupil, look.pupil)
-      gl.uniform3fv(u.uInk, look.ink); gl.uniform3fv(u.uNose, look.nose)
-      gl.uniform1f(u.uEyeRim, look.eyeRim); gl.uniform1f(u.uGloss, look.gloss)
-      gl.uniform1f(u.uShade, look.shade); gl.uniform1f(u.uSheen, look.sheen); gl.uniform1f(u.uTongue, face.tongue)
-      gl.uniform4fv(u.uLid, face.lid); gl.uniform4fv(u.uIris, face.pupil); gl.uniform1fv(u.uArc, face.arc)
-      gl.drawElements(gl.TRIANGLES, indexCount, gl.UNSIGNED_SHORT, 0)
+      if (look !== worn) { worn = look; scene(look.coat); post(look.edge) }
+      scene(view, face)
+      gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_SHORT, 0)
 
       gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-      gl.viewport(0, 0, width, height)
-      gl.disable(gl.DEPTH_TEST); gl.clear(gl.COLOR_BUFFER_BIT)
-      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+      gl.viewport(0, 0, w, h)
+      gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND)
+      gl.clear(gl.COLOR_BUFFER_BIT)
       gl.bindVertexArray(quadVao)
-      const effects = (list: Fx[]) => {
-        if (!list.length) return
-        gl.useProgram(fx.p); gl.uniform4fv(fx.u.uView, view)
-        for (const f of list) {
-          if (f.alpha < .004) continue
-          gl.uniform4f(fx.u.uSeg, f.x, f.y, f.x2, f.y2); gl.uniform1f(fx.u.uR, f.r); gl.uniform1f(fx.u.uSoft, f.soft)
-          gl.uniform1f(fx.u.uFlat, f.soft || 1)
-          gl.uniform4f(fx.u.uTint, f.color[0], f.color[1], f.color[2], f.alpha)
-          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
-        }
-      }
-      effects(under)
-      gl.useProgram(post.p)
-      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, data)
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, color)
-      const v = post.u
-      gl.uniform1i(v.uColor, 0); gl.uniform1i(v.uData, 1)
-      gl.uniform2f(v.uTexel, 1 / (width * ss), 1 / (height * ss)); gl.uniform1f(v.uSs, ss)
-      gl.uniform1f(v.uRim, Math.max(1.55 * unit, 1.05) * ss); gl.uniform1f(v.uLineWidth, 1.15 * unit * ss)
-      gl.uniform3fv(v.uRimA, look.rim[0]); gl.uniform3fv(v.uRimB, look.rim[1]); gl.uniform3fv(v.uRimC, look.rim[2])
-      gl.uniform2f(v.uRimX, (ox - 29 * unit) / width, (ox + 39 * unit) / width)
-      gl.uniform3fv(v.uLine, look.line); gl.uniform1f(v.uLineAlpha, .85)
+      const strokes = (list: Fx[]) => { for (const stroke of list) { fx(view, stroke); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4) } }
+      strokes(under)
+      post({ uTexel: [1 / (w * ss), 1 / (h * ss)], uSs: ss, uRim: Math.max(1.55 * unit, 1.05) * ss, uLineWidth: 1.15 * unit * ss, uRimX: [(ox - 29 * unit) / w, (ox + 39 * unit) / w] })
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
-      effects(over)
+      strokes(over)
     },
     dispose() { gl.getExtension('WEBGL_lose_context')?.loseContext() },
   }

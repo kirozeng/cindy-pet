@@ -12,7 +12,7 @@ const sdk = '@modelcontextprotocol/ext-apps'
 // 每个 MCP App 都是独立内联文档。SDK 由宿主注入，离线预览不包含宿主代码。
 // 3D 原型与 SVG 版共用 pet.tsx。只替换外观和动作模块，宿主通信与落点代码原样编入。
 const cat3d = { name: 'cat3d', setup(b) {
-  b.onResolve({ filter: /^\.\/(WinterCatArt\.tsx|mascot\.ts|reactions\.ts|winterCatPet\.ts|winterCatCarry\.ts)$/ }, args =>
+  b.onResolve({ filter: /^\.\/(WinterCatArt\.tsx|mascot\.ts|reactions\.ts|winterCatPet\.ts|winterCatCarry\.ts|bridge\.ts)$/ }, args =>
     args.resolveDir === root ? { path: resolve(root, 'cat3d', args.path) } : undefined)
 } }
 async function page(entry, plugins = []) {
@@ -86,7 +86,7 @@ await writeFile(resolve(trial, 'pet.html'), pet3d)
 for (const file of ['ghost.json', ...Object.keys(locales).map(locale => 'locales/' + locale + '.json')]) {
   const value = JSON.parse(await readFile(resolve(trial, file), 'utf8'))
   if (value.name) value.name += ' 3D'
-  if (file === 'ghost.json') value.version = '0.1.5-3d.1'
+  if (file === 'ghost.json') value.version = '0.1.5-3d.2'
   await writeFile(resolve(trial, file), JSON.stringify(value, null, 2) + '\n')
 }
 // 对照演示页。两种聊天页和 SDK 都内嵌，双击即可打开。

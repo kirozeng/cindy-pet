@@ -114,8 +114,8 @@ npm run compare
 `cat3d/` 是聊天宠物的 3D 版试验，单独输出到 `dist/cat3d`，不进入正式的 .cindy 包，SVG 猫仍是默认版本。`dist/composer-3d` 是实机试用包，名为 Cindy Pet 3D，只替换聊天里的猫。
 
 - [对照演示](dist/cat3d/demo.html) 可以直接打开，同屏有原尺寸、放大和 SVG 对照。
-- 构建时只替换外观和动作模块（`WinterCatArt.tsx`、`mascot.ts`、`reactions.ts`、`winterCatPet.ts`、`winterCatCarry.ts` 的外层包装）。包装内部仍调用原模块，`pet.tsx`、`perch.ts`、`bridge.ts` 原样编入，坐标和回传时序不变。
-- `gl.ts` 是渲染器，`rig.ts` 是骨骼、姿势和网格，`clips.ts` 是动作节拍，`stage.ts` 负责弹簧、视线和何时重绘。
+- 构建时只替换外观和动作模块（`WinterCatArt.tsx`、`mascot.ts`、`reactions.ts`、`winterCatPet.ts`、`winterCatCarry.ts` 的外层包装），另给 `bridge.ts` 包一层，让宠物事件到 `pet.tsx` 为止，不再被 SDK 逐条校验。包装内部仍调用原模块，`pet.tsx`、`perch.ts`、`bridge.ts` 原样编入，坐标和回传时序不变。
+- `gl.ts` 是渲染器，`math.ts` 是向量和插值，`rig.ts` 是骨骼、姿势和网格，`clips.ts` 是动作节拍，`stage.ts` 负责弹簧、视线和何时重绘。
 - WebGL2 不可用或上下文丢失时显示原来的 SVG 猫，恢复后切回。
 - `node tests/cat3d.mjs` 检查静止、隐藏、减弱动态、后备切换和资源释放。`node tests/cat3dPerf.mjs` 对比两版的帧数、CPU 和体积。隔离宿主测试加 `--3d` 可改用 3D 页面。
 

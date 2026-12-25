@@ -8,8 +8,6 @@ let coat: [Coat, boolean] | null = null
 export function open(el: HTMLElement) {
   const stage = createStage(el)
   stages.set(el, stage)
-  // The test bench plays single gestures.
-  if ('lab' in document.documentElement.dataset) Object.assign(el, { stage })
   if (coat) stage.coat(...coat)
   return stage
 }

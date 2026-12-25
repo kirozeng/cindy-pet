@@ -237,15 +237,12 @@ function theme(next) {
   for (const p of pets) { p.frame.style.colorScheme = dark ? 'dark' : 'light'; if (p.ready) p.frame.contentWindow.deliver({ jsonrpc: '2.0', method: 'ui/notifications/host-context-changed', params: context() }) }
 }
 $('#theme').addEventListener('click', event => { if (event.target.dataset.v) theme(event.target.dataset.v === 'dark') })
-function flag(id, name, value) {
-  $(id).onclick = () => {
-    const on = $(id).getAttribute('aria-pressed') !== 'true'
-    $(id).setAttribute('aria-pressed', String(on))
-    for (const p of pets) if (p.kind === '3d') { const d = p.frame.contentDocument.documentElement.dataset; if (on) d[name] = value; else delete d[name] }
-    all({ kind: 'pointer', x: 44, y: 44 }); if (!inside) all({ kind: 'leave' })
-  }
+$('#size').onclick = ({ currentTarget: button }) => {
+  const on = button.getAttribute('aria-pressed') !== 'true'
+  button.setAttribute('aria-pressed', String(on))
+  for (const p of pets) if (p.kind === '3d') p.frame.contentDocument.documentElement.dataset.size = on ? '1.18' : ''
+  all({ kind: 'pointer', x: 44, y: 44 }); if (!inside) all({ kind: 'leave' })
 }
-flag('#bones', 'bones', ''); flag('#size', 'size', '1.18')
 
 let before = 0
 setInterval(() => {
