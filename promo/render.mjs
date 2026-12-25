@@ -1,7 +1,7 @@
 // node promo/render.mjs zh|en [seconds,seconds,…]   With times it only takes stills.
 import { chromium } from 'playwright-core'
-import { readFile, writeFile, mkdir, rm } from 'node:fs/promises'
-import { execFileSync, spawn } from 'node:child_process'
+import { readFile, writeFile, mkdir } from 'node:fs/promises'
+import { spawn } from 'node:child_process'
 import { resolve } from 'node:path'
 const root = resolve(import.meta.dirname, '..'), out = resolve(root, 'dist/promo'), [lang = 'en', stills] = process.argv.slice(2)
 await mkdir(out, { recursive: true })
@@ -19,17 +19,16 @@ if (!await page.evaluate(() => film.ready())) throw new Error('a pet did not con
 const total = Math.round(await page.evaluate(() => film.duration) * 60), wanted = stills?.split(',').map(s => Math.round(s * 60))
 const encoder = wanted ? null : spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', '60', '-i', '-',
   '-vf', 'scale=in_color_matrix=bt601:in_range=pc:out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
-  '-c:v', 'libx264', '-preset', 'slow', '-crf', '16', resolve(out, `silent-${lang}.mp4`)], { stdio: ['pipe', 'inherit', 'inherit'] })
+  '-c:v', 'libx264', '-preset', 'slow', '-crf', '16', resolve(out, `picture-${lang}.mp4`)], { stdio: ['pipe', 'inherit', 'inherit'] })
 for (let n = 0; n < total; n++) {
   await page.evaluate(n => film.frame(n), n)
   if (wanted) { if (wanted.includes(n)) await page.screenshot({ path: resolve(out, `still-${lang}-${String(n).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 80 }); if (n >= Math.max(...wanted)) break; continue }
   if (!encoder.stdin.write(await page.screenshot({ type: 'jpeg', quality: 97 }))) await new Promise(r => encoder.stdin.once('drain', r))
 }
+const { bar, marks } = await page.evaluate(() => ({ bar: film.bar, marks: film.marks }))
 await browser.close()
 if (encoder) {
   const closed = new Promise(r => encoder.on('close', r)); encoder.stdin.end(); await closed
-  // Some players want a sound track, even an empty one.
-  const silent = resolve(out, `silent-${lang}.mp4`)
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', silent, '-f', 'lavfi', '-t', String(total / 60), '-i', 'anullsrc=r=48000:cl=stereo', '-c:v', 'copy', '-c:a', 'aac', '-movflags', '+faststart', resolve(out, `cindy-pet-${lang}.mp4`)])
-  await rm(silent)
+  await writeFile(resolve(out, `marks-${lang}.json`), JSON.stringify({ bar, seconds: total / 60, marks }))
+  await import('./music.mjs')
 }

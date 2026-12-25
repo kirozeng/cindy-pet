@@ -76,7 +76,7 @@ window.fromPet = (id, m) => {
   if (m.method === 'ui/initialize') reply({ protocolVersion: m.params.protocolVersion, hostInfo: { name: 'film', version: '1' }, hostCapabilities: { serverTools: {} }, hostContext: { theme: p.world.theme, locale: 'en', cindy: { window: { visible: true } } } })
   else if (m.method === 'ui/notifications/initialized') { p.ready = true; setTimeout(() => layout(p), 30) }
   else if (m.method === 'tools/call') reply({ content: [{ type: 'text', text: JSON.stringify({ state: { value: p.cat } }) }] })
-  else if (m.type === 'cindy:pet-position') requestAnimationFrame(() => { if (p.drag) return; place(p, m.left, m.lift ?? 0); if (m.settled) send(p, { kind: 'land', left: m.left }) })
+  else if (m.type === 'cindy:pet-position') requestAnimationFrame(() => { if (p.drag) return; place(p, m.left, m.lift ?? 0); if (m.settled) { mark('land'); send(p, { kind: 'land', left: m.left }) } })
 }
 
 install(window, 5)
@@ -98,7 +98,18 @@ const shots = {
   night: [[21.2, 105, -14, 6.8], [24.8, 105, -10, 8.2]],
   line: [[24.8, 48, -10, 7.8], [25.35, 48, -10, 7.8], [25.6, 96, -10, 7.8], [25.95, 96, -10, 7.8], [26.2, 144, -10, 7.8], [26.55, 144, -10, 7.8], [26.8, 192, -10, 7.8], [27.15, 192, -10, 7.8], [27.8, 144, 0, 3.55], [30.8, 144, 0, 3.55]],
 }
-const cuts = [[0, 'day', '#f4e9d6'], [6.4, 'day', '#f7c9b8'], [9.7, 'day', '#bfe0d6'], [15.6, 'day', '#cfdcf6'], [21.2, 'night', '#191b26'], [24.8, 'line', '#f6c453'], [30.8, 'day', '#f4e9d6']]
+// start, set, colour, and how many bars of the tune the scene lasts
+const cuts = [[0, 'day', '#f4e9d6', 6], [6.4, 'day', '#f7c9b8', 3], [9.7, 'day', '#bfe0d6', 5], [15.6, 'day', '#cfdcf6', 5], [21.2, 'night', '#191b26', 3], [24.8, 'line', '#f6c453', 5], [30.8, 'day', '#f4e9d6', 3]]
+const BAR = 1.13, END = 34.4
+// Each scene runs a few per cent faster or slower, so that every cut falls on a bar line.
+function scene(seconds) {
+  let i = 0, bars = seconds / BAR
+  while (i < cuts.length - 1 && bars >= cuts[i][3]) bars -= cuts[i++][3]
+  return mix(cuts[i][0], cuts[i + 1]?.[0] ?? END, bars / cuts[i][3])
+}
+// what the music answers to
+const marks = []; let seconds = 0
+const mark = name => marks.push([name, seconds])
 // the pointer in box coordinates
 const pointer = [
   [0.6, 245, 60], [1.7, 173, -30], [2.4, 163, -34], [3.3, 185, -58], [4.0, 105, -92], [4.7, 21, -54], [5.3, 45, 22], [5.9, 155, 20], [6.5, 150, -24],
@@ -116,20 +127,20 @@ const cues = []
 const at = (t, fn) => cues.push([t, fn])
 at(.62, () => day.send({ kind: 'enter', ...local(pet) }))
 for (const [down, up, path, luck] of drags) {
-  at(down, () => { const p = pet, l = local(p); send(p, { kind: 'down', ...l }); p.press = { ...l } })
+  at(down, () => { const p = pet, l = local(p); send(p, { kind: 'down', ...l }); p.press = { ...l }; mark('lift') })
   at(down + .05, () => { const p = pet; p.frame.contentWindow.luck = luck; p.drag = { ...p.press }; send(p, { kind: 'dragstart', left: p.left, lift: p.lift, ...p.press }) })
-  at(up, () => { const p = pet, d = p.drag; follow(p); p.drag = null; send(p, { kind: 'drop', left: p.left, lift: p.lift, ...d }); setTimeout(() => { p.frame.contentWindow.luck = undefined }, 60) })
+  at(up, () => { const p = pet, d = p.drag; mark('drop'); follow(p); p.drag = null; send(p, { kind: 'drop', left: p.left, lift: p.lift, ...d }); setTimeout(() => { p.frame.contentWindow.luck = undefined }, 60) })
 }
 at(16.15, () => day.send({ kind: 'leave' }))
 const typeAt = 16.2, step = 1.55 / copy.prompt.length, sent = 18.3, done = 20.1
 at(typeAt - .2, () => day.text('', true))
-for (let n = 1; n <= copy.prompt.length; n++) at(typeAt + n * step, () => { day.text(copy.prompt.slice(0, n), true); day.send({ kind: 'typing', caret: 15 + day.el.querySelector('.caret').offsetLeft }) })
-at(sent, () => { day.text(null); day.el.querySelector('.box').classList.add('running'); day.send({ kind: 'activity', state: 'running' }); day.send({ kind: 'status', status: { state: 'waiting', x: 30, y: -58 } }) })
-at(done, () => { day.el.querySelector('.box').classList.remove('running'); day.el.querySelector('.status').classList.add('done'); day.send({ kind: 'status' }); day.send({ kind: 'activity', state: 'idle' }) })
+for (let n = 1; n <= copy.prompt.length; n++) at(typeAt + n * step, () => { mark('key'); day.text(copy.prompt.slice(0, n), true); day.send({ kind: 'typing', caret: 15 + day.el.querySelector('.caret').offsetLeft }) })
+at(sent, () => { mark('sent'); day.text(null); day.el.querySelector('.box').classList.add('running'); day.send({ kind: 'activity', state: 'running' }); day.send({ kind: 'status', status: { state: 'waiting', x: 30, y: -58 } }) })
+at(done, () => { mark('done'); day.el.querySelector('.box').classList.remove('running'); day.el.querySelector('.status').classList.add('done'); day.send({ kind: 'status' }); day.send({ kind: 'activity', state: 'idle' }) })
 at(27.45, () => line.pets.forEach(p => send(p, { kind: 'enter', ...local(p) })))
 at(30.7, () => line.send({ kind: 'leave' }))
 at(30.8, () => { day.el.querySelector('.status').style.display = 'none'; day.text('', true) })
-for (let n = 1; n <= 9; n++) at(31 + n * .085, () => { day.text('Cindy Pet'.slice(0, n), true) })
+for (let n = 1; n <= 9; n++) at(31 + n * .085, () => { mark('key'); day.text('Cindy Pet'.slice(0, n), true) })
 for (const t of [32.1, 32.3]) at(t, () => day.send({ kind: t === 32.1 ? 'tap' : 'doubletap', x: 40, y: 38 }))
 // The others wait for their scene: twelve quiet seconds and a cat falls asleep.
 const stir = w => { w.send({ kind: 'enter', x: 60, y: 30 }); w.send({ kind: 'leave' }) }
@@ -184,8 +195,8 @@ function draw(t) {
   caption(t)
 }
 window.film = {
-  duration: 34.4,
+  duration: 34.6, bar: BAR, marks,
   ready: () => pets.every(p => p.ready),
   async warm(ms) { for (let i = 0; i < ms / 16; i++) await advance(1000 / 60) },
-  async frame(n) { const t = n / 60; draw(t); await advance(1000 / 60) },
+  async frame(n) { seconds = n / 60; const t = scene(seconds); draw(t); await advance((scene((n + 1) / 60) - t) * 1000) },
 }
