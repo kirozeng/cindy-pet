@@ -39,6 +39,8 @@ async function cat({ hour = 15, random = .3, ...cell } = {}) {
   return self
 }
 const report = {}
+/** Real chance again, but the same every time. */
+function dice(seed) { Math.random = () => { seed = seed+0x6D2B79F5|0; let t = Math.imul(seed^seed>>>15, 1|seed); t = t+Math.imul(t^t>>>7, 61|t)^t; return ((t^t>>>14)>>>0)/4294967296 } }
 
 for (const [name, begin] of Object.entries({ // Each scene gives way at once and without a leap
   ponder: async c => { await c.type(); await c.pass(3600) },
@@ -80,8 +82,43 @@ for (const [name, begin] of Object.entries({ // Each scene gives way at once and
   const c = await cat()
   await c.down(); await c.pass(400); await c.is(''); await c.up(); await c.pass(400); assert.notEqual(await c.now(), 'belly', 'a slow click'); await c.pass(3000)
   await c.down(); await c.pass(300); await c.lift(); await c.is('lift'); await c.pass(600); assert.notEqual(await c.now(), 'belly', 'lies down in the air'); await c.drop(); await c.pass(3000)
-  await c.down(); await c.pass(480); await c.is('belly'); await c.pass(3200); await c.is('hug'); await c.pass(9000); await c.is('hug')
+  await c.down(); await c.pass(480); await c.is('belly'); await c.pass(3200); await c.is('hug')
   await c.up(); await c.is('upright'); await c.pass(1300); await c.is('', 'the tap after a long press counts'); await c.up(); await c.pass(400); assert.notEqual(await c.now(), '', 'deaf after a long press')
+  await c.end()
+}
+{ // Held for long: a few bouts of kicks, then a rest, and never in a steady beat. It gets up from either.
+  const c = await cat(), bouts = []
+  await c.inside(0, dice, 5); await c.down(); await c.pass(500); await c.is('belly'); await c.leap()
+  let was = 'belly', since = 0
+  for (let ms = 0; ms < 60000; ms += 100) {
+    await c.pass(100); since += 100
+    const name = await c.now(); assert(['belly', 'hug', 'laze'].includes(name), 'gets up by itself: '+name)
+    if (name !== was) { bouts.push([was, since]); was = name; since = 0 }
+  }
+  const lengths = name => bouts.filter(([n]) => n === name).map(([, ms]) => ms), kicks = lengths('hug'), rests = lengths('laze')
+  assert(kicks.length >= 3 && rests.length >= 3 && Math.min(...rests) >= 2300, JSON.stringify(bouts))
+  for (const all of [kicks, rests]) assert(new Set(all).size >= 3 && Math.max(...all)-Math.min(...all) > 600, 'a steady beat: '+all)
+  report.bouts = bouts.slice(1, 9).map(([name, ms]) => name+' '+ms).join(', '); report.held = await c.leap()
+  for (const name of ['hug', 'laze']) {
+    for (let i = 0; await c.now() !== name && i < 200; i++) await c.pass(100)
+    await c.is(name); await c.pass(700); await c.is(name); await c.leap(); await c.up(); await c.is('upright'); await c.pass(1300); await c.is(''); const leap = await c.leap()
+    assert(leap < 16, `jumps up from ${name}: ${leap}`); await c.pass(2500); await c.down(); await c.pass(3900)
+  }
+  await c.up(); await c.pass(1500); await c.end()
+}
+{ // Twenty parties, for tasks and double clicks in turn. Each ends by itself, none jumps, and the dice are cast before the first picture.
+  const c = await cat(), leaps = [], lasting = []
+  await c.inside(0, dice, 9)
+  for (let i = 0; i < 20; i++) {
+    const name = i%2 ? 'delighted' : 'done'
+    await c.at('pointer', [70, -20, 19, 40][i%4], [30, 20, -20, 60][i%4]); await c.pass(600)
+    if (i%2) await c.at('doubletap', 19, 19); else { await c.send(0, { kind: 'activity', state: 'running' }); await c.pass(1600); await c.send(0, { kind: 'activity', state: 'idle' }) }
+    await c.pass(20); await c.is(name); await c.leap()
+    let ms = 20; while (await c.now() === name && ms < 4000) { await c.pass(50); ms += 50 }
+    lasting.push(ms); leaps.push(await c.leap()); await c.pass(1200)
+  }
+  report.parties = { ms: [Math.min(...lasting), Math.max(...lasting)], leap: Math.max(...leaps) }
+  assert(Math.max(...lasting) < 2400, 'too long: '+lasting); assert(Math.max(...leaps) < 16, 'jumps: '+leaps)
   await c.end()
 }
 { // A stretch is its own business: the pointer turns no head until the cat sits again

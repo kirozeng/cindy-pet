@@ -80,8 +80,8 @@ for (const [stage, ms] of [['dozing', 900], ['light', 3600], ['deep', 5900], ['d
   await scene('key while '+stage, ['keyWake', 'napping'], async () => { await nap(ms); await key(); await pass(300); await key() })
 const press = (x, y) => at('down', x, y), release = async (x, y) => { await at('up', x, y); await at('tap', x, y) }
 await scene('own tail', ['chase', 'groom'], async () => { for (const kind of ['tap', 'doubletap', 'tap']) { await at(kind, 27, 33); await pass(150) } await pass(1700) })
-await scene('belly', ['belly', 'hug', 'upright'], async () => { await press(19, 22); await pass(6200); await release(19, 22) })
-const all = 'ponder chase belly hug upright stand extend rouse shake nest nod groom dream lean peek trust flinch cheek back tail startle return search pass hesitate spring caught miss brake lift grip brace soft firm keyWake keys pause begin wait done lick farewell curious playful nuzzle sniff knead delighted'.split(' ')
+await scene('belly', ['belly', 'hug', 'laze', 'upright'], async () => { await press(19, 22); await pass(11500); await release(19, 22) })
+const all = 'ponder chase belly hug laze upright stand extend rouse shake nest nod groom dream lean peek trust flinch cheek back tail startle return search pass hesitate spring caught miss brake lift grip brace soft firm keyWake keys pause begin wait done lick farewell curious playful nuzzle sniff knead delighted'.split(' ')
 assert.deepEqual(all.filter(name => !done.has(name)), [])
 assert.deepEqual([l.errors, l.noise], [[], []])
 await l.browser.close()

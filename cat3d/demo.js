@@ -216,7 +216,9 @@ const acts = {
   ponder() { pets.forEach(p => p.frame.contentWindow.skip(15000)); acts.type() },
   think() { const p = chats[0]; all({ kind: 'activity', state: 'running' }); all({ kind: 'status', status: { state: 'waiting', x: p.left - 60, y: -70 } }); setTimeout(() => { pets.forEach(p => send(p, { kind: 'status' })); all({ kind: 'activity', state: 'idle' }) }, 4200) },
   chase() { for (let i = 0; i < 3; i++) setTimeout(() => tap(52, 56), i * 140) },
-  belly() { all({ kind: 'down', x: 44, y: 45 }); play(6800, () => {}, () => tap(44, 45)) },
+  belly() { all({ kind: 'down', x: 44, y: 45 }); play(14000, () => {}, () => tap(44, 45)) },
+  begin() { all({ kind: 'activity', state: 'idle' }); setTimeout(() => all({ kind: 'activity', state: 'running' }), 60) },
+  done() { all({ kind: 'activity', state: 'running' }); setTimeout(() => all({ kind: 'activity', state: 'idle' }), 1500) },
   morning() {
     const at = hour => pets.forEach(p => p.frame.contentWindow.oclock(hour))
     morning = undefined

@@ -12,7 +12,7 @@ const TRANSIENT_PULSES = ['task-start', 'task-done', 'typing', 'affection', 'wak
 const HOLD_MS = 450
 const PONDER_EVERY_MS = 15_000, PONDER_MS = 8000
 // Scenes with a part for the user. A pointer that only passes does not end them.
-const SCENE = ['chase','belly','hug','upright'].map(name=>`[data-reaction=${name}]`).join()
+const SCENE = ['chase','belly','hug','laze','upright'].map(name=>`[data-reaction=${name}]`).join()
 
 export function mascot(el: HTMLElement) {
   const reduced = { matches: false }
@@ -336,7 +336,9 @@ export function mascot(el: HTMLElement) {
     reset(); wake(); cancelNap(); heldLong=true
     react('belly'); next('belly',3200,hug)
   }
-  function hug() { react('hug'); next('hug',2000,hug) }
+  /** A few kicks, then it lies there for a while. Some of the times it starts over. */
+  function hug(kicks=1+Math.floor(Math.random()*3)) { react('hug'); next('hug',1500+Math.random()*700,()=>kicks>1?hug(kicks-1):laze()) }
+  function laze() { react('laze'); next('laze',2400+Math.random()*2800,()=>Math.random()<.65?hug():laze()) }
   function chase() {
     reset(); wake(); react('chase'); next('chase',2700,()=>react('groom'))
   }
@@ -418,7 +420,7 @@ export function mascot(el: HTMLElement) {
     press(point: Point | null) {
       clear('hold')
       if (point) {heldLong=false;after('hold',HOLD_MS,belly)}
-      else if (el.matches('[data-reaction=belly],[data-reaction=hug]')) {react('upright');scheduleNap()}
+      else if (el.matches('[data-reaction=belly],[data-reaction=hug],[data-reaction=laze]')) {react('upright');scheduleNap()}
     },
     /** The first stretch of the day. Tells whether there was time for it. */
     morning() {

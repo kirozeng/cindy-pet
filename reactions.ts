@@ -18,7 +18,7 @@ type Expression = [number, Mood]
 export type Reaction = 'stand'|'extend'|'rouse'|'shake'|'nest'|'nod'|'groom'|'dream'|'lean'|'peek'|'trust'|'flinch'|'cheek'|'back'|'tail'|
   'startle'|'return'|'search'|'pass'|'hesitate'|'spring'|'caught'|'miss'|'brake'|'lift'|'grip'|'brace'|'soft'|'firm'|
   'keyWake'|'keys'|'pause'|'begin'|'wait'|'done'|'lick'|'farewell'|'curious'|
-  'ponder'|'chase'|'belly'|'hug'|'upright'
+  'ponder'|'chase'|'belly'|'hug'|'laze'|'upright'
 const head='.winter-head', back='.winter-cat-flank', tail='.winter-tail-sweep', ears='.winter-cat-ear'
 const eyes='.winter-iris', paws='.winter-cat-paw'
 const rest:Beat=[0,0,0]

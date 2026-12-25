@@ -10,6 +10,7 @@ export type BackBeat = [at: number, x: number, y: number, roll?: number, w?: num
 export type Mood = 'open' | 'soft' | 'alert' | 'wide' | 'focus' | 'track' | 'sleepy' | 'squint' | 'droopy' | 'rest' | 'smile'
 export type Expression = [at: number, mood: Mood]
 type Angle = [at: number, degrees: number, back?: number]
+type Wave = { at: number, ms: number, power: number, hz: number }
 export type Clip = {
   ms: number
   head?: Beat[]; back?: BackBeat[]; eyes?: Beat[]
@@ -25,7 +26,7 @@ export type Clip = {
   pose?: [number, PoseName][]
   /** Turn towards the side of the touch, degrees from the front. */
   turn?: [number, number | null][]
-  shake?: { at: number, ms: number, power: number, hz: number }
+  shake?: Wave
   shed?: [number, number, number, number]   // start, count, scale, life
   charm?: [number, number]                   // time and strength of the push on bell, bow or scarf
   /** 1 shows the tongue, -1 opens the mouth wide. */
@@ -42,7 +43,13 @@ export type Clip = {
    *  the body then, wherever the pointer goes. */
   own?: [from: number, to: number]
   /** Hind paws kick in turn. */
-  kick?: { at: number, ms: number, power: number, hz: number }
+  kick?: Wave
+  /** The rump goes from side to side. */
+  wag?: Wave
+  /** Leaves the ground: when, how long, how high. */
+  hop?: [at: number, ms: number, high: number][]
+  /** Turns count from where the cat was facing, on around the side of the touch. */
+  spin?: boolean
 }
 
 // width, upper lid, lower lid, openness, pupil radii
@@ -58,7 +65,8 @@ const wash = (at: number): Partial<Clip> => ({
   pads: [[at+230,0],[at+410,.8],[at+1050,.8],[at+1310,0]],
   head: [[at,0,0],[at+340,3,5,8],[at+570,3,2,12],[at+810,3,5,8],[at+1060,3,1,12],[at+1520,0,0]],
 })
-const table: Record<Reaction, (nap?: string) => Clip> = {
+const between = (low: number, high: number) => low + (high-low)*Math.random()
+const table: Record<Exclude<Reaction, 'done'>, (nap?: string) => Clip> = {
   stand: () => ({ ms: 1890, pose: [[0,'crouch'],[150,'stand'],[1330,'crouch'],[1520,'sit']], oneWay: true, turn: [[120,-30],[1400,null]],
     head: [[175,0,2],[345,-2,-1,-2],[590,0,-3,0,0,8],[860,0,-3,4],[1290,0,-3,3],[1630,0,0,1],[1890,0,0]],
     face: [[180,'track'],[490,'alert'],[820,'alert'],[1170,'track'],[1440,'soft']], ear: [[500,0],[810,10],[1020,-3],[1200,0]],
@@ -133,7 +141,11 @@ const table: Record<Reaction, (nap?: string) => Clip> = {
   },
   keys: () => ({ ms: 1230, face: [[150,'track'],[430,'track'],[760,'focus']], head: [[380,0,3,6],[780,0,2,-6],[1230,0,0]] }),
   pause: () => ({ ms: 1130, face: [[0,'track'],[270,'sleepy'],[565,'alert'],[780,'soft']], paw: [[270,3,-17,0,0,5],[700,3,-17,0,0,5],[1080,0,0]], ear: [[420,-18],[970,0]], head: [[320,1,3,15],[710,1,-3,12],[1130,0,0]] }),
-  begin: () => ({ ms: 1150, face: [[170,'alert'],[410,'focus'],[800,'track']], back: [[200,0,0],[490,0,0,0,.95,1.12],[1150,0,0]], curl: [[295,0],[515,-6],[755,2],[1020,0]] }),
+  // On it: down for a breath, up tall with both ears, one firm nod.
+  begin: () => ({ ms: 1300, oneWay: true, turn: [[70,-14],[820,null]], face: [[0,'track'],[130,'wide'],[520,'focus'],[900,'track']], ear: [[110,14],[300,-13],[900,-9],[1250,0]], otherEar: [[110,14],[340,-13],[900,-9],[1280,0]],
+    back: [[130,0,0,0,1.08,.84],[350,0,0,0,.93,1.17],[540,0,0,0,.95,1.11],[680,0,0,0,1.05,.93],[880,0,0,0,.99,1.02],[1200,0,0]],
+    head: [[130,0,4],[350,0,-6,0,0,9],[500,0,-6,0,0,9],[670,0,6,0,0,-15],[880,0,-2,0,0,4],[1200,0,0]],
+    raise: [[90,0],[300,1],[760,1],[1200,0]], tail: [[300,0],[480,-13],[700,11],[1000,0]], charm: [340,.9] }),
   wait: () => ({ ms: 1580, near: [[310,'alert'],[930,'alert']], far: [[350,'sleepy'],[940,'track']], paw: [[540,2,-9],[1040,2,-9],[1580,0,0]], ear: [[320,14],[970,-8],[1420,0]] }),
   ponder: () => ({ ms: 8000, caret: true, pose: [[0,'crouch'],[140,'peer'],[7450,'sit']], raise: [[7250,0],[7450,1],[7550,1],[8000,0]], face: [[0,'track'],[320,'alert'],[2500,'soft'],[3100,'alert'],[5400,'sleepy'],[6000,'alert'],[7500,'soft']],
     head: [[2300,0,0],[2650,2,0,11],[4300,2,0,11],[4650,-2,1,-9],[6200,-2,1,-9],[6600,0,0]], ear: [[1300,0],[1450,-16],[1650,0],[4900,0],[5050,18],[5250,0]], tail: [[300,0],[900,14],[1700,-12],[2500,10],[3300,-6],[3900,0],[5600,0],[6200,12],[6900,0]] }),
@@ -152,16 +164,29 @@ const table: Record<Reaction, (nap?: string) => Clip> = {
   belly: () => ({ ms: 4200, pose: [[0,'crouch'],[90,'belly']], face: [[0,'alert'],[260,'smile'],[2500,'soft'],[2800,'smile']], charm: [330,1],
     paw: [[520,0,0],[760,2,-5,0,0,4],[1000,-1,3],[1300,2,-5,0,0,4],[1560,-1,3],[1900,2,-5,0,0,4],[2200,-1,3],[2600,2,-5,0,0,4],[2950,0,0]], otherPaw: [[640,0,0],[1000,3,-5,0,0,4],[1300,0,3],[1560,3,-5,0,0,4],[1900,0,3],[2200,3,-5,0,0,4],[2600,0,3],[2950,0,0]], pads: [[200,0],[450,.6]], otherPads: [[200,0],[450,.6]],
     back: [[420,0,0],[760,2,0],[1200,-2,0],[1700,2,0],[2200,-2,0],[2700,0,0]], head: [[420,0,0],[800,-1,1,6],[1300,1,-1,-5],[1900,-1,1,6],[2500,1,-1,-4],[3000,0,0]], tail: [[300,0],[800,-16],[1400,12],[2000,-14],[2600,10],[3100,0]] }),
-  hug: () => ({ ms: 2600, pose: [[0,'hug']], face: [[0,'wide'],[230,'focus'],[1050,'squint'],[1500,'focus'],[1900,'squint']], kick: { at: 340, ms: 1050, power: 1, hz: 4.6 }, pads: [[0,.6],[200,.3]], otherPads: [[0,.6],[200,.3]],
-    ear: [[90,18],[1200,12],[1900,18]], otherEar: [[90,18],[1200,12],[1900,18]], head: [[120,2,1,-4],[340,3,3,3],[1400,3,3,3],[1700,2,1,-3],[2000,2,1,-4]], tail: [[100,-18],[420,16],[760,-16],[1100,12],[1500,-6],[2000,-18]] }),
+  // One bout of kicks around whatever it holds. mascot.ts strings them together.
+  hug: () => {
+    const at = between(180,420), ms = between(650,1250)
+    return { ms: 2600, pose: [[0,'hug']], face: [[0,'wide'],[230,'focus'],[at+ms,'squint'],[at+ms+between(250,600),'focus']], kick: { at, ms, power: between(.75,1.1), hz: between(3.9,5) }, pads: [[0,.6],[200,.3]], otherPads: [[0,.6],[200,.3]],
+      ear: [[90,18],[1200,12],[1900,18]], otherEar: [[90,18],[1200,12],[1900,18]], head: [[120,2,1,-4],[at,3,3,3],[at+ms,3,3,3],[at+ms+300,2,1,-3]], tail: [[100,-18],[420,16],[760,-16],[1100,12],[1500,-6],[2000,-18]] }
+  },
+  // Lets go and lies there. A yawn, a long look at you, or just warm in the sun.
+  laze: () => {
+    const how = Math.floor(between(0,3)), at = between(500,1100), slow = between(900,1300), swing = between(8,14)
+    return { ms: 5400, pose: [[0,'belly']], pads: [[0,.4],[300,.6]], otherPads: [[0,.4],[300,.6]], charm: [200,.3],
+      face: how === 0 ? [[0,'squint'],[at,'droopy'],[at+200,'rest'],[at+1150,'squint'],[at+1500,'sleepy'],[at+2600,'soft']] : how === 1 ? [[0,'soft'],[at,'squint'],[at+160,'rest'],[at+620,'squint'],[at+800,'soft'],[at+2300,'rest'],[at+2700,'soft']] : [[0,'squint'],[at*.6,'smile'],[at+2400,'sleepy'],[at+3000,'smile']],
+      tongue: how === 0 ? [[at+240,-1],[at+900,0]] : undefined,
+      head: how === 0 ? [[300,0,0],[at+380,0,-3,-5,0,14],[at+850,0,-2,-4,0,10],[at+1300,1,1,3],[at+2600,0,0,-3],[5200,0,0]] : how === 1 ? [[400,0,0,0],[at+300,1,0,7,8],[at+1900,1,0,7,8],[at+2700,-1,1,-4],[5200,0,0]] : [[500,-1,2,-7],[500+slow*1.5,1,1,5],[500+slow*3,-1,2,-6],[5200,0,0]],
+      paw: [[300,0,0],[300+slow,3,4,0,0,3],[at+slow*1.6,3,4,0,0,3],[at+slow*1.6+240,1,-3,0,0,5],[at+slow*1.6+520,3,3,0,0,3],[5200,0,0]], otherPaw: [[450,0,0],[450+slow*1.2,2,5,0,0,2],[at+slow*2.4,1,3],[5200,0,0]],
+      back: [[300,0,0],[300+slow,1.5,0,0,1.02,.98],[300+slow*2.4,-1.5,0,0,.99,1.02],[5200,0,0]], tail: [[300,0],[300+slow,-swing],[300+slow*2,swing*.8],[300+slow*3.2,-swing*.7],[5200,0]] }
+  },
   upright: () => ({ ms: 1150, own: [0,850], pose: [[0,'crouch'],[230,'sit']], face: [[0,'squint'],[260,'alert'],[430,'rest'],[800,'soft']], shake: { at: 430, ms: 400, power: 7, hz: 7.4 }, shed: [520,1,.83,.62], charm: [440,.7],
     head: [[230,0,0],[420,0,-3,2],[850,0,1],[1150,0,0]], back: [[200,0,0,0,1.05,.92],[420,0,0,0,.96,1.06],[700,0,0]], curl: [[760,0],[920,5],[1100,0]] }),
-  done: () => ({ ms: 1200, own: [160,1000], face: [[0,'track'],[190,'soft'],[275,'smile'],[760,'squint']], back: [[160,0,0,0,1.07,.87],[360,0,0,0,.94,1.13],[560,0,0,0,1.03,.96],[760,0,0]], head: [[160,0,4],[360,0,-5,5],[620,0,0,-4],[900,0,-1,3],[1200,0,0]], tail: [[200,0],[420,-16],[640,14],[860,-8],[1150,0]], raise: [[120,0],[380,1],[800,1],[1180,0]], charm: [325,.9] }),
 }
-export const reaction = (name: Reaction, nap?: string) => table[name](nap)
+export const reaction = (name: keyof typeof table, nap?: string) => table[name](nap)
 
 export type Greeting = 'playful' | 'nuzzle' | 'cheek' | 'sniff' | 'knead' | 'delighted'
-export const greetings: Record<Greeting, Clip> = {
+export const greetings: Record<Exclude<Greeting, 'delighted'>, Clip> = {
   // Eyes on the spot, gather, two quick bats at it, then check the paw.
   playful: { ms: 1050, bat: true, turn: [[40,24],[760,null]],
     head: [[150,-1,4,-3],[300,4,-2,7],[410,2,1,3],[540,5,-2,9],[720,2,4,4,0,-8],[1050,0,0]], ear: [[110,-8],[255,5],[440,-2],[690,0]], otherEar: [[110,-8],[300,4],[690,0]],
@@ -171,8 +196,6 @@ export const greetings: Record<Greeting, Clip> = {
   nuzzle: { ms: 1050, own: [190,820], ear: [[90,12],[260,5],[490,-1.5],[680,0]], head: [[126,1,0,1],[359,4,-1,7],[533,4,1,8],[708,3,2,5],[970,0,0]], tail: [[230,0],[600,-6],[840,-3],[1050,0]], face: [[0,'soft'],[190,'smile'],[820,'soft']] },
   cheek: { ms: 1310, own: [328,1109], ear: [[124,5],[361,11],[684,-1.5],[950,0]], head: [[164,1,0,1],[466,5,-1,10],[600,3,1,7],[740,5,0,11],[920,3,2,5],[1260,0,0]], tail: [[288,0],[747,-6],[1048,-3],[1310,0]], face: [[0,'soft'],[328,'rest'],[1109,'soft']], back: [[300,1,0],[600,2,0],[1100,0,0]] },
   sniff: { ms: 1110, head: [[244,3,-1,3],[377,4,-1,4,0,-4],[500,3,-1,3],[644,4,-1,4,0,-4],[800,4,-1,4],[1110,0,0]], otherEar: [[170,0],[290,12],[440,-4],[600,0]], face: [[0,'open'],[170,'focus'],[480,'focus'],[690,'wide'],[910,'soft']] },
-  delighted: { ms: 1280, own: [0,1120], paw: [[137,0,1],[319,1,-24,0,0,4],[479,0,0],[707,1,-18,0,0,4],[844,1,-13],[1140,0,0]], otherPaw: [[248,0,0],[437,2,-24,0,0,4],[590,0,0],[743,2,-18,0,0,4],[885,1,-13],[1180,0,0]], pads: [[180,0],[320,.9],[460,.2],[700,.8],[900,0]], otherPads: [[280,0],[430,.9],[580,.2],[740,.8],[930,0]],
-    head: [[150,0,2],[388,2,-2,4],[613,-2,1,-3],[838,0,-2],[1250,0,0]], face: [[0,'smile'],[1120,'smile'],[1200,'soft']], tail: [[230,0],[512,9],[896,-9],[1280,0]], raise: [[120,0],[400,1],[860,1],[1240,0]], back: [[150,0,0,0,1.05,.93],[380,0,0,0,.96,1.07],[610,0,0,0,1.03,.96],[840,0,0,0,.98,1.04],[1200,0,0]] },
   knead: { ms: 1460, own: [200,1200], head: [[180,-2,2,-4],[480,2,3,4],[840,-2,2,-4],[1140,2,3,4],[1460,0,0]], face: [[0,'soft'],[200,'smile'],[1200,'soft']],
     paw: [[170,4,-13,0,0,7],[331,2,0,0,0,5],[680,0,0],[842,4,-13,0,0,7],[1010,2,0,0,0,5],[1380,0,0]], otherPaw: [[320,0,0],[490,4,-13,0,0,7],[660,2,0,0,0,5],[980,0,0],[1140,4,-12,0,0,7],[1310,0,0]], back: [[180,-1,0,-3],[480,1,0,3],[840,-1,0,-3],[1140,1,0,3],[1420,0,0]], tail: [[250,-9],[620,9],[980,-9],[1300,0]] },
 }
@@ -183,8 +206,6 @@ export const pulses: Record<string, Clip> = {
   typing: { ms: 620, face: [[0,'track'],[560,'track']], head: [[223,0,3.5,-3],[446,0,3.5,-3],[620,0,0]], ear: [[198,-14],[409,3],[620,0]], otherEar: [[198,-14],[409,3],[620,0]] },
   listening: { ms: 1360, head: [[354,2,-2,19],[980,2,-2,19],[1360,0,0]], ear: [[462,-26],[925,-16],[1360,0]], near: [[60,'alert'],[1200,'soft']] },
   affection: { ms: 1650, own: [120,1350], head: [[429,4,-2,8],[1023,-3,1,-6],[1650,0,0]], face: [[120,'droopy'],[346,'smile'],[1138,'droopy'],[1400,'soft']], back: [[430,2,0],[1020,-2,0],[1650,0,0]] },
-  'task-start': { ms: 1020, face: [[0,'focus'],[900,'focus']], head: [[286,0,2,-3],[592,0,-1,2],[1020,0,0]], ear: [[306,-12],[632,4],[1020,0]], otherEar: [[306,-12],[632,4],[1020,0]] },
-  'task-done': { ms: 1260, face: [[0,'alert'],[1100,'alert']], head: [[479,0,-2],[857,0,1],[1260,0,0]], tail: [[479,10],[857,-5],[1260,0]] },
   'context-menu': { ms: 420, face: [[0,'alert'],[380,'alert']], head: [[160,0,0,-4],[302,0,0,2],[420,0,0]], ear: [[147,-5],[286,3],[420,0]] },
   bored: { ms: 6400, face: [[0,'sleepy'],[6300,'sleepy']], eyes: [[1680,-1.4,0],[2940,-1.4,0],[3720,1.4,0],[4980,1.4,0],[6000,0,0]], tail: [[600,0],[1560,11],[2400,-3],[3000,0]] },
   stalk: { ms: 900, face: [[0,'wide'],[800,'wide']], pose: [[0,'crouch'],[720,'sit']], head: [[252,0,1],[468,4,2],[666,-4,0],[900,0,0]], tail: [[225,-17],[387,10],[576,-17],[702,10],[900,0]] },
