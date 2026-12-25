@@ -74,15 +74,12 @@ type Slot = 'reaction' | 'greeting' | 'ambient' | 'ear' | 'blink'
 type Playing = { clip: Clip, side: number, start: number, slot: Slot, done?: () => void, reach?: [number, number], rung?: boolean }
 
 export function createStage(el: HTMLElement) {
-  const canvas = document.createElement('canvas')
-  canvas.className = 'cat3d'; canvas.setAttribute('aria-hidden', 'true')
-  let renderer: Renderer | null = null
-  try { renderer = createRenderer(canvas) } catch (error) { console.error(error) }
+  let canvas: HTMLCanvasElement | null = null, renderer: Renderer | null = null, absent = false
   const show = 'show' in el.dataset // in the wardrobe
 
   const rig = createRig()
   let look = lookOf(initial, false), collar = collars.indexOf(initial.collar)
-  let live = !!renderer, visible = false, reduced = false, frame = 0, last = 0, dirty = true
+  let visible = false, reduced = false, frame = 0, last = 0, dirty = true
   const value = Float64Array.from(poses.sit), speed = new Float64Array(SIZE), goal = new Float64Array(SIZE), out = new Float64Array(SIZE)
   // Shoulders lead, hips follow, limbs in between.
   const rate = new Float64Array(SIZE)
@@ -105,7 +102,7 @@ export function createStage(el: HTMLElement) {
   let carryLook = { x: 0, y: 0 }, carrying = false, carryQueued = false
   let world: Point | null = null, drift = { x: 0, y: 0 }
   let asleepAt = 0, settledAsleep = false, taps: { at: number, side: number }[] = [], tapSide = 0
-  let thinking = false, touch: Point | null = null, spot: Point | null = null
+  let thinking = false, touch: Point | null = null
   let headBox = { x: 0, y: 43.5 }, page: { w: number, h: number, x: number, y: number, k: number } | null = null
 
   const now = () => performance.now()
@@ -131,7 +128,7 @@ export function createStage(el: HTMLElement) {
   }
 
   // ————— Clock. Nothing runs while hidden, resting frames are not repeated. —————
-  const timers = { next: 0, blink: 0, work: 0 }
+  const timers = { next: 0, blink: 0, work: 0, retry: 0 }
   function later(name: keyof typeof timers, ms: number, run: () => void) {
     window.clearTimeout(timers[name])
     timers[name] = window.setTimeout(run, ms)
@@ -142,7 +139,7 @@ export function createStage(el: HTMLElement) {
   }
   function wake() {
     dirty = true
-    if (!live || !visible || frame) return
+    if (!visible || absent || frame) return
     window.clearTimeout(timers.next)
     frame = requestAnimationFrame(tick)
   }
@@ -150,7 +147,7 @@ export function createStage(el: HTMLElement) {
     frame = 0
     // winterCatCarry owns the clock while the cat is in the air, so the picture
     // is painted in the same frame as the coordinate it posts.
-    if (!live || !visible || carrying) return
+    if (!visible || absent || carrying) return
     // A 120 Hz display does not make a 38 px cat smoother.
     if (last && t-last < 1000/75 || render(t)) { frame = requestAnimationFrame(tick); return }
     if (settledAsleep && !reduced) { later('next', 1000/BREATH_FPS, wake); return }
@@ -163,11 +160,11 @@ export function createStage(el: HTMLElement) {
     if (carryQueued) return
     carryQueued = true
     // After the carry callback has written its pose, still inside its frame.
-    queueMicrotask(() => { carryQueued = false; if (live && visible && carrying) render(now()) })
+    queueMicrotask(() => { carryQueued = false; if (visible && !absent && carrying) render(now()) })
   }
   function blink() {
     window.clearTimeout(timers.blink)
-    if (!live || !visible || reduced) return
+    if (!visible || reduced) return
     later('blink', 3600 + Math.random()*2600, () => {
       if (!has('napping') && !playing.some(p => p.clip.face)) start({ ms: 190, face: [[0,'rest'],[95,'rest'],[110,'open']] }, 1, 'blink')
       blink()
@@ -175,7 +172,7 @@ export function createStage(el: HTMLElement) {
   }
   function work() {
     window.clearTimeout(timers.work)
-    if (!live || !visible || reduced || !has('paw-at-status')) return
+    if (!visible || reduced || !has('paw-at-status')) return
     if (!el.matches('[data-play],[data-greeting],[data-carry],[data-napping],[data-reaction]')) start(pulses.work, -1, 'ambient')
     later('work', 8200, work)
   }
@@ -490,6 +487,7 @@ export function createStage(el: HTMLElement) {
 
   const stroke = (x: number, y: number, r: number, color: number[], alpha = 1, x2 = x, y2 = y, soft = 0): Fx => ({ uSeg: [x, y, x2, y2], uR: r, uSoft: soft, uTint: [...color, alpha] })
   function paint(t: number, cat: ReturnType<typeof rig.build>, s: State, root: Point) {
+    if (!canvas || !renderer) return
     const under: Fx[] = [], over: Fx[] = []
     if (!s.air) {
       const half = s.sleeping || s.name === 'bow' ? 15 : 11.5, x = root.x+3
@@ -517,7 +515,7 @@ export function createStage(el: HTMLElement) {
       page = { w, h, x: el.offsetLeft+ORIGIN_X*k, y: h-el.offsetTop-el.offsetHeight-lifted(), k }
     }
     const dpr = window.devicePixelRatio || 1, pixels = (n: number) => Math.max(1, Math.round(n*dpr))
-    renderer!.draw(cat.mesh, cat.verts, cat.indices, look, face, pixels(page.w), pixels(page.h), dpr, UNIT*dpr*page.k, page.x*dpr, page.y*dpr, under, over)
+    renderer.draw(cat.mesh, cat.verts, cat.indices, look, face, pixels(page.w), pixels(page.h), dpr, UNIT*dpr*page.k, page.x*dpr, page.y*dpr, under, over)
   }
 
   // ————— Inputs —————
@@ -537,7 +535,6 @@ export function createStage(el: HTMLElement) {
   }
   for (const name of ['yawn', 'task-start', 'task-done', 'context-menu']) states[name] = on => { if (on) start(pulses[name], 1, 'ambient') }
   const observer = new MutationObserver(records => {
-    if (!live) return
     for (const name of new Set(records.map(r => r.attributeName!.slice(5)))) states[name](has(name))
     wake()
   })
@@ -546,19 +543,36 @@ export function createStage(el: HTMLElement) {
   const events = new AbortController(), { signal } = events, refit = () => { page = null; wake() }
   matchMedia('(resolution: 1dppx)').addEventListener('change', refit, { signal })
   window.addEventListener('resize', refit, { signal })
-  canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); fallBack() }, { signal })
-  canvas.addEventListener('webglcontextrestored', () => {
-    try { renderer = createRenderer(canvas) } catch { renderer = null }
-    if (renderer) { live = true; attach(); restart() }
-  }, { signal })
-  function attach() { el.setAttribute('data-3d', ''); canvas.hidden = false; page = null; if (!canvas.isConnected) el.after(canvas) }
-  // The SVG cat has been tracking the same state all along. Just show it.
-  function fallBack() { live = false; halt(); el.removeAttribute('data-3d'); canvas.hidden = true }
-  function restart() { rig.rest(); last = 0; blink(); work(); wake() }
-  if (live) attach()
+
+  // ————— The picture may go away: a reset of the graphics process, a computer
+  // that slept. The cat lives on unseen and is painted again where it is by then. —————
+  const WAIT_MS = 3000
+  /** Paints on a new canvas, if the browser grants one. */
+  function connect() {
+    const next = document.createElement('canvas'), begin = () => {
+      try { renderer = createRenderer(next) } catch (error) { renderer = null; if (!absent && !next.getContext('webgl2')?.isContextLost()) console.warn(error) }
+      if (renderer) { window.clearTimeout(timers.retry); page = null; appear(true) }
+      return !!renderer
+    }
+    if (!begin()) return false
+    next.className = 'cat3d'; next.setAttribute('aria-hidden', 'true')
+    next.addEventListener('webglcontextlost', event => {
+      event.preventDefault() // or it never comes back
+      if (next === canvas) { renderer = null; expectBack() }
+    }, { signal })
+    next.addEventListener('webglcontextrestored', () => { if (next === canvas) begin() }, { signal })
+    canvas?.remove(); canvas = next; el.after(next)
+    return true
+  }
+  const expectBack = () => { if (visible) later('retry', WAIT_MS, () => { connect() || appear(false) }) }
+  /** Without WebGL there is no cat. pet.tsx then gives its place back to the chat. */
+  function appear(there: boolean) {
+    if (absent === there) { absent = !there; el.toggleAttribute('data-absent', absent); el.dispatchEvent(new Event('presence')) }
+    wake()
+  }
+  connect() || appear(false)
 
   return {
-    get live() { return live },
     coat(cat: Coat, dark: boolean) {
       const next = collars.indexOf(cat.collar)
       if (next !== collar) charm.v += 7 // put on with a swing
@@ -577,7 +591,10 @@ export function createStage(el: HTMLElement) {
       if (next === visible) return
       visible = next
       if (!next) { halt(); playing = []; taps = []; pointer = caret = null; cut = true; last = 0 }
-      else if (live) restart()
+      else {
+        rig.rest(); blink(); work(); wake()
+        if (!renderer) absent ? connect() : expectBack()
+      }
     },
     motion(value: boolean) { reduced = value; if (value) { playing = []; pointer = null } blink(); wake() },
     react(name: Reaction, side: number, nap: string | undefined, done: () => void) {
@@ -588,23 +605,21 @@ export function createStage(el: HTMLElement) {
     stopReaction() { stop('reaction') },
     greet(name: Greeting, side: number, done: () => void) {
       const clip = greetings[name], ms = start(clip, side, 'greeting', done)
-      if (clip.bat && spot) {
+      if (clip.bat && touch) {
         // Near the fingertip, though never tucked in front of the chest.
-        const { x, y } = toCat(spot)
+        const { x, y } = toCat(touch)
         playing.at(-1)!.reach = [clamp(x*(side < 0 ? -1 : 1)-3,15,24)/20, clamp(y,24,44)/34]
       }
-      spot = null
+      touch = null
       return ms
     },
     stopGreeting() { stop('greeting') },
     touched(at: Point | null) { touch = at },
-    /** Side of the ear under the last tap, judged in skull space. Asks once. */
-    tappedEar() {
-      spot = touch; touch = null
-      if (!spot) return 0
-      const c = Math.cos(skull.yaw.x), { x, y } = toCat(spot), px = x-headBox.x, py = y-headBox.y
-      if (py < 13 || py > 39) return 0
-      return [-1, 1].find(m => Math.abs(px - m*(14+(py-14)*.22)*c) < 2.5+9*(1-(py-13)/26)*Math.max(.5, Math.abs(c))) ?? 0
+    /** Which ear is under a point of the mascot box, judged in skull space. */
+    earAt(at: number, down: number) {
+      const c = Math.cos(skull.yaw.x), { x, y } = toCat({ x: at, y: down }), px = x-headBox.x, py = y-headBox.y
+      if (py < 13 || py > 39) return null
+      return (['left', 'right'] as const).find((_, i) => Math.abs(px - (i ? 1 : -1)*(14+(py-14)*.22)*c) < 2.5+9*(1-(py-13)/26)*Math.max(.5, Math.abs(c))) ?? null
     },
     point(x: number, y: number) {
       if (has('napping') || reduced) return
@@ -631,9 +646,9 @@ export function createStage(el: HTMLElement) {
     drop() { carrying = false; world = null; behind = false; wake() },
     dispose() {
       events.abort(); observer.disconnect()
-      visible = live = false
+      visible = false
       halt()
-      renderer?.dispose(); renderer = null; canvas.remove(); el.removeAttribute('data-3d')
+      renderer?.dispose(); renderer = null; canvas?.remove()
     },
   }
 }

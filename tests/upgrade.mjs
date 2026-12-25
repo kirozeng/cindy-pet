@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { runInNewContext } from 'node:vm'
 import { createRequire } from 'node:module'
+import { spy, coat } from './spy.mjs'
 
 const old = resolve(process.argv[2]), next = resolve(import.meta.dirname, '../dist/official')
 const sdk = 'data:text/javascript;base64,' + readFileSync(createRequire(import.meta.url).resolve('@modelcontextprotocol/ext-apps/app-with-deps')).toString('base64')
@@ -30,7 +31,7 @@ async function open(dir) {
     const path = new URL(r.request().url()).pathname
     if (path === '/app-context') return r.fulfill({ json: { context: { uiLocale: 'zh-CN' } } })
     if (path === '/kv') return r.request().method() === 'GET' ? r.fulfill({ json: kv }) : (kv = r.request().postDataJSON(), r.fulfill({ status: 204 }))
-    if (path === '/pet') return r.fulfill({ contentType: 'text/html', body: readFileSync(resolve(dir, 'pet.html'), 'utf8').replace('@modelcontextprotocol/ext-apps', sdk) })
+    if (path === '/pet') return r.fulfill({ contentType: 'text/html', body: readFileSync(resolve(dir, 'pet.html'), 'utf8').replace('@modelcontextprotocol/ext-apps', sdk).replace('<head>', '<head>'+spy) })
     if (path === '/chat') return r.fulfill({ contentType: 'text/html', body: `<iframe src="/pet" style="border:0;width:88px;height:84px"></iframe><script>
       addEventListener('message', async ({ source, data }) => {
         const reply = result => source.postMessage({ jsonrpc: '2.0', id: data.id, result }, '*')
@@ -44,9 +45,11 @@ async function open(dir) {
   const settings = async () => { await page.goto('http://pet.test/settings.html'); await page.waitForSelector('fieldset:enabled') }
   const chat = async () => {
     await page.goto('http://pet.test/chat')
-    const cat = page.frameLocator('iframe').locator('.winter-cat-art'); await cat.waitFor({ state: 'attached' })
+    const cat = page.frameLocator('iframe').locator('.winter-mascot'); await cat.waitFor({ state: 'attached' })
     await page.waitForFunction(() => window.left !== undefined); await page.waitForTimeout(600)
-    return { left: await page.evaluate(() => window.left), pattern: await cat.getAttribute('data-pattern'), live: await page.frameLocator('iframe').locator('.winter-mascot[data-3d]').count() }
+    // The old cat carries its pattern as an attribute, the new one hands it to the graphics card.
+    const look = await cat.evaluate(el => ({ flat: el.querySelector('.winter-cat-art')?.dataset.pattern, solid: window.drawn.uPattern?.[0], fur: window.drawn.uPal?.slice(0, 3).map(c => Math.round(c*255).toString(16)).join('') }))
+    return { left: await page.evaluate(() => window.left), ...look }
   }
   return { page, call, settings, chat }
 }
@@ -62,8 +65,8 @@ try {
   assert.deepEqual([saved.nickname, saved.fur, saved.pattern, saved.other, saved.petPerch.ratio], ['Mai', '#82c7a9', 'tabby', 'untouched', .73])
 
   const now = await after.chat()
-  assert.equal(was.live, 0); assert.equal(now.live, 1)
-  assert.deepEqual({ ...now, live: 0 }, was)
+  assert.deepEqual([was.flat, was.solid], ['tabby', undefined])
+  assert.deepEqual(now, { left: was.left, flat: undefined, solid: coat.tabby, fur: '82c7a9' })
   assert.deepEqual(JSON.parse(JSON.stringify(await after.call({ operation: 'get' }))), JSON.parse(JSON.stringify(await before.call({ operation: 'get' }))))
   await after.settings()
   assert.equal(await after.page.inputValue('#nickname'), 'Mai')

@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react'
-import { WinterCatArt } from '../WinterCatArt.tsx'
 import { collars } from '../profile.ts'
 import { moods } from './clips.ts'
 import { createRenderer } from './gl.ts'
@@ -27,28 +26,31 @@ function createStudio() {
     },
   }
 }
-let studio: ReturnType<typeof createStudio>
+let studio: ReturnType<typeof createStudio> = null
+/** Opens again after the graphics process was reset. */
+function open() {
+  if (!studio || studio.lost) try { studio = createStudio() } catch { studio = null }
+  return studio
+}
 
 export type Frame = [x: number, y: number, across: number, tall: number]
 export const frames = { whole: [6, 34, 104, 100], face: [1, 50, 84, 80] } satisfies Record<string, Frame>
 
-/** A still of the 3D cat. Without WebGL2 the flat one sits in for it. */
+/** A still of the 3D cat. */
 export function Portrait({ cat, dark, frame }: { cat: Coat, dark: boolean, frame: Frame }) {
   const ref = useRef<HTMLCanvasElement>(null), { fur, eyes, pattern, collar } = cat
-  if (studio === undefined || studio?.lost) studio = createStudio()
   useEffect(() => {
-    const canvas = ref.current
-    if (!canvas) return
+    const canvas = ref.current!
     const draw = () => {
       const dpr = window.devicePixelRatio || 1, w = Math.round(canvas.clientWidth*dpr), h = Math.round(canvas.clientHeight*dpr)
       if (!w || !h) return
       canvas.width = w; canvas.height = h
-      studio?.draw(canvas, { fur, eyes, pattern, collar }, dark, frame)
+      open()?.draw(canvas, { fur, eyes, pattern, collar }, dark, frame)
     }
     const observer = new ResizeObserver(draw) // also reports once at the start
     observer.observe(canvas)
-    return () => observer.disconnect()
+    canvas.addEventListener('contextrestored', draw)
+    return () => { observer.disconnect(); canvas.removeEventListener('contextrestored', draw) }
   }, [fur, eyes, pattern, collar, dark, frame])
-  return studio ? <canvas className="still" ref={ref} aria-hidden="true"/>
-    : <span className="winter-mascot miniature" aria-hidden="true"><WinterCatArt cat={cat} dark={dark}/></span>
+  return <canvas className="still" ref={ref} aria-hidden="true"/>
 }

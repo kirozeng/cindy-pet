@@ -2,10 +2,11 @@
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
+import { spy } from './spy.mjs'
 import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { lookOf } from '../cat3d/look.ts'
-import { presets } from '../profile.ts'
+import { collars, presets } from '../profile.ts'
 const root = resolve(import.meta.dirname, '..'), dir = resolve(root, 'dist/official')
 const locales = JSON.parse(await readFile(resolve(root, 'locales.json')))
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' })
@@ -14,16 +15,16 @@ const errors = []
 async function open({ locale = 'zh-CN', width = 760, height = 620, webgl = true } = {}) {
   const page = await browser.newPage({ viewport: { width, height } }), state = { data: { nickname: '' }, writes: 0 }
   page.on('pageerror', e => errors.push(e.message))
+  page.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GL Driver Message/.test(m.text())) errors.push(m.text()) })
+  await page.addInitScript(spy.replace(/<.?script>/g, ''))
   await page.addInitScript(webgl => {
-    window.draws = 0; window.contexts = 0
-    const get = HTMLCanvasElement.prototype.getContext, draw = WebGL2RenderingContext.prototype.drawElements, known = new WeakSet()
+    window.contexts = 0
+    const get = HTMLCanvasElement.prototype.getContext, known = new WeakSet()
     HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
-      if (type !== 'webgl2') return get.call(this, type, ...rest)
-      if (!webgl) return null
-      if (!known.has(this)) { known.add(this); window.contexts++ }
+      if (type === 'webgl2' && !known.has(this)) { known.add(this); window.contexts++ }
       return get.call(this, type, ...rest)
     }
-    WebGL2RenderingContext.prototype.drawElements = function (...a) { window.draws++; return draw.apply(this, a) }
+    if (!webgl) window.noWebGL(true)
   }, webgl)
   await page.route('http://pet.test/**', r => {
     const req = r.request(), path = new URL(req.url()).pathname
@@ -46,7 +47,7 @@ assert.equal(cow('#f9eee0'), 4); assert.equal(cow('#ffffff'), 4); assert.equal(c
 try {
   const { page, state } = await open()
   assert.equal(await page.evaluate(() => window.contexts), 2, 'one context for the cat, one for all the pictures')
-  assert.equal(await page.locator('.portrait[data-3d]').count(), 1)
+  assert.equal(await page.locator('canvas.cat3d').count(), 1); assert.equal(await page.locator('[data-absent], .portrait *').count(), 0)
   assert.equal(await page.locator('canvas.still').count(), 9)
 
   // Turning changes the picture, is not a tap, and hides the hint.
@@ -83,14 +84,24 @@ try {
   const n = await draws(page); await page.waitForTimeout(5000); assert.equal(await draws(page), n, 'paints while hidden')
   await page.close(); console.log('stage OK')
 
-  const flat = await open({ webgl: false })
-  assert.equal(await flat.page.locator('.portrait[data-3d]').count(), 0)
-  assert.equal(await flat.page.locator('.card .miniature svg').count(), 9)
-  assert.equal(await flat.page.locator('.hint').isVisible(), false)
-  await flat.page.locator('.cards.whole .card').nth(2).click(); await flat.page.locator('[type=submit]').click(); await flat.page.waitForTimeout(300)
-  assert.equal(flat.state.writes, 1)
-  await flat.page.screenshot({ path: resolve(root, 'dist/cat3d/wardrobe-flat.png') })
-  await flat.page.close(); console.log('fallback OK')
+  // The graphics process restarts: the cat comes back in the coat of the draft, and new pictures can be drawn.
+  const reset = await open()
+  await reset.page.evaluate(() => window.lose()); await reset.page.locator('.cards.whole .card').nth(4).click(); await reset.page.waitForTimeout(300)
+  await reset.page.evaluate(() => window.restore()); await reset.page.waitForTimeout(400)
+  assert.equal(await reset.page.evaluate(() => window.drawn.uPattern[0]), 3); assert.equal(await reset.page.locator('[data-absent]').count(), 0)
+  await reset.page.close(); console.log('reset OK')
+
+  // Without WebGL there is no cat, but it can still be named, dressed and saved.
+  for (const width of [760, 320]) {
+    const { page, state } = await open({ webgl: false, width, height: 800 })
+    assert.equal(await page.locator('canvas.cat3d').count(), 0)
+    assert.equal(await page.locator('.hint, .landscape, .still').locator('visible=true').count(), 0)
+    await page.fill('#nickname', 'Mai'); await page.locator('.cards.whole .card').nth(1).click(); await page.locator('.cards').nth(2).locator('.card').nth(3).click()
+    await page.locator('[type=submit]').click(); await page.waitForTimeout(300)
+    assert.deepEqual([state.writes, state.data.nickname, state.data.pattern, state.data.collar], [1, 'Mai', 'tabby', collars[3]])
+    await page.screenshot({ path: resolve(root, `dist/cat3d/wardrobe-absent-${width}.png`) }); await page.close()
+  }
+  console.log('no WebGL OK')
 
   // The view behind the chat's right-click menu: the same page, talking to an MCP Apps host.
   const sdk = await readFile(createRequire(import.meta.url).resolve('@modelcontextprotocol/ext-apps/app-with-deps'), 'base64')
@@ -114,7 +125,7 @@ try {
       })</script><iframe src="/wardrobe.html" style="border:0;width:100%;height:650px"></iframe>` }))
   await host.goto('http://pet.test/'); const view = host.frameLocator('iframe')
   await view.locator('fieldset:enabled').waitFor({ timeout: 5000 })
-  await view.locator('.portrait[data-3d]').waitFor()
+  await view.locator('canvas.cat3d').waitFor()
   await view.locator('.cards.whole .card').nth(4).click(); await view.locator('[type=submit]').click(); await host.waitForTimeout(400)
   assert.equal((await host.evaluate(() => window.calls)).filter(c => c.operation === 'update').length, 1)
   assert.equal((await host.evaluate(() => window.calls)).at(-1).patch.pattern, 'calico')

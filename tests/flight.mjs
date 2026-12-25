@@ -36,14 +36,15 @@ export async function exerciseFlight(page,frame,entry,state,dist){
   await wait(180)
   if(!before){
     const b=await page.evaluate(()=>window.pos())
+    let above // The 3D cat turns its head, so only a little is left for the eyes.
     for(const dir of [-1,1]){
       await page.mouse.move(b.svgX+19,b.svgY+19+dir*23)
       await wait(305)
-      const gaze=await cat.evaluate(el=>({
+      const gaze=await cat.evaluate(el=>window.drawn.uIris?{iris:window.drawn.uIris[1]}:({
         y:parseFloat(getComputedStyle(el.querySelector('.winter-head')).translate.split(' ')[1]),
         pupil:parseFloat(getComputedStyle(el.querySelector('.winter-pupil')).cy)
       }))
-      assert(gaze.y*dir>4 && gaze.pupil*dir>2,JSON.stringify({dir,gaze,b}))
+      assert(gaze.iris===undefined?gaze.y*dir>4 && gaze.pupil*dir>2:dir<0?(above=gaze.iris)>.1:gaze.iris<above-.2,JSON.stringify({dir,gaze,b}))
       const now=await page.evaluate(()=>window.pos())
       assert.equal(now.hitX,b.hitX);assert.equal(now.hitY,b.hitY)
       console.log('task pointer',dir,gaze)

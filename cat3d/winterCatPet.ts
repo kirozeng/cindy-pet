@@ -1,18 +1,13 @@
-import { winterCatPet as flat } from '../winterCatPet.ts'
+import type { Greeting } from './clips.ts'
 import { stageOf } from './stages.ts'
 
-export function winterCatPet(el: HTMLElement): ReturnType<typeof flat> {
-  const svg = flat(el)
-  function stop() { svg.stop(); delete el.dataset.greeting; stageOf(el)?.stopGreeting() }
+export function winterCatPet(el: HTMLElement) {
+  const stage = stageOf(el)
+  function stop() { delete el.dataset.greeting; stage.stopGreeting() }
   return {
     stop,
-    play(side, greeting) {
-      const stage = stageOf(el)
-      if (!stage) { svg.play(side, greeting); return }
+    play(side: number, greeting: Greeting) {
       stop()
-      // mascot.ts looks for ears in the hidden SVG. Ask the skull instead.
-      const ear = stage.tappedEar()
-      if (ear) { side = ear; greeting = 'nuzzle' }
       el.dataset.greeting = greeting
       stage.greet(greeting, side, () => { if (el.dataset.greeting === greeting) delete el.dataset.greeting })
     },

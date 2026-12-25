@@ -1,0 +1,4 @@
+/* The 3D cat paints on a canvas next to its mascot box. The box itself stays empty. */
+.winter-mascot { position: absolute; width: 38px; height: 37px; pointer-events: none; }
+.cat3d { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#pet-status { z-index: 1; }

@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import { runInNewContext } from 'node:vm'
+import { spy } from './spy.mjs'
 
 const repo = resolve(process.argv[2])
 const src = resolve(repo,'apps/desktop/src')
@@ -85,7 +86,7 @@ const html='<!doctype html><meta charset="utf-8"><style>html{color-scheme:dark}b
 const base='http://pet.test'
 const wrapper=api.mcpAppDirectSandboxDocument(base+'/pet',base+'/bridge','dark')
 const sdk=read(createRequire(import.meta.url).resolve('@modelcontextprotocol/ext-apps/app-with-deps'))
-const pet=read(process.argv.includes('--dev14')?resolve(dist,'flight/dev14.html'):process.argv.includes('--dev7')?resolve(dist,'fast/dev7.html'):process.argv.includes('--dev4')?resolve(dist,'drag/dev4.html'):resolve(shipped,'pet.html')).replace('@modelcontextprotocol/ext-apps','data:text/javascript;base64,'+Buffer.from(sdk).toString('base64'))
+const pet=read(process.argv.includes('--dev14')?resolve(dist,'flight/dev14.html'):process.argv.includes('--dev7')?resolve(dist,'fast/dev7.html'):process.argv.includes('--dev4')?resolve(dist,'drag/dev4.html'):resolve(shipped,'pet.html')).replace('@modelcontextprotocol/ext-apps','data:text/javascript;base64,'+Buffer.from(sdk).toString('base64')).replace('<head>','<head>'+spy)
 let saves=0,saved={}
 const handler=api.createGhostPageHandler({ghost:{...local,dir:process.argv.includes('--3d')?shipped:resolve(dist,'local')},origin:base, isCurrent:()=>true,log:console,
   ghostAppContextProvider:()=>({ok:true,context:{uiLocale:'zh-CN'}}),
@@ -109,7 +110,7 @@ assert.equal((await editProfile({privateKey:'overwrite'})).ok,false)
 assert.equal((await editProfile({collar:'invalid'})).ok,false)
 assert.deepEqual(saved,{nickname:'小麦',collar:'bow',privateKey:'keep'})
 saved={}
-let seq=0,queue=[],reads=0,opened=0
+let absent=false,seq=0,queue=[],reads=0,opened=0
 async function rpc(input) {
   if(input.op==='poll') return queue.splice(0)
   const {id,method,params}=input.message
@@ -138,7 +139,7 @@ try {
     if(url.origin!==base)return route.abort()
     if(path==='/bridge') return route.fulfill({json:await rpc(request.postDataJSON())})
     if(path==='/chat.js')return route.fulfill({contentType:'text/javascript',body:chat})
-    if(['/sandbox','/pet','/chat'].includes(path))return route.fulfill({contentType:'text/html; charset=utf-8',body:path==='/sandbox'?wrapper:path==='/pet'?pet:html})
+    if(['/sandbox','/pet','/chat'].includes(path))return route.fulfill({contentType:'text/html; charset=utf-8',body:path==='/sandbox'?wrapper:path==='/pet'?(absent?pet.replace('<div id="app">','<script>noWebGL(true)</script><div id="app">'):pet):html})
     const response=await handler(new Request(request.url(),{method:request.method(),body:request.postData()}))
     await route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:Buffer.from(await response.arrayBuffer())})
   })
@@ -151,7 +152,7 @@ try {
     await page.waitForSelector('#ready[data-active=true]',{state:'attached'})
     await page.waitForSelector('[data-pet-hit]')
     const frame=page.frameLocator('iframe').frameLocator('iframe')
-    await frame.locator('.winter-cat-art').waitFor({state:'attached'}) // The 3D page keeps it as a hidden fallback.
+    await frame.locator('.winter-cat-art, canvas.cat3d').waitFor({state:'attached'})
     return frame
   }
   const frame=await enable()
@@ -163,6 +164,9 @@ try {
     assert.deepEqual(errors,[])
   }else if(process.argv.includes('--burst')){
     await (await import('./burst.mjs')).exerciseBurst(page,frame,entry,()=>({saves,saved}),dist)
+    assert.deepEqual(errors,[])
+  }else if(process.argv.includes('--absent')){
+    await exerciseAbsence(page,frame,entry,()=>saves)
     assert.deepEqual(errors,[])
   }else if(process.argv.includes('--drag')){
     await (await import('./dragHost.mjs')).exerciseDrag(page,frame,entry,()=>({saves,saved}),dist)
@@ -266,9 +270,13 @@ try {
     await preview.screenshot({path:resolve(dist,'detail-'+colorScheme+'.png')})
   }
   await page.bringToFront()
+  const solid=()=>frame.locator('.winter-mascot').evaluate(async el=>{
+    for(let i=0;i<60;i++){if(el.querySelector('[data-pattern=solid]')||window.drawn.uPattern?.[0]===0)return;await new Promise(r=>setTimeout(r,50))}
+    throw Error('the saved coat is not worn')
+  })
   const hit=page.locator('[data-pet-hit]')
   await hit.hover({position:{x:40,y:42}})
-  await frame.locator('.winter-cat-art[data-pattern=solid]').waitFor({state:'attached'})
+  await solid()
   assert.equal(await frame.getByText('团子').count(),0)
   await hit.click({position:{x:40,y:42},button:'right'})
   // The chat fixture renders the host's dropdown items as plain buttons, titled by the manifest.
@@ -277,13 +285,44 @@ try {
   await page.evaluate(()=>window.enable(null))
   await hit.waitFor({state:'detached'});assert.equal(await page.locator('iframe').count(),0)
   await enable();await hit.hover({position:{x:40,y:42}})
-  await frame.locator('.winter-cat-art[data-pattern=solid]').waitFor({state:'attached'})
+  await solid()
   assert.equal(await frame.getByText('团子').count(),0)
   assert(reads>=2);assert.deepEqual(errors,[])
   console.log('PASS: first enable, empty KV, typing, existing data, save/reopen, right-click, sync, disable and re-enable')
   }
 }finally{await browser.close()}
 
+// The graphics card goes away under the real chat box, for a moment and for good.
+async function exerciseAbsence(page,frame,entry,saves){
+  const hit=page.locator('[data-pet-hit]'),cat=frame.locator('.winter-mascot'),canvas=frame.locator('canvas.cat3d')
+  const box=()=>hit.evaluate(h=>{
+    const a=document.querySelector('#stack').getBoundingClientRect(),b=h.getBoundingClientRect()
+    return {left:b.x-a.x,x:b.x+42,y:b.y+42,catches:document.elementFromPoint(b.x+42,b.y+42)===h,shown:h.parentElement.querySelector('iframe').checkVisibility({visibilityProperty:true})}
+  })
+  const wait=ms=>page.waitForTimeout(ms),call=name=>cat.evaluate((_,name)=>window[name](),name)
+  await canvas.waitFor({state:'attached'})
+  // Mid-drag, through a real pointer: gone, moved on, back, dropped.
+  const start=await box(),before=saves();assert(start.catches)
+  await page.mouse.move(start.x,start.y);await page.mouse.down();await page.mouse.move(start.x+60,start.y-30,{steps:6});await wait(120)
+  await call('lose');await page.mouse.move(start.x+140,start.y-40,{steps:8});await wait(120)
+  assert(await cat.evaluate(el=>el.matches('[data-held]')));await call('restore');await wait(200);await page.mouse.up()
+  await frame.locator('[data-carry]').waitFor({state:'detached'});await wait(200)
+  const landed=await box()
+  assert(Math.abs(landed.left-start.left-140)<1,'landed at '+landed.left);assert(landed.catches);assert.equal(saves(),before+1)
+  // For good: the host stops catching clicks, also after the chat is switched.
+  await cat.evaluate(()=>{window.noWebGL(true);window.lose()});await wait(3500)
+  const gone=await box();assert(!gone.catches&&!gone.shown,JSON.stringify(gone))
+  await page.screenshot({path:resolve(dist,'absent.png')})
+  await cat.evaluate(()=>window.noWebGL(false));await call('restore');await wait(500)
+  const back=await box();assert(back.catches&&back.shown,JSON.stringify(back));assert.equal(back.left,landed.left)
+  // Never there: a browser without WebGL.
+  await page.evaluate(()=>window.enable(null));await hit.waitFor({state:'detached'})
+  absent=true;await page.evaluate(entry=>window.enable(entry,'no-webgl'),entry)
+  await frame.locator('[data-absent]').waitFor({state:'attached'});await wait(700)
+  const none=await box();assert(!none.catches&&!none.shown,JSON.stringify(none));assert.equal(saves(),before+1)
+  await page.locator('textarea').click();await page.locator('textarea').pressSequentially('hello');assert.equal(await page.locator('textarea').inputValue(),'hello')
+  console.log('PASS: drag through a reset, step aside without WebGL, return in place',{start:start.left,landed:landed.left,back:back.left})
+}
 async function exercisePerch(page,entry,frame,state){
   const out=resolve(dist,'perch'),report=[]
   const hit=page.locator('[data-pet-hit]'),cat=frame.locator('.winter-mascot')

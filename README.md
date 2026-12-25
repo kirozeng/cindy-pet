@@ -55,7 +55,7 @@
 
 | 目录 | 用途 |
 | --- | --- |
-| `dist/official` | 0.2.0 正式包，内容就是官方仓库的 `cindy-pet/`。聊天宠物和装扮页都是 3D 猫，SVG 猫作后备。清单语言只放官方仓库要求的四种，界面文案仍有 11 种。 |
+| `dist/official` | 0.2.0 正式包，内容就是官方仓库的 `cindy-pet/`。聊天宠物和装扮页都是 3D 猫，不含 SVG 猫。清单语言只放官方仓库要求的四种，界面文案仍有 11 种。 |
 | `dist/composer` | 同一套清单和后台，配 SVG 猫。供测试对照，不发布。 |
 | `dist/local` | 0.1.3 本机版，适用于 Cindy 0.1.180，只有详情页，没有独立宠物视图。 |
 
@@ -116,11 +116,12 @@ npm run compare
 `cat3d/` 是正式版的聊天宠物和装扮页，构建到 `dist/official`。装扮页的离线预览是 `dist/cat3d/wardrobe.html`。
 
 - [对照演示](dist/cat3d/demo.html) 可以直接打开，同屏有原尺寸、放大和 SVG 对照。只供开发，不进包。
-- 构建时只替换外观和动作模块（`WinterCatArt.tsx`、`mascot.ts`、`reactions.ts`、`winterCatPet.ts`、`winterCatCarry.ts` 的外层包装），另给 `bridge.ts` 包一层，让宠物事件到 `pet.tsx` 为止，不再被 SDK 逐条校验。包装内部仍调用原模块，`pet.tsx`、`perch.ts`、`bridge.ts` 原样编入，坐标和回传时序不变。
+- 构建时只替换外观和动作模块（`WinterCatArt.tsx`、`winter.css`、`figure.ts`、`reactions.ts`、`winterCatPet.ts` 换成 3D 版，`mascot.ts` 和 `winterCatCarry.ts` 加一层监听），另给 `bridge.ts` 包一层，让宠物事件到 `pet.tsx` 为止，不再被 SDK 逐条校验。计时、拖放、落点仍由原来的 `mascot.ts`、`winterCatCarry.ts`、`pet.tsx`、`perch.ts` 决定，坐标和回传时序不变。只有 SVG 猫用得到的节点操作都在根目录的 `figure.ts`。
 - `gl.ts` 是渲染器，`math.ts` 是向量和插值，`rig.ts` 是骨骼、姿势和网格，`clips.ts` 是动作节拍，`stage.ts` 负责弹簧、视线和何时重绘。
-- WebGL2 不可用或上下文丢失时显示原来的 SVG 猫，恢复后切回。
-- `node tests/wardrobe3d.mjs` 检查 3D 装扮页的转圈、拎起、保存、后备和 11 种语言的排版。`tests/picker.mjs` 加 `--3d` 可改测 3D 装扮页的取色面板。
-- `node tests/cat3d.mjs` 检查静止、隐藏、减弱动态、后备切换和资源释放。`node tests/cat3dPerf.mjs` 对比两版的帧数、CPU 和体积。隔离宿主测试加 `--3d` 可改测正式包。
+- 显卡进程重置或电脑睡眠会让 WebGL 上下文短暂丢失。期间动作、拖放和睡眠照常计时，恢复后接着画。3 秒后仍没恢复就换一张新画布。
+- 完全拿不到 WebGL2 时不显示猫，并发 `cindy:pet-visibility` 让宿主释放点击区。WebGL 回来后猫也会回来。装扮页收起展示区，名字和选项照常可改可存。
+- `node tests/wardrobe3d.mjs` 检查 3D 装扮页的转圈、拎起、保存、上下文恢复、无 WebGL 和 11 种语言的排版。`tests/picker.mjs` 加 `--3d` 可改测 3D 装扮页的取色面板。
+- `node tests/cat3d.mjs` 检查静止、隐藏、减弱动态、资源释放、无 WebGL，以及静坐、拎着、睡着时丢失再恢复。`node tests/actions3d.mjs` 用宿主事件逐个触发全部动作，检查每个都会开始、画出来并自己结束。`node tests/cat3dPerf.mjs` 对比两版的帧数、CPU 和体积。隔离宿主测试加 `--3d` 可改测正式包，再加 `--absent` 检查拖动中丢失上下文，以及无 WebGL 时点击能否穿到聊天。
 - `node tests/upgrade.mjs <0.1.4 包目录>` 先用线上 0.1.4 保存装扮和落点，再用正式包读同一份数据，检查外观、名字和位置不变。
 
 ## 宣传片

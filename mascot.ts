@@ -1,5 +1,6 @@
 // Adapted from WinterMascot.tsx in Cindy #19766, Copyright 2026 XD Inc., Apache-2.0.
 // Host events and preview gestures share the same pose, timing and greeting controller.
+import { figure } from './figure.ts'
 import { winterCatPet } from './winterCatPet.ts'
 import { reactions, sleepFrame, type Reaction } from './reactions.ts'
 import { winterLure } from './winterLure.ts'
@@ -14,15 +15,7 @@ export function mascot(el: HTMLElement) {
   // hovering around the brow or chin from making the head change direction on
   // every event while still letting a deliberate up/down move read clearly.
   let verticalLook: -1 | 0 | 1 = 0
-  let layers = Array.from(el.querySelectorAll<SVGElement>('[data-depth]'));
-  let pupils = Array.from(el.querySelectorAll<SVGEllipseElement>('.winter-pupil'));
-  // Pointer moves can arrive in bursts. Keep the last serialized values so a
-  // move that lands in the same visible pixel does not trigger another style
-  // or SVG attribute mutation. The two-decimal quantization is below a pixel
-  // at the 38 × 37 mascot size and keeps the gaze visually unchanged.
-  const layerCache = new WeakMap<SVGElement, { offset?: string; width?: string }>();
-  const pupilCache = new WeakMap<SVGEllipseElement, { cx?: string; cy?: string }>();
-  let gazePitchValue: string | undefined;
+  const joints = figure(el);
   const pet = winterCatPet(el);
   const action = reactions(el)
   const timers = new Map<string,number>()
@@ -40,54 +33,22 @@ export function mascot(el: HTMLElement) {
   type Sample={x:number,y:number,at:number}
   let lastLeft=-Infinity, alertAfter=0, lastMove:Sample|null=null
   let dwell:Point|null=null, departure:Sample|null=null
-  let lastPitch=0
   let lastKey=-Infinity, keys=0, lastKeys=-Infinity
   let hunt: {x:number,y:number,at:number,side:number}|null=null
   let half=0, nextIdle:'nod'|'groom'|'lick'='nod'
 
-  function pose(t: number, x: number, y: number, pitch=0) {
-    if(pitch!==lastPitch){
-      lastPitch=pitch
-      if(pitch){
-        const value=String(pitch)
-        if(value!==gazePitchValue){ el.style.setProperty('--gaze-pitch',value); gazePitchValue=value }
-      } else if(gazePitchValue!==undefined){ el.style.removeProperty('--gaze-pitch'); gazePitchValue=undefined }
-    }
-    if (el && (!pupils[0]?.isConnected || !layers[0]?.isConnected)) {
-      layers = Array.from(el.querySelectorAll<SVGElement>('[data-depth]'));
-      pupils = Array.from(el.querySelectorAll<SVGEllipseElement>('.winter-pupil'));
-    }
-    for (const layer of layers) {
-      const side = Number(layer.dataset.side) || 0;
-      const offset = `${(Number(layer.dataset.depth) * t - side * 2 * t * t).toFixed(2)}px`;
-      const width = (1 - Math.max(0, side * t) * .26).toFixed(3);
-      const previous=layerCache.get(layer) ?? {};
-      if(previous.offset!==offset){ layer.style.setProperty('--offset',offset); previous.offset=offset }
-      if(previous.width!==width){ layer.style.setProperty('--width',width); previous.width=width }
-      layerCache.set(layer,previous);
-    }
-    const n = Math.max(1, Math.hypot(x, y));
-    for (const pupil of pupils) {
-      const cx = (1.65 * x / n).toFixed(2);
-      const cy = ((pitch ? 2.35 : .92) * y / n).toFixed(2);
-      const previous=pupilCache.get(pupil) ?? {};
-      if(previous.cx!==cx){ pupil.setAttribute('cx',cx); previous.cx=cx }
-      if(previous.cy!==cy){ pupil.setAttribute('cy',cy); previous.cy=cy }
-      pupilCache.set(pupil,previous);
-    }
-  }
   type Point = { x: number; y: number };
   let thought: Point | null = null, toy: Point | null = null, pointer: Point | null = null;
   const aim = () => {
     const point = thought ?? toy ?? (reduced.matches ? null : pointer);
-    if (!point) { verticalLook=0; pose(0, 0, 0); return; }
+    if (!point) { verticalLook=0; joints.pose(0, 0, 0); return; }
     const b = { left: 0, top: 0, width: 38, height: 37 };
     const dx = point.x - b.left - b.width / 2, dy = point.y - b.top - b.height * .52;
     const nearToy = !thought && Math.abs(dx) <= 66 && dy >= -81 && dy <= 0;
     // Preserve the smaller gaze used by the toy, greetings, typing and tasks.
     if (thought || toy || point!==lastMove || busy || working || el.hasAttribute('data-typing')) {
       verticalLook=0
-      pose(Math.tanh(dx / (nearToy ? 57 : 110)), Math.tanh(dx / (nearToy ? 25 : 60)), Math.tanh(dy / (nearToy ? 30 : 85)))
+      joints.pose(Math.tanh(dx / (nearToy ? 57 : 110)), Math.tanh(dx / (nearToy ? 25 : 60)), Math.tanh(dy / (nearToy ? 30 : 85)))
       return
     }
     const enter=4.5, exit=2.5
@@ -96,7 +57,7 @@ export function mascot(el: HTMLElement) {
     // Blend horizontal gain across the midline to avoid a sideways snap.
     const near=Math.max(0,Math.min(1,(2-dy)/9,(dy+95)/14,(78-Math.abs(dx))/12))
     const pitch=verticalLook*Math.min(1,(Math.abs(dy)-exit)/(15+Math.max(0,Math.abs(dx)-28)*.5))
-    pose(Math.tanh(dx/(110-53*near)),Math.tanh(dx/(60-35*near)),pitch,pitch)
+    joints.pose(Math.tanh(dx/(110-53*near)),Math.tanh(dx/(60-35*near)),pitch,pitch)
   };
 
   let statusVisible = false, working = false
@@ -185,8 +146,7 @@ export function mascot(el: HTMLElement) {
       toy = {x: b.left + b.width * (x < 0 ? .08 : .92), y: b.top + b.height * .46};
       el.dataset.feather = x < 0 ? 'left' : 'right'; aim();
     }
-    el.style.setProperty('--lure-side', `${(x * 5).toFixed(2)}px`);
-    el.style.setProperty('--lure-rise', `${(-15 - high * 7).toFixed(2)}px`);
+    joints.reach(x, high)
     el.dataset.play = x < 0 ? 'left' : 'right';
     playTimer = window.setTimeout(() => { stopPlay(); aim(); }, clicked ? 1050 : 900);
   };
@@ -316,19 +276,6 @@ export function mascot(el: HTMLElement) {
     if (ear) el.dataset.brushed = ear
     else delete el.dataset.brushed
   }
-  function earAt(x: number, y: number) {
-    const box = el.getBoundingClientRect()
-    for (const side of ['left', 'right'] as const) {
-      const path = el.querySelector<SVGPathElement>('.ear-' + side)
-      const matrix = path?.getScreenCTM()
-      if (!path || !matrix) continue
-      for (const [dx,dy] of [[0,0],[1.4,0],[-1.4,0],[0,1.4],[0,-1.4]]) {
-        const p = new DOMPoint(box.left + (x + dx) * box.width / 38, box.top + (y + dy) * box.height / 37)
-        if (path.isPointInFill(p.matrixTransform(matrix.inverse()))) return side
-      }
-    }
-    return null
-  }
   function greet(x: number, y: number, action: 'tap' | 'doubletap' | 'pat' | 'play') {
     if (!active) return
     const dir=x<19?-1:1, now=performance.now()
@@ -336,7 +283,7 @@ export function mascot(el: HTMLElement) {
     const annoyed=el.dataset.reaction==='flinch'
     reset(); wake()
     pointer = { x, y }; aim()
-    const ear = action === 'tap' && earAt(x, y)
+    const ear = action === 'tap' && joints.earAt(x, y)
     const left = x < 15.2 || (x <= 22.8 && nextLeft)
     if(action==='tap'){
       pokes=now-lastPoke<950 && Math.hypot(x-pokeX,y-pokeY)<6?pokes+1:1
@@ -400,7 +347,7 @@ export function mascot(el: HTMLElement) {
   }
   return {
     rest:restoreStatus,
-    pose, move, leave, reset, wake, pulse, sleep, idle,
+    pose: joints.pose, move, leave, reset, wake, pulse, sleep, idle,
     carry(phase:'lift'|'grip'|'brace'|'soft'|'firm') {
       if(phase==='lift'){wake();reset();cancelNap();delete el.dataset.thinking;delete el.dataset.pawAtStatus}
       if(phase==='soft'||phase==='firm')scheduleNap()
@@ -412,7 +359,7 @@ export function mascot(el: HTMLElement) {
       if (active) restoreStatus()
       else {
         reset(true); cancelNap()
-        for (const a of el.getAnimations({ subtree: true })) if (!('animationName' in a)) a.cancel()
+        joints.still()
       }
     },
     motion(value: boolean) {

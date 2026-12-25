@@ -1,20 +1,16 @@
-import { reactions as flat, sleepFrame, type NapStage, type Reaction } from '../reactions.ts'
+import type { NapStage, Reaction } from '../reactions.ts'
 import { stageOf } from './stages.ts'
-export { sleepFrame }
 export type { NapStage, Reaction }
 
-export function reactions(el: HTMLElement): ReturnType<typeof flat> {
-  const svg = flat(el)
-  function cancel() {
-    svg.cancel()
-    delete el.dataset.reaction
-    stageOf(el)?.stopReaction()
-  }
+/** The skeleton wakes from wherever it is. Only the depth of the nap matters. */
+export const sleepFrame = (_el: HTMLElement, stage: NapStage) => ({ stage })
+
+export function reactions(el: HTMLElement) {
+  const stage = stageOf(el)
+  function cancel() { delete el.dataset.reaction; stage.stopReaction() }
   return {
     cancel,
-    play(name, side = 1, nap) {
-      const stage = stageOf(el)
-      if (!stage) { svg.play(name, side, nap); return }
+    play(name: Reaction, side = 1, nap?: ReturnType<typeof sleepFrame>) {
       cancel()
       if (el.matches('[data-reduced],[data-paused]')) return
       el.dataset.reaction = name

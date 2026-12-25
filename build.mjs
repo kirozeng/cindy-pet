@@ -10,9 +10,9 @@ const dist = resolve(root, 'dist')
 const sdk = '@modelcontextprotocol/ext-apps'
 
 // 每个 MCP App 都是独立内联文档。SDK 由宿主注入，离线预览不包含宿主代码。
-// 3D 版与 SVG 版共用 pet.tsx。只替换外观和动作模块，宿主通信与落点代码原样编入。
+// 3D 版与 SVG 版共用 pet.tsx。只替换外观和动作模块，宿主通信、计时与落点代码原样编入。
 const cat3d = { name: 'cat3d', setup(b) {
-  b.onResolve({ filter: /^\.\/(WinterCatArt\.tsx|mascot\.ts|reactions\.ts|winterCatPet\.ts|winterCatCarry\.ts|bridge\.ts|Wardrobe\.tsx)$/ }, args =>
+  b.onResolve({ filter: /^\.\/(WinterCatArt\.tsx|winter\.css|figure\.ts|mascot\.ts|reactions\.ts|winterCatPet\.ts|winterCatCarry\.ts|bridge\.ts|Wardrobe\.tsx)$/ }, args =>
     args.resolveDir === root ? { path: resolve(root, 'cat3d', args.path) } : undefined)
 } }
 async function page(entry, plugins = []) {
@@ -75,7 +75,7 @@ for (const mode of ['local', 'composer']) {
   console.log('Cindy Pet',manifest.version,output)
 }
 await writeFile(resolve(dist, 'cindy-pet-preview.html'), preview)
-// 正式包：聊天版清单和后台，配 3D 的猫与装扮页，SVG 猫只作 WebGL 后备。
+// 正式包：聊天版清单和后台，配 3D 的猫与装扮页。SVG 猫只留作本地对照，不进包。
 // 目录内容即官方仓库的 cindy-pet/。那里只收四种清单语言，LICENSE 和 NOTICE 由其打包脚本加入。
 const official = resolve(dist, 'official'), chat = resolve(dist, 'composer')
 const pet3d = await page('pet.tsx', [cat3d])

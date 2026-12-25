@@ -13,7 +13,6 @@
 .stage .landscape:focus-visible { outline-offset:-2px; }
 .stage .portrait { left:calc(50% - 42px); translate:none; width:84px; height:auto; bottom:calc(var(--box) + var(--below)); }
 .stage :is(.portrait,.cat3d) { z-index:2; }
-.stage .portrait:not([data-3d]) ~ .hint { display:none; }
 .stage .hint { position:absolute; inset:10px 12px auto; text-align:center; white-space:normal; font-size:11px; color:var(--muted); }
 .composer { position:absolute; z-index:1; bottom:var(--below); left:50%; translate:-50%; width:min(400px,100% - 32px); height:var(--box); display:flex; align-items:center; gap:8px; padding:0 9px 0 13px; cursor:text;
   border:1px solid var(--edge); border-radius:15px; background:light-dark(#fff,#303239); box-shadow:0 2px 10px light-dark(#1913280d,#0003); }
@@ -21,6 +20,11 @@
 .composer > svg { flex:none; color:var(--muted); }
 .composer #nickname { flex:1; height:100%; padding:0; border:0; outline:0; font-size:14px; }
 .composer i { flex:none; display:grid; place-items:center; width:26px; height:26px; border-radius:50%; background:var(--edge); color:var(--muted); }
+/* No WebGL, no cat. Its name and every choice stay within reach. */
+.stage:has([data-absent]) { height:calc(var(--box) + 2*var(--below)); }
+.stage:has([data-absent]) .landscape { visibility:hidden; }
+.studio-page:has([data-absent]) .card:has(.still) { height:34px; justify-content:center; padding:0; }
+.studio-page:has([data-absent]) .still { display:none; }
 
 .cards { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
 .cards.whole { grid-template-columns:repeat(5,minmax(0,1fr)); }
@@ -28,8 +32,6 @@
 .card > span:last-child { max-width:100%; padding:0 3px; overflow:hidden; text-overflow:ellipsis; }
 .card .still { flex:1; width:100%; min-height:0; mask-image:linear-gradient(#000 82%,transparent); }
 .card .icon { width:30px; height:30px; margin:auto; }
-.card .miniature { position:relative; inset:auto; width:38px; height:37px; margin:auto; }
-.card .miniature svg { pointer-events:none; }
 .card[aria-pressed=true] { color:var(--ink); font-weight:550; box-shadow:inset 0 0 0 1.5px var(--ink); }
 .studio-page section header { display:flex; justify-content:space-between; align-items:start; margin:0; }
 .studio-page .dice { min-height:0; height:22px; margin-top:-4px; padding:0 6px; gap:5px; border:0; background:none; font-size:12px; color:var(--muted); }

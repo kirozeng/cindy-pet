@@ -132,6 +132,16 @@ function resumeDrop() {
       (!anchored || Math.abs(left-clamp(target,minX,maxX))<.5)) carry.resume()
   else {perch.cancel();stopCarry()}
 }
+// Without WebGL nothing is drawn. The host then stops catching clicks for the
+// cat, until it is back. A reconnected host has forgotten, so each layout repeats it.
+let away = false
+function announce(repeat = false) {
+  const absent = body.hasAttribute('data-absent')
+  if (!active || !origin || absent === away && !(absent && repeat)) return
+  away = absent
+  window.parent.postMessage({ type: 'cindy:pet-visibility', visible: !absent }, origin)
+}
+body.addEventListener('presence', () => announce())
 function setVisible(next: boolean) {
   if (next === active) return
   active = next
@@ -144,6 +154,7 @@ function setVisible(next: boolean) {
   if (!active) { reader.invalidate(); if(!suspended)stopCarry(); label.textContent = '' }
   player.visible(active)
   if (active) {
+    announce()
     resumeDrop()
     void refresh()
     poll = window.setInterval(refresh, 5000)
@@ -198,6 +209,7 @@ window.addEventListener('message', message => {
     player.activity(event.activity === 'running')
     status(event.status)
     present()
+    announce(true)
     return
   }
   if (!origin || !active) return

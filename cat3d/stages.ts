@@ -12,11 +12,8 @@ export function open(el: HTMLElement) {
   if (coat) stage.coat(...coat)
   return stage
 }
-/** The stage of this mascot while it can draw. Otherwise the SVG cat plays. */
-export function stageOf(el: HTMLElement) {
-  const stage = stages.get(el)
-  return stage?.live ? stage : null
-}
+/** The stage of a mascot. mascot.ts opens it before anything else asks. */
+export const stageOf = (el: HTMLElement) => stages.get(el)!
 export function dress(cat: Coat, dark: boolean) {
   coat = [cat, dark]
   for (const stage of stages.values()) stage.coat(cat, dark)

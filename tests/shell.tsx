@@ -26,6 +26,7 @@ export function PluginUiView({petSurface,onPageReady}) {
         window.tracePet?.('pet',data)
         petSurface.position(data.left,data.lift,data.settled)
       }
+      if(data.type==='cindy:pet-visibility')petSurface.visibility(data.visible)
     }
     window.addEventListener('message',message)
     return ()=>{ window.removeEventListener('message',message); dispose?.(); onPageReady(false) }
