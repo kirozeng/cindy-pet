@@ -43,6 +43,7 @@ function init(theme) {
   // Advance actual component timers synchronously, leaving unrelated random idle events out of the samples.
   const tasks = new Map()
   let id = 0
+  Date.prototype.getHours = () => 15 // by day, the cat goes to bed earlier at night
   window.setTimeout = (fn,ms,...args) => { tasks.set(++id,{ms,fn:()=>fn(...args)}); return id }
   window.clearTimeout = key => tasks.delete(key)
   window.advance = ms => {

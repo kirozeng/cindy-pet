@@ -17,6 +17,7 @@ async function open({ locale = 'zh-CN', width = 760, height = 620, webgl = true 
   page.on('pageerror', e => errors.push(e.message))
   page.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GL Driver Message/.test(m.text())) errors.push(m.text()) })
   await page.addInitScript(spy.replace(/<.?script>/g, ''))
+  await page.addInitScript(() => { Date.prototype.getHours = () => 15 }) // at night it would soon sleep, and breathe
   await page.addInitScript(webgl => {
     window.contexts = 0
     const get = HTMLCanvasElement.prototype.getContext, known = new WeakSet()
