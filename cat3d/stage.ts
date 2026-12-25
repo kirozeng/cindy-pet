@@ -12,12 +12,12 @@ const UNIT = 38 / 86                       // CSS px per cat unit
 const ORIGIN_X = 41 * UNIT                 // ledge origin inside the 38 px mascot box
 const REST_YAW = -40 * DEG, REST_HEAD = -9 * DEG
 const SLEEP_YAW = -50 * DEG
-const BREATH_MS = 4800, BREATH_FPS = 15
+const BREATH_MS = 4800, BREATH_FPS = 15, BURST_MS = 260
 
 type Point = { x: number, y: number }
 type Spring = { x: number, v: number }
 const spring = (x = 0): Spring => ({ x, v: 0 })
-const cream = rgb('#f6efdf'), outline = rgb('#887f82'), dots = rgb('#63575d')
+const cream = rgb('#f6efdf'), outline = rgb('#887f82'), dots = rgb('#63575d'), spark = rgb('#f0a22e')
 
 // cubic-bezier(.2,.82,.24,1), the hose curve shared by every joint in reactions.ts
 const hose = (() => {
@@ -58,8 +58,8 @@ function nextChange(c: Clip, e: number) {
     if (to.some((v, k) => k && (v ?? 0) !== (from?.[k] ?? (beats === c.back && k > 3 ? 1 : 0)))) return 0
     edge(to[0]!)
   }
-  for (const steps of [c.face, c.near, c.far, c.pose, c.turn, c.tongue]) for (const [ms] of steps ?? []) edge(ms)
-  for (const [from, ms] of [c.shake && [c.shake.at, c.shake.ms], c.shed && [c.shed[0], 1200*c.shed[2]]].filter(span => !!span)) {
+  for (const steps of [c.face, c.near, c.far, c.pose, c.turn, c.lead, c.tongue]) for (const [ms] of steps ?? []) edge(ms)
+  for (const [from, ms] of [c.shake && [c.shake.at, c.shake.ms], c.kick && [c.kick.at, c.kick.ms], c.burst && [c.burst, BURST_MS], c.shed && [c.shed[0], 1200*c.shed[2]]].filter(span => !!span)) {
     if (e >= from && e < from+ms) return 0
     edge(from)
   }
@@ -68,10 +68,10 @@ function nextChange(c: Clip, e: number) {
 }
 
 // Gesture offsets, added on top of the sprung skeleton.
-const O = { hx: 0, hy: 1, hr: 2, hyaw: 3, hpitch: 4, bx: 5, broll: 6, bw: 7, bh: 8, earL: 9, foldL: 10, earR: 11, foldR: 12, pawL: 13, pawR: 16, padL: 19, padR: 20, tail: 21, curl: 22, ex: 23, ey: 24, shake: 25, raise: 26, size: 27 }
+const O = { hx: 0, hy: 1, hr: 2, hyaw: 3, hpitch: 4, bx: 5, broll: 6, bw: 7, bh: 8, earL: 9, foldL: 10, earR: 11, foldR: 12, pawL: 13, pawR: 16, padL: 19, padR: 20, tail: 21, curl: 22, ex: 23, ey: 24, shake: 25, raise: 26, kick: 27, size: 28 }
 
 type Slot = 'reaction' | 'greeting' | 'ambient' | 'ear' | 'blink'
-type Playing = { clip: Clip, side: number, start: number, slot: Slot, done?: () => void, reach?: [number, number], rung?: boolean }
+type Playing = { clip: Clip, side: number, start: number, slot: Slot, done?: () => void, reach?: [number, number], rung?: boolean, hit?: V3 }
 
 export function createStage(el: HTMLElement) {
   let canvas: HTMLCanvasElement | null = null, renderer: Renderer | null = null, absent = false
@@ -94,7 +94,7 @@ export function createStage(el: HTMLElement) {
   // The turntable of the wardrobe. It stays where it was let go.
   const view = spring()
   let turning = false, homing = false, turnedAt = 0
-  const charm = spring(), squash = spring(), sway = spring(), spin = spring()
+  const charm = spring(), squash = spring(), sway = spring(), spin = spring(), tilt = spring()
   const lids = [moods.open.slice(), moods.open.slice()], gaze = { x: 0, y: 0 }
   const face = { uLid: new Float32Array(8), uIris: new Float32Array(8), uArc: new Float32Array(2), uTongue: 0 }
   let pointer: Point | null = null, caret: Point | null = null, caretUntil = 0
@@ -103,7 +103,7 @@ export function createStage(el: HTMLElement) {
   let world: Point | null = null, drift = { x: 0, y: 0 }
   let asleepAt = 0, settledAsleep = false, taps: { at: number, side: number }[] = [], tapSide = 0
   let thinking = false, touch: Point | null = null
-  let headBox = { x: 0, y: 43.5 }, page: { w: number, h: number, x: number, y: number, k: number } | null = null
+  let headBox = { x: 0, y: 43.5 }, tail: V3[] = [], page: { w: number, h: number, x: number, y: number, k: number } | null = null
 
   const now = () => performance.now()
   const has = (name: string) => el.hasAttribute('data-' + name)
@@ -117,7 +117,13 @@ export function createStage(el: HTMLElement) {
 
   function start(clip: Clip, side: number, slot: Slot, done?: () => void) {
     stop(slot)
-    playing.push({ clip, side: side < 0 ? -1 : 1, start: now(), slot, done })
+    const run: Playing = { clip, side: side < 0 ? -1 : 1, start: now(), slot, done }
+    if (clip.bat && touch) {
+      // Near the fingertip, though never tucked in front of the chest.
+      const { x, y } = toCat(touch)
+      run.reach = [clamp(x*run.side-3,15,24)/20, clamp(y,24,44)/34]
+    }
+    playing.push(run)
     cut = true
     wake()
     return clip.ms
@@ -180,13 +186,15 @@ export function createStage(el: HTMLElement) {
   // ————— One frame —————
   function settle(t: number) {
     const held = has('held'), gripping = has('grip'), falling = has('falling') && !gripping, napping = has('napping')
-    let name: PoseName = held ? 'held' : gripping ? 'grip' : falling ? 'fall' : napping ? 'sleep' : 'sit', turn: number | null = null
+    let name: PoseName = held ? 'held' : gripping ? 'grip' : falling ? 'fall' : napping ? 'sleep' : 'sit', turn: number | null = null, lead: number | null = null, reading = false
     if (name === 'sit' || napping) for (const { clip, side, start } of playing) {
       name = current(clip.pose, t-start) ?? name
       const to = current(clip.turn, t-start)
       if (to !== undefined) turn = to && to*(clip.oneWay ? 1 : side)*DEG
+      lead = current(clip.lead, t-start) ?? null
+      reading ||= !!clip.caret
     }
-    return { held, gripping, falling, napping, name, turn, air: held || gripping || falling, sleeping: name === 'sleep' }
+    return { held, gripping, falling, napping, name, turn, lead, reading, air: held || gripping || falling, sleeping: name === 'sleep', lying: name === 'belly' || name === 'hug' }
   }
   type State = ReturnType<typeof settle>
 
@@ -220,7 +228,7 @@ export function createStage(el: HTMLElement) {
     const droop = (s.napping ? .10 : has('falling') ? .22 : 0) + Math.abs(o[O.shake])*.012
     const head = {
       yaw: view.x + clamp(skull.yaw.x + (o[O.hx]*1.7+o[O.hyaw])*DEG, -turned, turned) + spin.x*.6, pitch: skull.pitch.x + (-o[O.hy]*.7+o[O.hpitch])*DEG,
-      roll: -(o[O.hr] + o[O.shake]*1.15)*DEG,
+      roll: tilt.x - (o[O.hr] + o[O.shake]*1.15)*DEG,
       ears: [o[O.earL]*DEG + droop, o[O.foldL], o[O.earR]*DEG + droop, o[O.foldR]],
     }
     const hind = s.held ? .35 : 0
@@ -228,7 +236,7 @@ export function createStage(el: HTMLElement) {
       collar, bell: charm.x - angle*.4, bow: -Math.abs(charm.x)*.35 + charm.x*.15, scarf: charm.x*1.2 - angle*.5,
       pads: [o[O.padL], o[O.padR], hind, hind],
     }, reduced ? 0 : dt, air ? .55 : sleeping ? .35 : 0)
-    headBox = { x: cat.head[0], y: cat.head[1] }
+    headBox = { x: cat.head[0], y: cat.head[1] }; tail = cat.tail
     energy = Math.max(energy, cat.energy*.07, expression(t, dt, s, cat.axes))
     paint(t, cat, s, root)
 
@@ -247,6 +255,16 @@ export function createStage(el: HTMLElement) {
     } else {
       const upright = s.name === 'sit' ? rise : 0
       for (let i = 0; i < SIZE; i++) goal[i] = target[i] + (poses.stand[i]-target[i])*upright*(i < TL ? .62 : .2)
+    }
+    if (s.name === 'sit') {
+      // Seen from the side the back is one round arc, from the nape to the tail.
+      const k = smooth(.70, .97, Math.abs(Math.sin(view.x + hip.x)))
+      goal[M+1] += 4*k; goal[M+2] -= 3.5*k; goal[M+3] += 1*k; goal[C+1] += 1*k; goal[C+2] -= 3.5*k; goal[N+2] -= 2.5*k; goal[N+3] += 1*k
+    }
+    if (s.name === 'hug' && touch) {
+      // One paw above the pointer, one below.
+      const at = toCat(touch), x = clamp(at.x,-16,14), y = clamp(at.y,16,40)
+      goal[FP] = x-2; goal[FP+1] = y-5; goal[FP+3] = x+2; goal[FP+4] = y+6
     }
     if (reduced) { value.set(goal); speed.fill(0); return 0 }
     const omega = s.held ? 17 : s.gripping ? 24 : s.falling ? 22 : s.sleeping ? 3.4 : s.name === 'crouch' ? 17 : s.name === 'sit' ? 14 : 13
@@ -282,6 +300,10 @@ export function createStage(el: HTMLElement) {
       if (c.shake && e > c.shake.at && e < c.shake.at+c.shake.ms) {
         const since = e-c.shake.at, u = since/c.shake.ms
         add[O.shake] += Math.sin(since/1000*Math.PI*2*c.shake.hz)*c.shake.power*smooth(0,.16,u)*(1-smooth(.45,1,u))
+      }
+      if (c.kick && e > c.kick.at && e < c.kick.at+c.kick.ms) {
+        const since = e-c.kick.at, u = since/c.kick.ms
+        add[O.kick] += Math.sin(since/1000*Math.PI*2*c.kick.hz)*c.kick.power*smooth(0,.12,u)*(1-smooth(.85,1,u))
       }
       if (c.charm && e >= c.charm[0] && !p.rung) { p.rung = true; charm.v += 9*c.charm[1]*m }
     }
@@ -324,6 +346,8 @@ export function createStage(el: HTMLElement) {
       out[C+1] += .7*breath; out[HJ+1] += .8*breath; out[HJ+5] += .8*breath
     }
     paws(t, dt, s)
+    const push = o[O.kick]
+    if (push) for (const [i, k] of [[0, push], [1, -push]]) { out[HP+i*3] += k*7; out[HP+i*3+2] += k*3; out[HK+i*4] += k*3 }
     if (s.held || s.falling) {
       const y = (name: string) => parseFloat(el.style.getPropertyValue(name).split(' ')[1]) || 0
       const kick = s.held ? clamp((y('--hind-r')-y('--hind-l'))/4, -1, 1) : 0, l = Math.max(0,kick), r = Math.max(0,-kick)
@@ -357,6 +381,12 @@ export function createStage(el: HTMLElement) {
     if (s.held || s.falling) { body = (-14 + carryLook.x*16)*DEG; want = body*.5 + carryLook.x*34*DEG; pitch = -Math.max(0,carryLook.y)*13*DEG }
     else if (s.gripping) { const way = chest.x < 0 ? -1 : 1; body = Math.PI*way; want = body - way*(98 + carryLook.x*8)*DEG; pitch = -.30*carryLook.y - .02 }
     else if (s.sleeping) { body = SLEEP_YAW; want = SLEEP_YAW + 20*DEG; pitch = -5*DEG }
+    else if (s.lying) { body = 0; want = 6*DEG; pitch = -.04 }
+    else if (s.reading && caret) {
+      // Low over the ledge. The face stays in sight, however far away the cursor is.
+      const way = Math.atan2(fromHead(caret)[0], 34)
+      body = clamp(way, -52*DEG, 52*DEG); want = clamp(way, -62*DEG, 62*DEG); pitch = -15*DEG
+    }
     else if (target && !reduced && !s.napping) {
       const [dx, dy] = fromHead(target)
       // Screen to space. A pointer beside the cat is level with it. Only one that
@@ -375,6 +405,8 @@ export function createStage(el: HTMLElement) {
       else if (behind) looksAt = movedAt + 1150
     }
     if (s.turn !== null) body = s.turn
+    if (s.lead !== null) want = body + s.lead*DEG
+    springTo(tilt, s.lying ? 64*DEG : 0, s.lying ? 12 : 14, .62, dt)
 
     // Shoulders only join in once the neck would have to work for it.
     const strain = Math.abs(wrap(want-chest.x)), follow = () => { heading = chest.x + wrap(body-chest.x) }
@@ -389,16 +421,16 @@ export function createStage(el: HTMLElement) {
       feet.fill(heading)
       return 0
     }
-    const rapid = s.gripping ? 24 : s.falling ? 20 : s.held ? 7 : s.sleeping ? 2.8 : 8.2
+    const rapid = s.gripping ? 24 : s.falling ? 20 : s.lead !== null ? 13 : s.held ? 7 : s.sleeping ? 2.8 : 8.2
     springTo(chest, heading, rapid, s.falling || s.gripping ? .9 : .74, dt); springTo(hip, chest.x, rapid*1.35, .78, dt)
     // Half rise while the feet have to walk around. It keeps the haunches clear of the ledge.
     const up = clamp((Math.abs(heading-hip.x)-.30)*1.5, 0, 1)
     rise += (up-rise)*(1-Math.exp(-dt*(up > rise ? 14 : 5)))
     // Going through the back of the neck is never the short way.
-    const limited = chest.x + clamp(wrap(want-chest.x), -102*DEG, 102*DEG), quick = s.sleeping ? 3 : s.gripping ? 20 : carried ? 9 : 13
+    const limited = chest.x + clamp(wrap(want-chest.x), -102*DEG, 102*DEG), quick = s.sleeping ? 3 : s.gripping || s.lead !== null ? 20 : carried ? 9 : 13
     springTo(skull.yaw, limited, quick, .70, dt); springTo(skull.pitch, pitch, quick, .72, dt)
     skull.yaw.x = chest.x + clamp(skull.yaw.x-chest.x, -112*DEG, 112*DEG)
-    const energy = Math.max(Math.abs(heading-hip.x)*14, Math.abs(chest.v)*3, Math.abs(limited-skull.yaw.x)*12, Math.abs(skull.yaw.v)*2, Math.abs(pitch-skull.pitch.x)*12, Math.abs(skull.pitch.v)*2, rise > .01 ? rise*4 : 0)
+    const energy = Math.max(Math.abs(heading-hip.x)*14, Math.abs(chest.v)*3, Math.abs(limited-skull.yaw.x)*12, Math.abs(skull.yaw.v)*2, Math.abs(pitch-skull.pitch.x)*12, Math.abs(skull.pitch.v)*2, Math.abs(tilt.v)*3, rise > .01 ? rise*4 : 0)
     // Keep numbers near zero after a full circle.
     if (Math.abs(chest.x) > 2*Math.PI && Math.abs(chest.v) < .4) {
       const turn = chest.x-wrap(chest.x)
@@ -416,7 +448,7 @@ export function createStage(el: HTMLElement) {
     const lift = [0, 0, 0, 0]
     for (let i = 0; i < 4; i++) {
       const above = i < 2 ? chest.x : hip.x
-      if (s.air || s.sleeping || reduced) { feet[i] += (above-feet[i])*(reduced ? 1 : 1-Math.exp(-dt*(s.air ? 22 : 6))); steps[i] = null; continue }
+      if (s.air || s.sleeping || s.lying || reduced) { feet[i] += (above-feet[i])*(reduced ? 1 : 1-Math.exp(-dt*(s.air ? 22 : 6))); steps[i] = null; continue }
       const to = above*.7+heading*.3, turning = Math.abs(heading-hip.x) > .12
       if (!steps[i] && Math.abs(to-feet[i]) > (turning ? .36 : .07) && !steps.some((step, j) => step && j !== i && j !== 3-i)) steps[i] = { from: feet[i], to, at: t }
       const step = steps[i]
@@ -436,8 +468,8 @@ export function createStage(el: HTMLElement) {
     taps = taps.filter(tap => t-tap.at < 170)
     for (const tap of taps) {
       const u = (t-tap.at)/170, j = FP+tap.side*3, wave = Math.sin(u*Math.PI)
-      out[j+1] += 7.5*(u < .45 ? smooth(0,.45,u) : 1-smooth(.45,.8,u)); out[j+2] += 5*wave
-      out[HEAD+1] -= 1.1*wave; out[C] += (tap.side ? -1 : 1)*wave
+      out[j+1] += 11*(u < .45 ? smooth(0,.45,u) : 1-smooth(.45,.8,u)); out[j+2] += 6*wave
+      out[HEAD+1] -= 2.4*wave; out[C] += 1.5*(tap.side ? -1 : 1)*wave
     }
   }
 
@@ -453,7 +485,7 @@ export function createStage(el: HTMLElement) {
   function expression(t: number, dt: number, s: State, axes: V3[]) {
     const ease = (seconds: number) => reduced ? 1 : 1-Math.exp(-dt/seconds)
     // Pupils work in skull space: whatever the head has not covered yet, the eyes do.
-    const target = t < caretUntil ? caret : pointer
+    const target = t < caretUntil || s.reading ? caret : pointer
     let dir: V3 = [0, 0, 1]
     if (has('carry')) dir = [carryLook.x*.9, -carryLook.y*.5, .8]
     else if (target && !reduced && !s.napping) { const [dx, dy] = fromHead(target); dir = [dx, -dy, behind ? -40 : 30] }
@@ -490,7 +522,7 @@ export function createStage(el: HTMLElement) {
     if (!canvas || !renderer) return
     const under: Fx[] = [], over: Fx[] = []
     if (!s.air) {
-      const half = s.sleeping || s.name === 'bow' ? 15 : 11.5, x = root.x+3
+      const half = s.lying ? 24 : s.sleeping || s.name === 'bow' || s.name === 'peer' ? 15 : 11.5, x = root.x+3
       under.push(stroke(x-half, -.5, 17, [0,0,0], .30, x+half, -.5, 4.6))
     }
     if (s.gripping) {
@@ -505,7 +537,17 @@ export function createStage(el: HTMLElement) {
         over.push(stroke((dir > 0 ? 24 : -26) + dir*reach*much*hose(u*1.1), 34 + (up*Math.sin(Math.min(1,u*1.5)*Math.PI*.62) - fall*u*u*1.5)*much, r, look.fur, .8*smooth(0,.12,u)*(1-smooth(.62,1,u))))
       }
     }
-    if (thinking && !s.air) {
+    for (const run of playing) if (run.clip.burst) {
+      // Short lines fly off where the paw hit, away from the face.
+      const u = (t-run.start-run.clip.burst)/BURST_MS
+      if (u <= 0 || u >= 1) continue
+      const [x, y] = run.hit ??= cat.hand
+      for (let i = 0; i < 5; i++) {
+        const a = (80+i*36)*DEG, c = Math.cos(a), sn = Math.sin(a), near = 9+8*hose(u), far = 11+15*hose(u*1.4)
+        over.push(stroke(x+c*near, y+sn*near, 1.6, spark, 1-smooth(.55,1,u), x+c*far, y+sn*far))
+      }
+    }
+    if (thinking && !s.air && !s.lying) {
       for (const [x, y, r, x2] of [[-27,72,1.5,-27], [-32,78,2.6,-32], [-45,88,7,-37]]) over.push(stroke(x, y, r+1.2, outline, 1, x2), stroke(x, y, r, cream, 1, x2))
       for (const x of [-45, -41, -37]) over.push(stroke(x, 88, 1.35, dots))
     }
@@ -599,19 +641,13 @@ export function createStage(el: HTMLElement) {
     motion(value: boolean) { reduced = value; if (value) { playing = []; pointer = null } blink(); wake() },
     react(name: Reaction, side: number, nap: string | undefined, done: () => void) {
       if (name === 'soft' || name === 'firm') squash.v -= name === 'firm' ? 7 : 3
+      if (name === 'belly') homing = true // it shows its belly to you, however the seat was turned
       // It sits turned to the left, so a wave only shows on that side.
       return start(reaction(name, nap), name === 'return' ? -1 : side, 'reaction', done)
     },
     stopReaction() { stop('reaction') },
     greet(name: Greeting, side: number, done: () => void) {
-      const clip = greetings[name], ms = start(clip, side, 'greeting', done)
-      if (clip.bat && touch) {
-        // Near the fingertip, though never tucked in front of the chest.
-        const { x, y } = toCat(touch)
-        playing.at(-1)!.reach = [clamp(x*(side < 0 ? -1 : 1)-3,15,24)/20, clamp(y,24,44)/34]
-      }
-      touch = null
-      return ms
+      return start(greetings[name], side, 'greeting', done)
     },
     stopGreeting() { stop('greeting') },
     touched(at: Point | null) { touch = at },
@@ -620,6 +656,11 @@ export function createStage(el: HTMLElement) {
       const c = Math.cos(skull.yaw.x), { x, y } = toCat({ x: at, y: down }), px = x-headBox.x, py = y-headBox.y
       if (py < 13 || py > 39) return null
       return (['left', 'right'] as const).find((_, i) => Math.abs(px - (i ? 1 : -1)*(14+(py-14)*.22)*c) < 2.5+9*(1-(py-13)/26)*Math.max(.5, Math.abs(c))) ?? null
+    },
+    /** Within 4 px of the tail, wherever that is by now. */
+    tailAt(at: number, down: number) {
+      const { x, y } = toCat({ x: at, y: down })
+      return tail.some(p => Math.hypot(p[0]-x, p[1]-y) < 10)
     },
     point(x: number, y: number) {
       if (has('napping') || reduced) return

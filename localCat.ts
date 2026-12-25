@@ -29,10 +29,11 @@ export function localCat(el:HTMLElement,stage:HTMLElement,turn?:(by?:number)=>vo
     const [x,y]=point(e)
     if(e.button||!e.isPrimary)return
     from=e.clientX;start=e.clientY
-    if(x<4||x>36||y<1||y>37){if(!turn)return}else{startLift=lift;pressed=true}
+    if(x<4||x>36||y<1||y>37){if(!turn)return}else{startLift=lift;pressed=true;player.press({x,y})}
     aimed=true;stage.setPointerCapture(e.pointerId)
   },opts)
   stage.addEventListener('pointermove',e=>{
+    if(pressed && Math.hypot(e.clientX-from,e.clientY-start)>5)player.press(null)
     if(turn && aimed && !carry.busy() && (turning || Math.abs(e.clientX-from)>5 && Math.abs(e.clientX-from)>Math.abs(e.clientY-start))){
       if(turning)turn((e.clientX-from)*.55/el.offsetWidth*Math.PI)
       from=e.clientX;turning=dragged=true;return
@@ -43,14 +44,13 @@ export function localCat(el:HTMLElement,stage:HTMLElement,turn?:(by?:number)=>vo
       lift=h;carry.point(19,7-h)
     }else if(!carry.busy()) player.move(...point(e))
   },opts)
-  function release(roll?:number){if(turning)turn!();pressed=aimed=turning=false;if(carry.held())carry.release(0,-lift,roll)}
+  function release(roll?:number){if(turning)turn!();if(pressed)player.press(null);pressed=aimed=turning=false;if(carry.held())carry.release(0,-lift,roll)}
   stage.addEventListener('pointerup',()=>release(),opts)
   stage.addEventListener('pointercancel',cancel,opts)
   stage.addEventListener('lostpointercapture',()=>{if(aimed)cancel()},opts)
   window.addEventListener('blur',()=>{if(aimed)cancel()},opts)
   stage.addEventListener('pointerleave',()=>{if(!carry.busy())player.leave()},opts)
-  stage.addEventListener('click',e=>{if(!dragged||!e.detail)e.detail?player.tap('tap',...point(e)):player.tap('pat')},opts)
-  stage.addEventListener('dblclick',()=>{if(!dragged)player.tap('doubletap')},opts)
+  stage.addEventListener('click',e=>{if(!dragged||!e.detail)player.tap(!e.detail?'pat':e.detail===2?'doubletap':'tap',...e.detail?point(e):[])},opts)
   return {player,carry,grab,release,point,visible(on:boolean){if(!on){pressed=dragged=false;carry.stop()}player.visible(on)},
     dispose(){abort.abort();media.removeEventListener('change',update);carry.stop();player.visible(false)}}
 }

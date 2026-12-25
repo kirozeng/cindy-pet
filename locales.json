@@ -58,7 +58,7 @@
       "whenToUse": "当用户想给聊天小猫换毛色、花纹、眼睛、项圈或名字时使用。",
       "tools": {
         "pet_profile": {
-          "description": "读取或保存本实例的猫咪装扮、名字与落点，供宠物及装扮页面使用。"
+          "description": "读取或保存本实例的猫咪装扮、名字、落点，以及上次早安伸懒腰的日期，供宠物及装扮页面使用。"
         }
       }
     }
@@ -122,7 +122,7 @@
       "whenToUse": "當使用者想替聊天小貓更換毛色、花紋、眼睛、項圈或名字時使用。",
       "tools": {
         "pet_profile": {
-          "description": "讀取或儲存此實例的貓咪裝扮、名字與落點，供寵物及裝扮頁面使用。"
+          "description": "讀取或儲存此實例的貓咪裝扮、名字、落點，以及上次早安伸懶腰的日期，供寵物及裝扮頁面使用。"
         }
       }
     }
@@ -186,7 +186,7 @@
       "whenToUse": "Use when a user wants to change the chat cat's coat, pattern, eyes, collar, or name.",
       "tools": {
         "pet_profile": {
-          "description": "Read or save this instance’s cat appearance, name, and perch position for the pet and wardrobe pages."
+          "description": "Read or save this instance’s cat appearance, name, perch position, and the date of its last morning stretch for the pet and wardrobe pages."
         }
       }
     }
@@ -250,7 +250,7 @@
       "whenToUse": "チャット猫の毛色、模様、目、首輪、名前を変更したいときに使います。",
       "tools": {
         "pet_profile": {
-          "description": "このインスタンスの猫の外見、名前、配置位置を読み取り、ペットと着せ替えページで保存します。"
+          "description": "このインスタンスの猫の外見、名前、配置位置、最後に朝の伸びをした日付を、ペットと着せ替えページ用に読み取り・保存します。"
         }
       }
     }
@@ -314,7 +314,7 @@
       "whenToUse": "채팅 고양이의 털 색, 무늬, 눈, 목걸이 또는 이름을 바꾸고 싶을 때 사용합니다.",
       "tools": {
         "pet_profile": {
-          "description": "이 인스턴스의 고양이 외형, 이름, 위치를 읽고 펫과 꾸미기 페이지에서 저장합니다."
+          "description": "이 인스턴스의 고양이 외형, 이름, 위치와 마지막 아침 기지개 날짜를 펫과 꾸미기 페이지용으로 읽고 저장합니다."
         }
       }
     }
@@ -378,7 +378,7 @@
       "whenToUse": "Úsalo cuando alguien quiera cambiar el pelaje, patrón, ojos, collar o nombre del gato del chat.",
       "tools": {
         "pet_profile": {
-          "description": "Lee o guarda el aspecto, el nombre y la posición del gato de esta instancia para el gato y el vestidor."
+          "description": "Lee o guarda el aspecto, el nombre, la posición del gato de esta instancia y la fecha de su último estiramiento matutino para el gato y el vestidor."
         }
       }
     }
@@ -442,7 +442,7 @@
       "whenToUse": "À utiliser pour modifier le pelage, le motif, les yeux, le collier ou le nom du chat.",
       "tools": {
         "pet_profile": {
-          "description": "Lire ou enregistrer l’apparence, le nom et la position du chat de cette instance pour le chat et la garde-robe."
+          "description": "Lire ou enregistrer l’apparence, le nom, la position du chat de cette instance et la date de son dernier étirement matinal pour le chat et la garde-robe."
         }
       }
     }
@@ -506,7 +506,7 @@
       "whenToUse": "Verwende es, wenn Fellfarbe, Muster, Augen, Halsband oder Name der Chat-Katze geändert werden sollen.",
       "tools": {
         "pet_profile": {
-          "description": "Liest oder speichert Aussehen, Name und Position der Katze dieser Instanz für Haustier und Garderobe."
+          "description": "Liest oder speichert Aussehen, Name und Position der Katze dieser Instanz sowie das Datum ihres letzten morgendlichen Streckens für Haustier und Garderobe."
         }
       }
     }
@@ -570,7 +570,7 @@
       "whenToUse": "Use quando quiser alterar a pelagem, o padrão, os olhos, a coleira ou o nome do gato de chat.",
       "tools": {
         "pet_profile": {
-          "description": "Lê ou guarda o aspeto, o nome e a posição do gato desta instância para o animal e o guarda-roupa."
+          "description": "Lê ou guarda o aspeto, o nome, a posição do gato desta instância e a data do último espreguiçar matinal para o animal e o guarda-roupa."
         }
       }
     }
@@ -634,7 +634,7 @@
       "whenToUse": "Use quando quiser mudar a pelagem, o padrão, os olhos, a coleira ou o nome do gato de chat.",
       "tools": {
         "pet_profile": {
-          "description": "Lê ou salva a aparência, o nome e a posição do gato desta instância para o pet e o guarda-roupa."
+          "description": "Lê ou salva a aparência, o nome, a posição do gato desta instância e a data da última espreguiçada matinal para o pet e o guarda-roupa."
         }
       }
     }
@@ -698,7 +698,7 @@
       "whenToUse": "Gunakan saat pengguna ingin mengubah bulu, pola, mata, kalung, atau nama kucing chat.",
       "tools": {
         "pet_profile": {
-          "description": "Baca atau simpan tampilan, nama, dan posisi kucing pada instans ini untuk pet dan halaman pakaian."
+          "description": "Baca atau simpan tampilan, nama, posisi kucing pada instans ini, dan tanggal peregangan pagi terakhirnya untuk pet dan halaman pakaian."
         }
       }
     }

@@ -54,6 +54,7 @@ export function figure(el: HTMLElement) {
       }
       return null
     },
+    tailAt: (x: number, y: number) => x > 23 && (y > 36 || x > 35),
     /** Where a paw goes for the toy: sideways -1…1, and how high 0…1. */
     reach(x: number, high: number) {
       el.style.setProperty('--lure-side', `${(x * 5).toFixed(2)}px`)

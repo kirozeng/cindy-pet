@@ -65,6 +65,19 @@ try {
   await page.mouse.up()
   await page.waitForFunction(() => !parseFloat(document.querySelector('.portrait').style.marginBottom), null, { timeout: 4000 })
 
+  // Held still it shows its belly, a turn or a lift only ever is one, and three quick clicks set it after its tail.
+  const reacts = name => page.waitForSelector(`.winter-mascot[data-reaction=${name}]`, { timeout: 1200, state: 'attached' }), lies = () => page.locator('[data-reaction=belly]').count()
+  await page.waitForTimeout(1500); await page.mouse.move(x, y); await page.mouse.down(); await reacts('belly'); await page.waitForTimeout(700)
+  await page.screenshot({ path: resolve(root, 'dist/cat3d/wardrobe-belly.png') }); await page.mouse.up(); await reacts('upright'); await page.waitForTimeout(1700)
+  assert.equal(await page.locator('.winter-mascot[data-reaction], .winter-mascot[data-greeting]').count(), 0, 'the click after a long press counted')
+  for (const [dx, dy] of [[60, 2], [0, -60]]) {
+    await page.mouse.move(x, y); await page.mouse.down(); await page.waitForTimeout(150); await page.mouse.move(x+dx, y+dy, { steps: 6 }); await page.waitForTimeout(600)
+    assert.equal(await lies(), 0); await page.mouse.up(); await page.waitForTimeout(1800)
+  }
+  const fresh = (await open()).page, cat = await fresh.locator('.portrait').boundingBox()
+  for (let i = 0; i < 3; i++) { await fresh.mouse.click(cat.x+cat.width*27/38, cat.y+cat.height*33/37, { clickCount: i+1 }); await fresh.waitForTimeout(110) }
+  await fresh.waitForSelector('.winter-mascot[data-reaction=chase]', { timeout: 800, state: 'attached' }); await fresh.close()
+
   // The samples stay as they are, the cat changes, and only saving writes it.
   const face = () => page.locator('.card canvas').nth(5).evaluate(c => c.toDataURL()), was = await face()
   await page.locator('.cards.whole .card').nth(1).click(); await page.waitForTimeout(100)

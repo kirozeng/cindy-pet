@@ -15,7 +15,8 @@ function settingsResult(reply: Awaited<ReturnType<App['callServerTool']>>) {
   const text = reply.content?.find(block => block.type === 'text')?.text
   const data = reply.structuredContent ?? (typeof text === 'string' ? JSON.parse(text) : null)
   if (!data || data.ok === false || data.errorCode) throw new Error('Settings unavailable')
-  return {value:profile(data.state?.value),perch:parsePerch(data.state?.perch)}
+  return {value:profile(data.state?.value),perch:parsePerch(data.state?.perch),
+    morning:typeof data.state?.morning==='string' ? data.state.morning as string : null}
 }
 
 /** SDK、工具调用和生命周期共用同一个 App，挂载完成前先装好事件监听。 */
@@ -64,6 +65,7 @@ export function bridge(pet: boolean, changed: (visible: boolean, locale: LocaleC
   const snapshot=()=>settings({operation:'get'})
   return {
     snapshot,
+    async morning(){await settings({operation:'morning'})},
     async land(value:Perch){await settings({operation:'land',...value})},
     store: { read: async () => (await snapshot()).value,
       write: async patch => (await settings({operation:'update',patch})).value } as Store,

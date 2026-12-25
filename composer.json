@@ -97,7 +97,7 @@
   "tools": [
     {
       "name": "pet_profile",
-      "description": "Read or save this instance’s cat appearance, name, and perch position for the pet and wardrobe pages.",
+      "description": "Read or save this instance’s cat appearance, name, perch position, and the date of its last morning stretch for the pet and wardrobe pages.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -105,7 +105,8 @@
             "enum": [
               "get",
               "update",
-              "land"
+              "land",
+              "morning"
             ]
           },
           "ratio": {

@@ -10,8 +10,8 @@ export const pages = {
   '3d': () => readFileSync(resolve(dist, 'official/pet.html'), 'utf8'),
   svg: () => readFileSync(resolve(dist, 'composer/pet.html'), 'utf8'),
 }
-/** cells: [{kind, zoom, profile, dark}] laid out in columns. */
-export async function lab(cells, { columns = 4, cell = 88, dpr = 2, headless = true, clock = false, live = false, webgl = true } = {}) {
+/** cells: [{kind, zoom, profile, dark}] laid out in columns. The cat believes it is `hour` o’clock. */
+export async function lab(cells, { columns = 4, cell = 88, dpr = 2, headless = true, clock = false, live = false, webgl = true, hour = 15 } = {}) {
   const browser = await chromium.launch({ headless, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }) })
   const rows = Math.ceil(cells.length / columns), zoom = cell / 88
   const page = await browser.newPage({ deviceScaleFactor: dpr, viewport: live ? { width: 700, height: 420 } : { width: columns * cell, height: Math.max(60, Math.round(rows * cell * 84 / 88)) }, reducedMotion: 'no-preference' })
@@ -24,7 +24,7 @@ export async function lab(cells, { columns = 4, cell = 88, dpr = 2, headless = t
     if (url.pathname === '/') return route.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset=utf-8><style>body{margin:0;background:#888}#grid{display:grid;grid-template-columns:repeat(' + columns + ',' + cell + 'px)}.c{position:relative;height:' + cell * 84 / 88 + 'px;' + (live ? '' : 'overflow:hidden') + '}#grid{' + (live ? 'padding:200px 0 0 260px' : '') + '}.c.dark{background:#20222b}.c.light{background:#f6f5f2}.c i{position:absolute;left:0;right:0;bottom:0;height:' + 24 * zoom + 'px;border-top:1px solid #8886;background:#8882}iframe{border:0;position:absolute;left:0;top:0;width:88px;height:84px;transform-origin:0 0;transform:scale(' + zoom + ')}</style><div id=grid></div>' })
     const cellOf = cells[Number(url.searchParams.get('i'))]
     const html = pages[cellOf.kind ?? '3d']().replace('@modelcontextprotocol/ext-apps', 'data:text/javascript;base64,' + sdk)
-      .replace('<head>', '<head><script>devicePixelRatio *= ' + (cellOf.zoom === 0 ? 1 : zoom) + '</script>' + spy + (webgl ? '' : '<script>noWebGL(true)</script>')) // sharp when scaled up
+      .replace('<head>', '<head><script>devicePixelRatio *= ' + (cellOf.zoom === 0 ? 1 : zoom) + ';Date.prototype.getHours = () => ' + hour + '</script>' + spy + (webgl ? '' : '<script>noWebGL(true)</script>')) // sharp when scaled up
     return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html })
   })
   if (clock) await page.clock.install({ time: 1_800_000_000_000 })
@@ -36,7 +36,7 @@ export async function lab(cells, { columns = 4, cell = 88, dpr = 2, headless = t
       const f = document.createElement('iframe'); f.src = '/pet?i=' + i; f.style.colorScheme = c.dark ? 'dark' : 'light'
       box.append(f); document.querySelector('#grid').append(box); return f
     })
-    window.posts = cells.map(() => []); window.shown = cells.map(() => [])
+    window.calls = []; window.posts = cells.map(() => []); window.shown = cells.map(() => [])
     window.state = cells.map(() => ({ left: 100, lift: 0 }))
     window.send = (i, event) => frames[i].contentWindow.postMessage({ type: 'cindy:composer-pet', version: 1, event }, '*')
     window.layout = (i, more = {}) => window.send(i, { kind: 'layout', width: 88, height: 84, left: 100, maxLeft: 600, minDragLeft: -200, maxDragLeft: 900, minLift: -40, maxLift: 500, overhang: 24, composerHeight: 100, activity: 'idle', reducedMotion: false, ...more })
@@ -44,7 +44,11 @@ export async function lab(cells, { columns = 4, cell = 88, dpr = 2, headless = t
       const i = frames.findIndex(f => f.contentWindow === source); if (i < 0) return
       const c = cells[i], reply = result => source.postMessage({ jsonrpc: '2.0', id: data.id, result }, '*')
       if (data.method === 'ui/initialize') reply({ protocolVersion: data.params.protocolVersion, hostInfo: { name: 'lab', version: '1' }, hostCapabilities: { serverTools: {} }, hostContext: { theme: c.dark ? 'dark' : 'light', locale: 'zh-CN', cindy: { window: { visible: true } } } })
-      else if (data.method === 'tools/call') reply({ content: [{ type: 'text', text: JSON.stringify({ state: { value: c.profile ?? {} } }) }] })
+      else if (data.method === 'tools/call') {
+        const { operation } = data.params.arguments; window.calls.push(data.params.arguments)
+        if (operation === 'morning') c.morning = new Date().toDateString()
+        reply({ content: [{ type: 'text', text: JSON.stringify({ state: { value: c.profile ?? {}, morning: c.morning } }) }] })
+      }
       else if (data.type === 'cindy:pet-visibility') window.shown[i].push(data.visible)
       else if (data.type === 'cindy:pet-position') {
         window.posts[i].push({ at: performance.now(), ...data })

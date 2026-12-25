@@ -24,6 +24,7 @@ cindy.onHostMessage(async ({type,callId,tool,args})=>{
     const result = (state:object)=>cindy.send({...reply,ok:true,result:{ structuredContent:{state}, content:[] }})
     if (args.operation === 'get') return result(await storage.snapshot())
     if (args.operation === 'update') return result({value:await storage.write(validatedPatch(args.patch))})
+    if (args.operation === 'morning') return result({value:await storage.morning()})
     const perch=parsePerch(args)
     if (args.operation !== 'land' || !perch || perch.at>Date.now()+60_000) throw Error('Invalid perch')
     return result({value:await storage.land(perch)})

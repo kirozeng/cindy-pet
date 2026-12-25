@@ -69,7 +69,7 @@ if (process.argv.includes('--electron')) process.exit(0)
 if(process.argv.includes('--perch')){
   // dev.13 removed two menu commands. Cindy compares the entire menu for
   // consent, so check the actual installed predecessor, including its icon.
-  for(const file of ['manifest-dev14.json','manifest-0.1.4.json']){
+  for(const file of ['manifest-dev14.json','manifest-0.1.4.json','manifest-0.2.0.json']){
     const prior=installed(load(resolve(import.meta.dirname,file)))
     prior.approvedComposerPet=api.composerPetApproval(prior.manifest.mcpApps.host)
     assert.equal(api.evaluateGhostInstallConsent(prior,next.manifest),null)
@@ -86,7 +86,7 @@ const html='<!doctype html><meta charset="utf-8"><style>html{color-scheme:dark}b
 const base='http://pet.test'
 const wrapper=api.mcpAppDirectSandboxDocument(base+'/pet',base+'/bridge','dark')
 const sdk=read(createRequire(import.meta.url).resolve('@modelcontextprotocol/ext-apps/app-with-deps'))
-const pet=read(process.argv.includes('--dev14')?resolve(dist,'flight/dev14.html'):process.argv.includes('--dev7')?resolve(dist,'fast/dev7.html'):process.argv.includes('--dev4')?resolve(dist,'drag/dev4.html'):resolve(shipped,'pet.html')).replace('@modelcontextprotocol/ext-apps','data:text/javascript;base64,'+Buffer.from(sdk).toString('base64')).replace('<head>','<head>'+spy)
+const pet=read(process.argv.includes('--dev14')?resolve(dist,'flight/dev14.html'):process.argv.includes('--dev7')?resolve(dist,'fast/dev7.html'):process.argv.includes('--dev4')?resolve(dist,'drag/dev4.html'):resolve(shipped,'pet.html')).replace('@modelcontextprotocol/ext-apps','data:text/javascript;base64,'+Buffer.from(sdk).toString('base64')).replace('<head>','<head><script>Date.prototype.getHours=()=>15</script>'+spy)
 let saves=0,saved={}
 const handler=api.createGhostPageHandler({ghost:{...local,dir:process.argv.includes('--3d')?shipped:resolve(dist,'local')},origin:base, isCurrent:()=>true,log:console,
   ghostAppContextProvider:()=>({ok:true,context:{uiLocale:'zh-CN'}}),
@@ -165,6 +165,9 @@ try {
   }else if(process.argv.includes('--burst')){
     await (await import('./burst.mjs')).exerciseBurst(page,frame,entry,()=>({saves,saved}),dist)
     assert.deepEqual(errors,[])
+  }else if(process.argv.includes('--gestures')){
+    await (await import('./gestureHost.mjs')).exerciseGestures(page,frame,entry,()=>({saves,saved}))
+    assert.deepEqual(errors,[])
   }else if(process.argv.includes('--absent')){
     await exerciseAbsence(page,frame,entry,()=>saves)
     assert.deepEqual(errors,[])
@@ -194,7 +197,7 @@ try {
       await cat.evaluate((el,r)=>{Math.random=()=>r},roll)
       await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y-dy,{steps:4})
       await frame.locator('[data-held]').waitFor()
-      assert(await cat.evaluate(el=>getComputedStyle(el.querySelector('.hanging-arms')).display==='none'))
+      assert(await cat.evaluate(el=>{const arms=el.querySelector('.hanging-arms');return !arms||getComputedStyle(arms).display==='none'})) // only the flat cat has them
       if(hold>1000)await page.locator('textarea').dispatchEvent('input')
       await page.waitForTimeout(hold)
       await hit.evaluate(node=>{

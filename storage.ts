@@ -1,5 +1,6 @@
 import { profile, type Profile } from './profile.ts'
 import { parsePerch, type Perch } from './perch.ts'
+import { today } from './day.ts'
 
 // PUT replaces the object. Serialize reads and writes in the plugin worker so
 // a rapid remount observes an earlier land, and editing a coat preserves its perch.
@@ -26,7 +27,9 @@ export const storage={
     await put(next)
     return profile(next)
   }),
-  snapshot:()=>withKV(data=>({value:profile(data),perch:parsePerch(data.petPerch)})),
+  snapshot:()=>withKV(data=>({value:profile(data),perch:parsePerch(data.petPerch),morning:data.petMorning})),
+  // Only the date, so that the cat stretches once a day.
+  morning:()=>withKV(async data=>{await put({...data,petMorning:today()});return profile(data)}),
   land:(value:Perch)=>withKV(async data=>{
     const latest=parsePerch(data.petPerch)
     if(!latest || latest.at<value.at)await put({...data,petPerch:value})

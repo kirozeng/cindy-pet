@@ -17,11 +17,17 @@ function shim(id) {
     Object.defineProperty(event, 'source', { value: host })
     window.dispatchEvent(event)
   }
-  // Demo buttons only: skip the wait before a nap, choose the wall grab.
+  // Demo buttons only: let half a minute pass, make it morning, skip the wait before a nap, choose the wall grab.
+  const clock = performance.now.bind(performance), paint = window.requestAnimationFrame.bind(window), hours = Date.prototype.getHours
+  let ahead = 0
+  performance.now = () => clock() + ahead
+  window.requestAnimationFrame = fn => paint(t => fn(t + ahead))
+  window.skip = ms => { ahead += ms }
+  window.oclock = hour => { Date.prototype.getHours = hour === undefined ? hours : () => hour }
   const later = window.setTimeout.bind(window), random = Math.random, waiting = new Map()
   let hurry = 0
   window.setTimeout = (fn, ms, ...rest) => {
-    const long = ms === 4800 || ms === 7200
+    const long = [3000, 3600, 4800, 7200].includes(ms)
     if (long && performance.now() < hurry) ms = 30
     const key = later(() => { waiting.delete(key); fn(...rest) }, ms)
     if (long) waiting.set(key, fn)
@@ -37,7 +43,7 @@ function shim(id) {
 }
 
 const pair = $('#pair'), pets = []
-for (const [kind, title] of [['3d', '3D 原型'], ['svg', '现在的 SVG 猫']]) {
+for (const [kind, title] of [['3d', '3D 原型'], ['svg', '旧的平面猫']]) {
   const column = document.createElement('section')
   column.innerHTML = '<h2>' + title + '<span></span></h2><div class="chat"><div class="composer"><textarea placeholder="在这里打字试试" aria-label="' + title + '输入框"></textarea><div class="pet"><div class="hit"></div></div></div></div><div class="stage"><i></i></div>'
   pair.append(column)
@@ -51,13 +57,16 @@ for (const [kind, title] of [['3d', '3D 原型'], ['svg', '现在的 SVG 猫']])
   }
 }
 const chats = pets.filter(p => !p.big), width = () => chats[0].composer.clientWidth
-let zoom = 4
+let zoom = 4, morning
 
 window.fromPet = (id, message) => {
   const pet = pets[id], reply = result => pet.frame.contentWindow.deliver({ jsonrpc: '2.0', id: message.id, result })
   if (message.method === 'ui/initialize') reply({ protocolVersion: message.params.protocolVersion, hostInfo: { name: 'demo', version: '1' }, hostCapabilities: { serverTools: {} }, hostContext: context() })
   else if (message.method === 'ui/notifications/initialized') { pet.ready = true; setTimeout(() => layout(pet), 30) }
-  else if (message.method === 'tools/call') reply({ content: [{ type: 'text', text: JSON.stringify({ state: { value: cat } }) }] })
+  else if (message.method === 'tools/call') {
+    if (message.params.arguments.operation === 'morning') morning = new Date().toDateString()
+    reply({ content: [{ type: 'text', text: JSON.stringify({ state: { value: cat, morning } }) }] })
+  }
   else if (message.type === 'cindy:pet-position') {
     // Cindy moves the frame in its next animation frame.
     cancelAnimationFrame(pet.next)
@@ -204,7 +213,22 @@ const acts = {
     let n = 0
     play(text.length * 130 + 60, t => { const k = Math.min(text.length, Math.floor(t * (text.length + .5))); if (k > n) { n = k; fields.forEach(f => { f.value = text.slice(0, k); f.selectionStart = k }); typed(fields[0]) } })
   },
+  ponder() { pets.forEach(p => p.frame.contentWindow.skip(15000)); acts.type() },
   think() { const p = chats[0]; all({ kind: 'activity', state: 'running' }); all({ kind: 'status', status: { state: 'waiting', x: p.left - 60, y: -70 } }); setTimeout(() => { pets.forEach(p => send(p, { kind: 'status' })); all({ kind: 'activity', state: 'idle' }) }, 4200) },
+  highfive() {
+    const each = (name, ...a) => pets.forEach(p => p.frame.contentWindow[name](...a))
+    all({ kind: 'leave' }); each('skip', 600000); all({ kind: 'activity', state: 'running' }); each('skip', 31000); setTimeout(() => all({ kind: 'activity', state: 'idle' }), 1300)
+  },
+  chase() { for (let i = 0; i < 3; i++) setTimeout(() => tap(52, 56), i * 140) },
+  belly() { all({ kind: 'down', x: 44, y: 45 }); play(6800, () => {}, () => tap(44, 45)) },
+  morning() {
+    const at = hour => pets.forEach(p => p.frame.contentWindow.oclock(hour))
+    morning = undefined
+    // The page reads what is saved at most once a second.
+    setTimeout(() => all({ kind: 'enter', x: 80, y: 30 }), 1100)
+    setTimeout(() => { at(8); all({ kind: 'pointer', x: 81, y: 30 }); at() }, 1300)
+    setTimeout(() => all({ kind: 'leave' }), 3700)
+  },
   groom() { all({ kind: 'enter', x: 40, y: 58 }); tap(38, 57) },
 }
 $('#acts').addEventListener('click', event => { const a = event.target.dataset.a; if (a) { stopScript(); acts[a]() } })

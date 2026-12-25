@@ -1,7 +1,7 @@
 // Skeleton, base poses and the per-frame mesh. Cat space: +z is where the cat
 // faces, +y up, −x is the paw on the viewer's left while the cat looks at them.
 import { MAX_VERTS, STRIDE } from './gl.ts'
-import { DEG, add, clamp, cross, dot, mix, scale, size, unit, type V3 } from './math.ts'
+import { DEG, add, clamp, cross, dot, mix, scale, size, smooth, unit, type V3 } from './math.ts'
 
 export const TAIL = 8
 // The pose names eight guide points. The tail itself is a chain of short equal
@@ -18,7 +18,7 @@ export const SIZE = TL + TAIL * 3
 type P4 = [number, number, number, number]
 type Sketch = { hip: V3, mid: V3, chest: V3, neck: V3, head: [number, number], shoulder: P4, paw: V3, joint: P4, knee: P4, foot: V3, tail: V3[] }
 // Body points are y z r, limbs are given for the right side and mirrored.
-function pose(s: Sketch) {
+function pose(s: Sketch): Float64Array {
   const out = new Float64Array(SIZE)
   for (const [at, p] of [[H, s.hip], [M, s.mid], [C, s.chest], [N, s.neck]] as const) out.set([0, ...p], at)
   out.set([0, ...s.head], HEAD)
@@ -31,9 +31,19 @@ function pose(s: Sketch) {
   s.tail.forEach((p, i) => out.set(p, TL + i * 3))
   return out
 }
+/** The same body toppled over onto its left, belly to the viewer. The tail is given as it lies. */
+function toppled(s: Sketch) {
+  const out = pose(s), sin = Math.sin(TOPPLE), cos = Math.cos(TOPPLE)
+  const turn = (i: number) => { const x = out[i], y = out[i + 1]; out[i] = x * cos - y * sin + 17; out[i + 1] = x * sin + y * cos + 14.5 }
+  for (const i of [H, M, C, N, HEAD, ...[0, 1].flatMap(side => [FS + side * 4, FP + side * 3, HJ + side * 4, HK + side * 4, HP + side * 3])]) turn(i)
+  return out
+}
+const TOPPLE = 78 * DEG
 const upright: V3[] = [[0,29,-28],[0,31,-37],[1,37,-43],[3,46,-45],[5,55,-43],[7,63,-39],[8,69,-34],[8,72,-28]]
 // Sitting with the tail up: pleased, or asking what that was.
 const raised: V3[] = [[-2.7,6.8,-25.0],[12.5,6.5,-24.0],[23.8,12.8,-23.0],[28.5,22.5,-22.0],[28.1,32.7,-21.0],[29.6,42.1,-20.0],[36.3,49.0,-19.0],[44.9,48.5,-18.0]]
+// Lying on its side: from the rump over the ledge, tip free to swish.
+const spread: V3[] = [[31,12,-10],[42,10,-9],[51,5,-6],[56,-3,-3],[55,-11,0],[48,-15,3],[39,-15,5],[31,-11,6]]
 export const poses = {
   // Rounded back, chest up, two front legs together. The tail leaves the rump
   // sideways, drops over the ledge and turns its tip back in.
@@ -47,9 +57,23 @@ export const poses = {
   crouch: pose({ hip: [17,-15,14.8], mid: [19.5,-4,14.2], chest: [15.5,8,12.4], neck: [22,14,10], head: [31.5,18],
     shoulder: [9,17,9,6.4], paw: [9.4,2.6,16], joint: [9.4,15,-14,10.5], knee: [14,10,-7,7.4], foot: [12,2.7,-8],
     tail: [[9.4,8.7,-30],[20.7,7.1,-29],[29.5,3.2,-26.4],[33.9,-2.2,-22.9],[33.3,-7.5,-19.1],[28.3,-11.4,-15.6],[20.6,-13.1,-13],[12.1,-12.2,-12]] }),
+  // Sitting with its own tail held in both front paws.
+  catch: pose({ hip: [15.8,-15,16.8], mid: [22.5,-7,15.4], chest: [23,4,13], neck: [30.5,8,10.5], head: [41,11],
+    shoulder: [7.6,20,9,6.6], paw: [8,11,27], joint: [9,14,-10,11], knee: [14.2,10.5,.5,8.6], foot: [13,2.8,9],
+    tail: [[10,10,-25],[22,7,-23],[32,5,-12],[34,5,3],[28,6,17],[16,9,24],[3,12,26],[-10,17,25]] }),
   bow: pose({ hip: [33,-19,12.4], mid: [26,-7,12.2], chest: [13.5,8,11.6], neck: [18,16,9.6], head: [27,22],
     shoulder: [8,13,11,6.2], paw: [8.8,2.4,37], joint: [7.6,30,-19,8.8], knee: [8.6,17,-15,6.2], foot: [8,2.6,-21],
     tail: [[0,37,-29],[0,41,-37],[0,47,-43],[1,55,-46],[2,63,-46],[3,70,-42],[4,74,-36],[4,75,-30]] }),
+  // Down on the elbows, chin low and stretched ahead, rump and tail up.
+  peer: pose({ hip: [23,-17,15.4], mid: [21.5,-6,14.4], chest: [14.5,8,12.2], neck: [18,17,10.2], head: [23.5,26],
+    shoulder: [9,13,11,6.2], paw: [9.4,2.2,24], joint: [9.2,18,-16,10], knee: [13,11,-9,7.4], foot: [11.5,2.7,-10],
+    tail: [[0,24,-29],[1,27,-38],[2,33,-44],[4,42,-46],[6,51,-44],[8,59,-39],[9,65,-33],[9,67,-26]] }),
+  // On its back, all four paws in the air.
+  belly: toppled({ hip: [-4,0,14.6], mid: [10,-2,15], chest: [24,-1,12.8], neck: [36,2,10], head: [47,7],
+    shoulder: [9,24,4,6.4], paw: [17,24,15], joint: [8,-4,3,9.6], knee: [17,-4,11,7.4], foot: [18,-17,17], tail: spread }),
+  // Curled around whatever it holds, hind paws drawn up for a kick.
+  hug: toppled({ hip: [-2,-1,14.8], mid: [11,-5,14.8], chest: [24,-2,12.8], neck: [35,3,10], head: [45,9],
+    shoulder: [9,24,6,6.4], paw: [6,18,28], joint: [8,-2,4,9.6], knee: [15,2,15,7.6], foot: [9,-6,26], tail: spread }),
   // Chin on the ledge, back rising behind it, tail hanging and hooked.
   sleep: pose({ hip: [16,-17,16.8], mid: [21,-5,16.4], chest: [15,8,13.2], neck: [16,15,10.6], head: [19,22],
     shoulder: [9.5,11,12,6.2], paw: [9.5,1.8,24], joint: [10.5,12.5,-15,11.4], knee: [15.4,9.4,-6,8.8], foot: [13.6,2.6,2.5],
@@ -237,12 +261,13 @@ export function createRig() {
       }
     }
     let at = curve[0]
-    hose([at, ...links.map(link => at = add(at, link, long / LINKS))].map(([x, y, z], i) => {
+    const points = [at, ...links.map(link => at = add(at, link, long / LINKS))]
+    hose(points.map(([x, y, z], i) => {
       // The page ends 24 px below the ledge. Ease the curve flat well before it.
       const u = i / LINKS, low = -34 + z*.158 - y
       return [x, low > 0 ? y + low - 12.5*(1 - Math.exp(-low/12.5)) : y, z, 5.75 - .55*u - u**4]
     }), 48, 14, BRUSH, [0, .3, 1])
-    return energy
+    return { energy, points }
   }
 
   function collar(kind: number, chest: number[], neck: number[], yaw: number, look: number, roll: number, { bell, bow, scarf }: Extras) {
@@ -285,10 +310,11 @@ export function createRig() {
     // Finish the neck inside the skull. The seam stays hidden at every angle.
     spine.push([...mix(xyz(neck), skullAt, .55), c[N+3]*.92])
     // "Up" of the first ring points away from the belly, so coats keep their side.
-    const dy = c[M+1]-c[H+1], dz = c[M+2]-c[H+2], s0 = Math.sin(root.hip)
-    hose(spine, 26, 20, FUR, [-dy*s0*cr - dz*sr, dz*cr - dy*s0*sr, -dy*Math.cos(root.hip)])
+    const [ux, uy, uz] = facing(root.hip)(...cross(add(xyz(c, M), xyz(c, H), -1), add(xyz(c, HJ+4), xyz(c, HJ), -1)))
+    hose(spine, 26, 20, FUR, [ux*cr - uy*sr, ux*sr + uy*cr, uz])
 
     const body = facing(root.chest), front = body(0, 0, 1)
+    let hand: V3 = front // the front paw on the viewer's left
     for (const [side, m] of [[0, -1], [1, 1]]) {
       const fs = FS+side*4, fp = FP+side*3, a = place(xyz(c, fs), root.chest, 1), turned = root.feet[side]
       let b = place(xyz(c, fp), turned, 1)
@@ -300,6 +326,7 @@ export function createRig() {
       const elbow = add(mix(a, b, .5), body(m*.55, -.12, -.75), slack)
       hose([[b[0], b[1]+.8, b[2], 5.1], [...elbow, c[fs+3]*.74], [...a, c[fs+3]]], 12, 12, LEG, front)
       paw(b, turned, extra.pads[side], c[fp+1]-2.6, .1)
+      if (!side) hand = b
 
       const hj = HJ+side*4, hk = HK+side*4, hp = HP+side*3, planted = root.feet[2+side]
       const foot = place(xyz(c, hp), planted, 0), knee = place(xyz(c, hk), (root.hip+planted)/2, 0), joint = place(xyz(c, hj), root.hip, 0)
@@ -313,12 +340,14 @@ export function createRig() {
       const a = root.tail*u*(2-u), s = Math.sin(a), q = Math.cos(a)
       guide.push(add(start, [x*q - y*s, x*s + y*q + root.curl*u*u*1.5, z]))
     }
-    const energy = tail(guide, root.drift, dt, loose)
+    const { energy, points } = tail(guide, root.drift, dt, loose)
 
     // Yaw, then pitch about the ears, then roll in the picture plane.
     const roll = head.roll + root.roll + root.shake*.05, cz = Math.cos(roll), sz = Math.sin(roll), cp = Math.cos(head.pitch), sp = Math.sin(head.pitch), look = facing(head.yaw)
     const axes = ([[1, 0, 0], [0, cp, -sp], [0, sp, cp]] as V3[]).map((v): V3 => { const [x, y, z] = look(...v); return [x*cz - y*sz, x*sz + y*cz, z] }) as [V3, V3, V3]
     stamp(skull, skullAt, ...axes, SKULL)
+    // From the side an ear opens outwards. Edge on, the pair would look like horns.
+    const open = 68*DEG * smooth(.42, .94, Math.abs(Math.sin(head.yaw)))
     for (const [side, m] of [[0, -1], [1, 1]]) {
       // Triangular ear, rounded tip, bent about its own base.
       const out = head.ears[side*2], fold = head.ears[side*2+1], co = Math.cos(out), so = Math.sin(out), first = verts
@@ -326,7 +355,7 @@ export function createRig() {
         const dx = x-13.6, h = y-10, up = h*co - dx*so
         const p: V3 = [m*(13.6 + dx*co + h*so), 10 + up*Math.cos(fold), z - up*Math.sin(fold)]
         return [...axes.reduce((at, axis, k) => add(at, axis, p[k]), skullAt), r]
-      }), 12, 14, EAR, axes[2], 0, .46)
+      }), 12, 14, EAR, add(scale(axes[2], Math.cos(open)), axes[0], m*Math.sin(open)), 0, .46)
       // x keeps the patch colour of that side, z runs up the ear, detail tells its front.
       for (let o = first*STRIDE; o < verts*STRIDE; o += STRIDE) { mesh[o+10] = mesh[o+8]; mesh[o+8] = mesh[o+6]; mesh[o+6] = m }
     }
@@ -344,7 +373,7 @@ export function createRig() {
       }
       indices = new Uint16Array(list)
     }
-    return { mesh, verts, indices, energy, head: skullAt, axes }
+    return { mesh, verts, indices, energy, head: skullAt, axes, hand, tail: points }
   }
   return { build, rest() { links = [] } }
 }

@@ -4,8 +4,17 @@ import { figure } from './figure.ts'
 import { winterCatPet } from './winterCatPet.ts'
 import { reactions, sleepFrame, type Reaction } from './reactions.ts'
 import { winterLure } from './winterLure.ts'
+import { late } from './day.ts'
 
 const TRANSIENT_PULSES = ['task-start', 'task-done', 'typing', 'affection', 'wake-stretch', 'listening', 'yawn', 'context-menu'] as const;
+
+// A task worth a high five, how often it is offered and for how long.
+const LONG_TASK_MS = 30_000, OFFER_EVERY_MS = 600_000, OFFER_MS = 5200
+// The host has no long press and sends a tap after it. Both are told apart here.
+const HOLD_MS = 450
+const PONDER_EVERY_MS = 15_000, PONDER_MS = 8000
+// Scenes with a part for the user. A pointer that only passes does not end them.
+const SCENE = ['offer','clap','chase','belly','hug','upright'].map(name=>`[data-reaction=${name}]`).join()
 
 export function mascot(el: HTMLElement) {
   const reduced = { matches: false }
@@ -36,6 +45,8 @@ export function mascot(el: HTMLElement) {
   let lastKey=-Infinity, keys=0, lastKeys=-Infinity
   let hunt: {x:number,y:number,at:number,side:number}|null=null
   let half=0, nextIdle:'nod'|'groom'|'lick'='nod'
+  let since=0, lastOffer=-Infinity, lastTyped=-Infinity, lastPonder=-Infinity
+  let heldLong=false, tailTaps:Sample[]=[]
 
   type Point = { x: number; y: number };
   let thought: Point | null = null, toy: Point | null = null, pointer: Point | null = null;
@@ -103,6 +114,7 @@ export function mascot(el: HTMLElement) {
       if (hidden() || busy || statusVisible || el.matches('[data-napping], [data-carry]')) return;
       delete el.dataset.brushed;
       el.toggleAttribute('data-bored', true);
+      if(late())pulse('yawn',860)
       after('idle',1300,idle)
       after('nest',5500,()=>{if(performance.now()-lastWake<16500)react('nest')})
       napTimer = window.setTimeout(() => {
@@ -112,8 +124,8 @@ export function mascot(el: HTMLElement) {
           return;
         }
         sleep()
-      }, 7_200);
-    }, 4_800);
+      }, late() ? 3_600 : 7_200);
+    }, late() ? 3_000 : 4_800);
   };
   function sleep(elapsed=0) {
     reset(); cancelNap(); delete el.dataset.bored
@@ -202,7 +214,7 @@ export function mascot(el: HTMLElement) {
     }
     const free = !busy && !statusVisible && !el.matches('[data-greeting],[data-play],[data-typing]')
     if (x >= 0 && x <= 38 && y >= 0 && y <= 37) wake()
-    if(!free || el.matches('[data-reaction=soft],[data-reaction=firm]'))return
+    if(!free || el.matches('[data-reaction=soft],[data-reaction=firm],'+SCENE))return
     if(el.matches('[data-reaction=nod],[data-reaction=nest],[data-reaction=lick]'))action.cancel()
     if(dwell && Math.hypot(x-dwell.x,y-dwell.y)>2.5){dwell=null;clear('curious')}
     if(x>4 && x<29 && y>8 && y<19 && half && strokeStart && (x-strokeStart.x)*half>=8){
@@ -295,7 +307,7 @@ export function mascot(el: HTMLElement) {
     } else if(action==='tap' && pokes>=3){
       pokes=0;react('flinch',dir)
     } else if(annoyed && action==='pat'){react('trust',dir)
-    } else if(action==='tap' && x>23 && (y>36 || x>35)){react('tail')
+    } else if(action==='tap' && joints.tailAt(x,y)){react('tail')
     } else if(action==='tap' && x>=26 && y>=20){react('back')
     } else if(action==='tap' && y>=18 && y<26 && (x<13||x>21)){react('cheek',dir)
     } else if(action==='tap' && y>=30 && x<26){react('groom',dir)
@@ -315,11 +327,45 @@ export function mascot(el: HTMLElement) {
       pet.play(left ? -1 : 1, greeting)
     }
   }
+  // Lies down towards the caret and thinks along, until the next key.
+  function ponder() {
+    const now=performance.now()
+    if(busy || statusVisible || now-lastPonder<PONDER_EVERY_MS || el.matches('[data-reaction],[data-greeting],[data-play],[data-affection],[data-napping],[data-carry]'))return
+    lastPonder=now; cancelNap(); react('ponder'); after('ponder',PONDER_MS,scheduleNap)
+  }
+  function offer() {
+    const now=performance.now()
+    if(busy || statusVisible || now-lastTyped<2000 || el.matches('[data-reaction],[data-greeting],[data-play],[data-napping],[data-carry]'))return
+    lastOffer=now; cancelNap(); react('offer',-1); after('offer',OFFER_MS,scheduleNap)
+  }
+  /** Goes on to the next part of a scene, unless something else came in between. */
+  function next(from:Reaction,ms:number,fn:()=>void) { after('next',ms,()=>{if(el.dataset.reaction===from)fn()}) }
+  function belly() {
+    reset(); wake(); cancelNap(); heldLong=true
+    react('belly'); next('belly',3200,hug)
+  }
+  function hug() { react('hug'); next('hug',2000,hug) }
+  function chase() {
+    reset(); wake(); react('chase'); next('chase',2700,()=>react('groom'))
+  }
+  /** Three quick taps on the tail. The second may arrive as a doubletap, and the tail moves in between. */
+  function tailTapped(x:number,y:number) {
+    const at=performance.now(), last=tailTaps.at(-1)
+    if(last && at-last.at>950)tailTaps=[]
+    if(!joints.tailAt(x,y) && !(tailTaps.length && Math.hypot(x-last!.x,y-last!.y)<6)){tailTaps=[];return false}
+    tailTaps.push({x,y,at})
+    if(tailTaps.length<3)return false
+    tailTaps=[]
+    return true
+  }
   function followKeys(caret:Point|null, first:boolean){
     const now=performance.now(), dir=caret && caret.x<19?-1:1
     if(first){cancelDwell();action.cancel();pulse('typing',580)}
     if(keys>=4 && now-lastKeys>1600){lastKeys=now;react('keys',dir)}
-    after('pause',680,()=>{if(keys>=3 && !busy && !statusVisible)react('pause',dir);keys=0})
+    after('pause',680,()=>{if(keys>=3 && !busy && !statusVisible){
+      react('pause',dir)
+      if(caret)after('ponder',1900,ponder)
+    };keys=0})
     if (!caret) return
     window.clearTimeout(typingTimer)
     pointer=caret; aim()
@@ -340,10 +386,10 @@ export function mascot(el: HTMLElement) {
       latestCaret=null
     })
   }
-  function taskChange(){
+  function taskChange(offering=false){
     reset();wake();react(busy?'begin':'done')
     if(busy) {stopPlay();pulse('task-start',1020)}
-    else {pulse('task-done',1260);pulse('wake-stretch',1120)}
+    else {pulse('task-done',1260);pulse('wake-stretch',1120);if(offering)after('offer',1250,offer)}
   }
   return {
     rest:restoreStatus,
@@ -370,27 +416,46 @@ export function mascot(el: HTMLElement) {
     },
     tap(action: 'tap' | 'doubletap' | 'pat' | 'play', x = 19, y = 19) {
       window.clearTimeout(tapTimer)
+      if (heldLong) {heldLong=false;return}
       if (!active || el.hasAttribute('data-carry')) return
+      if (el.dataset.reaction==='clap') return
+      if (el.dataset.reaction==='offer') {clear('offer');react('clap',-1);scheduleNap();return}
+      if (action!=='play' && !reduced.matches && tailTapped(x,y)) {chase();return}
       if (action === 'tap') tapTimer = window.setTimeout(() => greet(x, y, action), 320)
       else greet(x, y, action)
     },
+    /** The button goes down, or up again with null. */
+    press(point: Point | null) {
+      clear('hold')
+      if (point) {heldLong=false;after('hold',HOLD_MS,belly)}
+      else if (el.matches('[data-reaction=belly],[data-reaction=hug]')) {react('upright');scheduleNap()}
+    },
+    /** The first stretch of the day. Tells whether there was time for it. */
+    morning() {
+      if (!active || waking || busy || statusVisible || el.matches('[data-reaction],[data-greeting],[data-play],[data-typing],[data-carry]')) return false
+      reset(); wake(); pulse('yawn',860); react('extend')
+      return true
+    },
     typing(caret: Point | null) {
       if (!active || el.hasAttribute('data-carry')) return
+      lastTyped=performance.now()
       if (reduced.matches) {wake();return}
       if (waking) {latestCaret=caret;keys++;lastKey=performance.now();return}
       if (el.hasAttribute('data-napping')) {wakeToKeys(caret);return}
       if(el.matches('[data-play],[data-greeting],[data-affection],[data-wake-stretch]'))return
       wake()
       const now=performance.now()
-      keys=now-lastKey>680?1:keys+1;lastKey=now
+      keys=now-lastKey>680 || el.matches(SCENE)?1:keys+1;lastKey=now
       followKeys(caret,keys===1)
     },
-    activity(next: boolean) {
+    activity(next: boolean, finished = false) {
+      const now=performance.now(), offering=finished && since>0 && now-since>=LONG_TASK_MS && now-lastOffer>=OFFER_EVERY_MS
+      since=finished ? 0 : next ? since||now : since
       if (next === busy) return
       busy = next
       if(!active || waking || el.hasAttribute('data-carry'))return
-      if(el.hasAttribute('data-napping') && !reduced.matches)after('activity',100,taskChange)
-      else taskChange()
+      if(el.hasAttribute('data-napping') && !reduced.matches)after('activity',100,()=>taskChange(offering))
+      else taskChange(offering)
     },
     status(point: Point | null, nextWorking: boolean) {
       const entering=point && !thought

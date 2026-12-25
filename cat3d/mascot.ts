@@ -8,6 +8,7 @@ export function mascot(el: HTMLElement): ReturnType<typeof controller> {
     ...player,
     pose(_turn, x, y) { stage.carryLook(x, y) },
     tap(action, x, y) { stage.touched(action === 'tap' && x !== undefined && y !== undefined ? { x, y } : null); player.tap(action, x, y) },
+    press(point) { if (point) stage.touched(point); player.press(point) },
     move(x, y) { player.move(x, y); stage.point(x, y) },
     leave(search) { player.leave(search); stage.leave() },
     reset(fresh) { player.reset(fresh); stage.leave() },

@@ -9,6 +9,7 @@ import { useDark } from './useDark.ts'
 import { mascot } from './mascot.ts'
 import { winterCatCarry } from './winterCatCarry.ts'
 import { copyFor, type LocaleCode } from './locale.ts'
+import { early, today } from './day.ts'
 import './winter.css'
 import './pet.css'
 
@@ -41,8 +42,9 @@ label.id = 'pet-status'
 document.body.append(label)
 const player = mascot(body)
 player.visible(false)
-const reader = createProfileReader<{value:Profile,perch:Perch|null}>()
+const reader = createProfileReader<{value:Profile,perch:Perch|null,morning:string|null}>()
 let cat = initial, locale: LocaleCode = 'en', active = false
+let stretched: string | null | undefined // the last day it did, once that has been read
 let lastRead = -Infinity, poll: number | undefined
 let origin: string | undefined
 let left = 0, lift = 0, maxLeft = 0, composerHeight = 0, reduced = false
@@ -70,13 +72,19 @@ function refresh() {
   void reader.refresh(() => {
     lastRead = performance.now()
     return host.snapshot()
-  }, ({value:saved,perch:position}) => {
+  }, ({value:saved,perch:position,morning}) => {
     perch.sync(position)
+    stretched = morning
     const previous = cat
     cat = saved
     if (!sameAppearance(previous, saved)) root.render(<Cat cat={saved}/>)
     snapshotReady=true; present()
   },()=>{snapshotReady=true; present()})
+}
+function greetDay() {
+  if (!early() || stretched === undefined || stretched === today() || !player.morning()) return
+  stretched = today()
+  void host.morning().catch(() => {})
 }
 function place(x: number, y: number, settled = false) {
   if (!active || !origin || reduced || reducedMotion.matches || !Number.isFinite(x) || !Number.isFinite(y)) return
@@ -206,7 +214,7 @@ window.addEventListener('message', message => {
     resumeDrop()
     if (reduced && !carry.held()) stopCarry()
     player.motion(reduced)
-    player.activity(event.activity === 'running')
+    player.activity(event.activity === 'running', event.activity === 'idle')
     status(event.status)
     present()
     announce(true)
@@ -228,7 +236,7 @@ window.addEventListener('message', message => {
     // The surface emits one last drag before up/drop. A mismatched release
     // must not consume the current press, even if its coordinates are valid.
     if (!carry.held()) {
-      if(event.kind==='up'){down=null;perch.up()}
+      if(event.kind==='up'){down=null;perch.up();player.press(null)}
       return
     }
     if (!lastDrag || !Number.isFinite(event.left) || !Number.isFinite(event.lift) ||
@@ -248,15 +256,15 @@ window.addEventListener('message', message => {
   switch (event.kind) {
     case 'enter':
       if (performance.now() - lastRead > 1000) void refresh()
-      player.move(x, y); break
-    case 'pointer': player.move(x, y); break
+      player.move(x, y); greetDay(); break
+    case 'pointer': player.move(x, y); greetDay(); break
     case 'exit': label.textContent = ''; break
     case 'cancel': perch.cancel(); stopCarry(); player.reset(); break
     case 'leave': label.textContent = ''; if (!carry.busy()) player.leave(); break
     case 'down':
       reveal()
       if (carry.busy()) stopCarry()
-      perch.press(left); down = {x,y}; if (!body.hasAttribute('data-napping')) player.wake(); break
+      perch.press(left); down = {x,y}; if (!body.hasAttribute('data-napping')) player.wake(); player.press(down); break
     case 'tap': case 'doubletap': player.tap(event.kind, x, y); break
     case 'contextmenu': player.pulse('context-menu', 420); break
     case 'menu':
@@ -276,7 +284,7 @@ window.addEventListener('message', message => {
     case 'drag': lastDrag={left,lift}; carry.point(left + x, y - lift); break
     case 'typing': player.typing(Number.isFinite(event.caret)
       ? { x: event.caret - left - body.offsetLeft, y: 37 + composerHeight * .25 } : null); break
-    case 'activity': player.activity(event.state === 'running'); break
+    case 'activity': player.activity(event.state === 'running', event.state === 'idle'); break
     case 'status': status(event.status); break
   }
 }, { signal: host.signal })
