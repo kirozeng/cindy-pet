@@ -215,10 +215,6 @@ const acts = {
   },
   ponder() { pets.forEach(p => p.frame.contentWindow.skip(15000)); acts.type() },
   think() { const p = chats[0]; all({ kind: 'activity', state: 'running' }); all({ kind: 'status', status: { state: 'waiting', x: p.left - 60, y: -70 } }); setTimeout(() => { pets.forEach(p => send(p, { kind: 'status' })); all({ kind: 'activity', state: 'idle' }) }, 4200) },
-  highfive() {
-    const each = (name, ...a) => pets.forEach(p => p.frame.contentWindow[name](...a))
-    all({ kind: 'leave' }); each('skip', 600000); all({ kind: 'activity', state: 'running' }); each('skip', 31000); setTimeout(() => all({ kind: 'activity', state: 'idle' }), 1300)
-  },
   chase() { for (let i = 0; i < 3; i++) setTimeout(() => tap(52, 56), i * 140) },
   belly() { all({ kind: 'down', x: 44, y: 45 }); play(6800, () => {}, () => tap(44, 45)) },
   morning() {

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-// A real mouse, keyboard and task state through the chat box of Cindy: what it sends must be enough for every new scene.
+// A real mouse and keyboard through the chat box of Cindy: what it sends must be enough for every new scene.
 export async function exerciseGestures(page,frame,entry,state){
   const hit=page.locator('[data-pet-hit]'),cat=frame.locator('.winter-mascot'),field=page.locator('textarea')
   const wait=ms=>page.waitForTimeout(ms),reacts=(name,timeout=1500)=>frame.locator(`[data-reaction=${name}]`).waitFor({timeout})
@@ -36,10 +36,6 @@ export async function exerciseGestures(page,frame,entry,state){
   const lying=await box();assert.equal(lying.left,(await box()).left);await wait(900)
   await field.press('a');await frame.locator('[data-reaction=ponder]').waitFor({state:'detached',timeout:200});await wait(1200)
 
-  // A task of half a minute ends.
-  const task=activity=>page.evaluate(([entry,activity])=>window.enable(entry,'demo-chat',activity),[entry,activity])
-  await task('running');await reacts('begin');await wait(30500);await task('idle');await reacts('done');await reacts('offer',2500);await wait(900)
-  await page.mouse.click(x,y);await reacts('clap',300);await wait(2500)
   assert.equal(await cat.evaluate(el=>el.matches('[data-reaction]')),false)
-  console.log('PASS long press, drag from either, tail, thinking along and high five from real input')
+  console.log('PASS long press, drag from either, tail and thinking along from real input')
 }

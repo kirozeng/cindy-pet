@@ -8,13 +8,11 @@ import { late } from './day.ts'
 
 const TRANSIENT_PULSES = ['task-start', 'task-done', 'typing', 'affection', 'wake-stretch', 'listening', 'yawn', 'context-menu'] as const;
 
-// A task worth a high five, how often it is offered and for how long.
-const LONG_TASK_MS = 30_000, OFFER_EVERY_MS = 600_000, OFFER_MS = 5200
 // The host has no long press and sends a tap after it. Both are told apart here.
 const HOLD_MS = 450
 const PONDER_EVERY_MS = 15_000, PONDER_MS = 8000
 // Scenes with a part for the user. A pointer that only passes does not end them.
-const SCENE = ['offer','clap','chase','belly','hug','upright'].map(name=>`[data-reaction=${name}]`).join()
+const SCENE = ['chase','belly','hug','upright'].map(name=>`[data-reaction=${name}]`).join()
 
 export function mascot(el: HTMLElement) {
   const reduced = { matches: false }
@@ -45,8 +43,7 @@ export function mascot(el: HTMLElement) {
   let lastKey=-Infinity, keys=0, lastKeys=-Infinity
   let hunt: {x:number,y:number,at:number,side:number}|null=null
   let half=0, nextIdle:'nod'|'groom'|'lick'='nod'
-  let since=0, lastOffer=-Infinity, lastTyped=-Infinity, lastPonder=-Infinity
-  let heldLong=false, tailTaps:Sample[]=[]
+  let lastPonder=-Infinity, heldLong=false, tailTaps:Sample[]=[]
 
   type Point = { x: number; y: number };
   let thought: Point | null = null, toy: Point | null = null, pointer: Point | null = null;
@@ -333,11 +330,6 @@ export function mascot(el: HTMLElement) {
     if(busy || statusVisible || now-lastPonder<PONDER_EVERY_MS || el.matches('[data-reaction],[data-greeting],[data-play],[data-affection],[data-napping],[data-carry]'))return
     lastPonder=now; cancelNap(); react('ponder'); after('ponder',PONDER_MS,scheduleNap)
   }
-  function offer() {
-    const now=performance.now()
-    if(busy || statusVisible || now-lastTyped<2000 || el.matches('[data-reaction],[data-greeting],[data-play],[data-napping],[data-carry]'))return
-    lastOffer=now; cancelNap(); react('offer',-1); after('offer',OFFER_MS,scheduleNap)
-  }
   /** Goes on to the next part of a scene, unless something else came in between. */
   function next(from:Reaction,ms:number,fn:()=>void) { after('next',ms,()=>{if(el.dataset.reaction===from)fn()}) }
   function belly() {
@@ -386,10 +378,10 @@ export function mascot(el: HTMLElement) {
       latestCaret=null
     })
   }
-  function taskChange(offering=false){
+  function taskChange(){
     reset();wake();react(busy?'begin':'done')
     if(busy) {stopPlay();pulse('task-start',1020)}
-    else {pulse('task-done',1260);pulse('wake-stretch',1120);if(offering)after('offer',1250,offer)}
+    else {pulse('task-done',1260);pulse('wake-stretch',1120)}
   }
   return {
     rest:restoreStatus,
@@ -418,8 +410,6 @@ export function mascot(el: HTMLElement) {
       window.clearTimeout(tapTimer)
       if (heldLong) {heldLong=false;return}
       if (!active || el.hasAttribute('data-carry')) return
-      if (el.dataset.reaction==='clap') return
-      if (el.dataset.reaction==='offer') {clear('offer');react('clap',-1);scheduleNap();return}
       if (action!=='play' && !reduced.matches && tailTapped(x,y)) {chase();return}
       if (action === 'tap') tapTimer = window.setTimeout(() => greet(x, y, action), 320)
       else greet(x, y, action)
@@ -433,12 +423,11 @@ export function mascot(el: HTMLElement) {
     /** The first stretch of the day. Tells whether there was time for it. */
     morning() {
       if (!active || waking || busy || statusVisible || el.matches('[data-reaction],[data-greeting],[data-play],[data-typing],[data-carry]')) return false
-      reset(); wake(); pulse('yawn',860); react('extend')
+      reset(); wake(); react('extend')
       return true
     },
     typing(caret: Point | null) {
       if (!active || el.hasAttribute('data-carry')) return
-      lastTyped=performance.now()
       if (reduced.matches) {wake();return}
       if (waking) {latestCaret=caret;keys++;lastKey=performance.now();return}
       if (el.hasAttribute('data-napping')) {wakeToKeys(caret);return}
@@ -448,14 +437,12 @@ export function mascot(el: HTMLElement) {
       keys=now-lastKey>680 || el.matches(SCENE)?1:keys+1;lastKey=now
       followKeys(caret,keys===1)
     },
-    activity(next: boolean, finished = false) {
-      const now=performance.now(), offering=finished && since>0 && now-since>=LONG_TASK_MS && now-lastOffer>=OFFER_EVERY_MS
-      since=finished ? 0 : next ? since||now : since
+    activity(next: boolean) {
       if (next === busy) return
       busy = next
       if(!active || waking || el.hasAttribute('data-carry'))return
-      if(el.hasAttribute('data-napping') && !reduced.matches)after('activity',100,()=>taskChange(offering))
-      else taskChange(offering)
+      if(el.hasAttribute('data-napping') && !reduced.matches)after('activity',100,taskChange)
+      else taskChange()
     },
     status(point: Point | null, nextWorking: boolean) {
       const entering=point && !thought

@@ -12,12 +12,12 @@ const UNIT = 38 / 86                       // CSS px per cat unit
 const ORIGIN_X = 41 * UNIT                 // ledge origin inside the 38 px mascot box
 const REST_YAW = -40 * DEG, REST_HEAD = -9 * DEG
 const SLEEP_YAW = -50 * DEG
-const BREATH_MS = 4800, BREATH_FPS = 15, BURST_MS = 260
+const BREATH_MS = 4800, BREATH_FPS = 15
 
 type Point = { x: number, y: number }
 type Spring = { x: number, v: number }
 const spring = (x = 0): Spring => ({ x, v: 0 })
-const cream = rgb('#f6efdf'), outline = rgb('#887f82'), dots = rgb('#63575d'), spark = rgb('#f0a22e')
+const cream = rgb('#f6efdf'), outline = rgb('#887f82'), dots = rgb('#63575d')
 
 // cubic-bezier(.2,.82,.24,1), the hose curve shared by every joint in reactions.ts
 const hose = (() => {
@@ -59,7 +59,8 @@ function nextChange(c: Clip, e: number) {
     edge(to[0]!)
   }
   for (const steps of [c.face, c.near, c.far, c.pose, c.turn, c.lead, c.tongue]) for (const [ms] of steps ?? []) edge(ms)
-  for (const [from, ms] of [c.shake && [c.shake.at, c.shake.ms], c.kick && [c.kick.at, c.kick.ms], c.burst && [c.burst, BURST_MS], c.shed && [c.shed[0], 1200*c.shed[2]]].filter(span => !!span)) {
+  c.own?.forEach(edge)
+  for (const [from, ms] of [c.shake && [c.shake.at, c.shake.ms], c.kick && [c.kick.at, c.kick.ms], c.shed && [c.shed[0], 1200*c.shed[2]]].filter(span => !!span)) {
     if (e >= from && e < from+ms) return 0
     edge(from)
   }
@@ -71,7 +72,7 @@ function nextChange(c: Clip, e: number) {
 const O = { hx: 0, hy: 1, hr: 2, hyaw: 3, hpitch: 4, bx: 5, broll: 6, bw: 7, bh: 8, earL: 9, foldL: 10, earR: 11, foldR: 12, pawL: 13, pawR: 16, padL: 19, padR: 20, tail: 21, curl: 22, ex: 23, ey: 24, shake: 25, raise: 26, kick: 27, size: 28 }
 
 type Slot = 'reaction' | 'greeting' | 'ambient' | 'ear' | 'blink'
-type Playing = { clip: Clip, side: number, start: number, slot: Slot, done?: () => void, reach?: [number, number], rung?: boolean, hit?: V3 }
+type Playing = { clip: Clip, side: number, start: number, slot: Slot, done?: () => void, reach?: [number, number], rung?: boolean }
 
 export function createStage(el: HTMLElement) {
   let canvas: HTMLCanvasElement | null = null, renderer: Renderer | null = null, absent = false
@@ -90,7 +91,8 @@ export function createStage(el: HTMLElement) {
   let cut = false
   const feet = new Float64Array(4).fill(REST_YAW), steps: ({ from: number, to: number, at: number } | null)[] = [null, null, null, null]
   const chest = spring(REST_YAW), hip = spring(REST_YAW), skull = { yaw: spring(REST_HEAD), pitch: spring() }
-  let heading = REST_YAW, rise = 0
+  // How much of the attention is on the pointer.
+  let heading = REST_YAW, rise = 0, heed = 1
   // The turntable of the wardrobe. It stays where it was let go.
   const view = spring()
   let turning = false, homing = false, turnedAt = 0
@@ -186,15 +188,16 @@ export function createStage(el: HTMLElement) {
   // ————— One frame —————
   function settle(t: number) {
     const held = has('held'), gripping = has('grip'), falling = has('falling') && !gripping, napping = has('napping')
-    let name: PoseName = held ? 'held' : gripping ? 'grip' : falling ? 'fall' : napping ? 'sleep' : 'sit', turn: number | null = null, lead: number | null = null, reading = false
+    let name: PoseName = held ? 'held' : gripping ? 'grip' : falling ? 'fall' : napping ? 'sleep' : 'sit', turn: number | null = null, lead: number | null = null, reading = false, own = false
     if (name === 'sit' || napping) for (const { clip, side, start } of playing) {
       name = current(clip.pose, t-start) ?? name
       const to = current(clip.turn, t-start)
       if (to !== undefined) turn = to && to*(clip.oneWay ? 1 : side)*DEG
       lead = current(clip.lead, t-start) ?? null
       reading ||= !!clip.caret
+      own ||= !!clip.own && t-start >= clip.own[0] && t-start < clip.own[1]
     }
-    return { held, gripping, falling, napping, name, turn, lead, reading, air: held || gripping || falling, sleeping: name === 'sleep', lying: name === 'belly' || name === 'hug' }
+    return { held, gripping, falling, napping, name, turn, lead, reading, own, air: held || gripping || falling, sleeping: name === 'sleep', lying: name === 'belly' || name === 'hug' }
   }
   type State = ReturnType<typeof settle>
 
@@ -388,6 +391,12 @@ export function createStage(el: HTMLElement) {
       const way = Math.atan2(fromHead(caret)[0], 34)
       body = clamp(way, -52*DEG, 52*DEG); want = clamp(way, -62*DEG, 62*DEG); pitch = -15*DEG
     }
+    else if (s.own) {
+      // Stays as it sits, unless its back is turned.
+      if (target && !show) body = clamp(wrap(heading), -60*DEG, 60*DEG)
+      want = (s.turn ?? body)*.225
+      if (show) want -= view.x
+    }
     else if (target && !reduced && !s.napping) {
       const [dx, dy] = fromHead(target)
       // Screen to space. A pointer beside the cat is level with it. Only one that
@@ -406,6 +415,8 @@ export function createStage(el: HTMLElement) {
       else if (behind) looksAt = movedAt + 1150
     }
     if (s.turn !== null) body = s.turn
+    // The head comes back to the pointer unhurried.
+    heed = reduced || !target ? 1 : s.own ? 0 : heed > .98 ? 1 : heed + (1-heed)*(1-Math.exp(-dt/.28))
     if (s.lead !== null) want = body + s.lead*DEG
     springTo(tilt, s.lying ? 64*DEG : 0, s.lying ? 12 : 14, .62, dt)
 
@@ -428,7 +439,7 @@ export function createStage(el: HTMLElement) {
     const up = clamp((Math.abs(heading-hip.x)-.30)*1.5, 0, 1)
     rise += (up-rise)*(1-Math.exp(-dt*(up > rise ? 14 : 5)))
     // Going through the back of the neck is never the short way.
-    const limited = chest.x + clamp(wrap(want-chest.x), -102*DEG, 102*DEG), quick = s.sleeping ? 3 : s.gripping || s.lead !== null ? 20 : carried ? 9 : 13
+    const limited = chest.x + clamp(wrap(want-chest.x), -102*DEG, 102*DEG), quick = s.sleeping ? 3 : s.gripping || s.lead !== null ? 20 : carried ? 9 : s.own ? 8 : 4+9*heed
     springTo(skull.yaw, limited, quick, .70, dt); springTo(skull.pitch, pitch, quick, .72, dt)
     skull.yaw.x = chest.x + clamp(skull.yaw.x-chest.x, -112*DEG, 112*DEG)
     const energy = Math.max(Math.abs(heading-hip.x)*14, Math.abs(chest.v)*3, Math.abs(limited-skull.yaw.x)*12, Math.abs(skull.yaw.v)*2, Math.abs(pitch-skull.pitch.x)*12, Math.abs(skull.pitch.v)*2, Math.abs(tilt.v)*3, rise > .01 ? rise*4 : 0)
@@ -449,7 +460,9 @@ export function createStage(el: HTMLElement) {
     const lift = [0, 0, 0, 0]
     for (let i = 0; i < 4; i++) {
       const above = i < 2 ? chest.x : hip.x
-      if (s.air || s.sleeping || s.lying || reduced) { feet[i] += (above-feet[i])*(reduced ? 1 : 1-Math.exp(-dt*(s.air ? 22 : 6))); steps[i] = null; continue }
+      // In a stretch the front paws slide out side by side.
+      const slides = s.name === 'bow' && i < 2
+      if (s.air || s.sleeping || s.lying || slides || reduced) { feet[i] += (above-feet[i])*(reduced ? 1 : 1-Math.exp(-dt*(s.air ? 22 : slides ? 12 : 6))); steps[i] = null; continue }
       const to = above*.7+heading*.3, turning = Math.abs(heading-hip.x) > .12
       if (!steps[i] && Math.abs(to-feet[i]) > (turning ? .36 : .07) && !steps.some((step, j) => step && j !== i && j !== 3-i)) steps[i] = { from: feet[i], to, at: t }
       const step = steps[i]
@@ -489,7 +502,7 @@ export function createStage(el: HTMLElement) {
     const target = t < caretUntil || s.reading ? caret : pointer
     let dir: V3 = [0, 0, 1]
     if (has('carry')) dir = [carryLook.x*.9, -carryLook.y*.5, .8]
-    else if (target && !reduced && !s.napping) { const [dx, dy] = fromHead(target); dir = [dx, -dy, behind ? -40 : 30] }
+    else if (target && !reduced && !s.napping && !s.own) { const [dx, dy] = fromHead(target); dir = [dx, -dy, behind ? -40 : 30] }
     const [lx, ly] = axes.map(axis => dot(axis, dir)/(size(dir) || 1)), reach = Math.hypot(lx, ly) || 1, amount = Math.min(1, reach*1.5)/reach
     const gx = lx*amount*3.0 + o[O.ex]*1.1, gy = ly*amount*2.7 - o[O.ey]*1.1
     gaze.x += (gx-gaze.x)*ease(.034); gaze.y += (gy-gaze.y)*ease(.034)
@@ -536,16 +549,6 @@ export function createStage(el: HTMLElement) {
         const u = (e-lag*much)/(ms*life), dir = way*side
         if (u <= 0 || u >= 1) continue
         over.push(stroke((dir > 0 ? 24 : -26) + dir*reach*much*hose(u*1.1), 34 + (up*Math.sin(Math.min(1,u*1.5)*Math.PI*.62) - fall*u*u*1.5)*much, r, look.fur, .8*smooth(0,.12,u)*(1-smooth(.62,1,u))))
-      }
-    }
-    for (const run of playing) if (run.clip.burst) {
-      // Short lines fly off where the paw hit, away from the face.
-      const u = (t-run.start-run.clip.burst)/BURST_MS
-      if (u <= 0 || u >= 1) continue
-      const [x, y] = run.hit ??= cat.hand
-      for (let i = 0; i < 5; i++) {
-        const a = (80+i*36)*DEG, c = Math.cos(a), sn = Math.sin(a), near = 9+8*hose(u), far = 11+15*hose(u*1.4)
-        over.push(stroke(x+c*near, y+sn*near, 1.6, spark, 1-smooth(.55,1,u), x+c*far, y+sn*far))
       }
     }
     if (thinking && !s.air && !s.lying) {
@@ -643,6 +646,8 @@ export function createStage(el: HTMLElement) {
     react(name: Reaction, side: number, nap: string | undefined, done: () => void) {
       if (name === 'soft' || name === 'firm') squash.v -= name === 'firm' ? 7 : 3
       if (name === 'belly') homing = true // it shows its belly to you, however the seat was turned
+      // A stretch goes the way it already faces.
+      if (name === 'extend') side = wrap(heading) > 0 ? -1 : 1
       // It sits turned to the left, so a wave only shows on that side.
       return start(reaction(name, nap), name === 'return' ? -1 : side, 'reaction', done)
     },

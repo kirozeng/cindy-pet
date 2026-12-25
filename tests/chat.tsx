@@ -2,9 +2,9 @@
 import { createRoot } from 'react-dom/client'
 import { ComposerPetSlot } from './cindy-brain/ComposerPetSlot'
 const root=createRoot(document.querySelector('#mount')!)
-window.enable = (entry,scope='demo-chat',activity='idle') => {
+window.enable = (entry,scope='demo-chat') => {
   window.entry = entry
-  root.render(<ComposerPetSlot scope={scope} activity={activity} field={document.querySelector('textarea')}>
+  root.render(<ComposerPetSlot scope={scope} activity="idle" field={document.querySelector('textarea')}>
     {active=><span id="ready" data-active={active}/>}
   </ComposerPetSlot>)
 }

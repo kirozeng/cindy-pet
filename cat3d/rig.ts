@@ -271,7 +271,8 @@ export function createRig() {
     return { energy, points }
   }
 
-  function collar(kind: number, chest: number[], neck: number[], yaw: number, look: number, roll: number, { bell, bow, scarf }: Extras) {
+  /** `floor` is where the bell comes to lie. */
+  function collar(floor: number, kind: number, chest: number[], neck: number[], yaw: number, look: number, roll: number, { bell, bow, scarf }: Extras) {
     // Sits square to the spine just above the shoulders, whatever the pose.
     const k = .22, centre = mix(xyz(chest), xyz(neck), k), axis = unit(add(xyz(neck), xyz(chest), -1))
     const to = facing(yaw + clamp(look - yaw, -.7, .7) * .4), side = to(1, 0, 0), up = to(0, 1, 0), front = to(0, 0, 1)
@@ -283,6 +284,7 @@ export function createRig() {
     const knot = around(0, wide + 1.4, -1.6)
     if (kind === 1) {
       const at = add(knot, to(Math.sin(bell)*4.4, -Math.cos(bell)*3.4, 1.2))
+      at[1] = Math.max(at[1], floor + 3.9)
       stamp(globe, at, scale(side, 3.9), scale(up, 3.9), scale(front, 3.9), BELL)
       stamp(globe, add(at, to(0, -1.1, 2.7)), scale(side, 1.3), scale(up, 1.3), scale(front, 1.4), CLAPPER)
     } else if (kind === 2) {
@@ -315,7 +317,6 @@ export function createRig() {
     hose(spine, 26, 20, FUR, [ux*cr - uy*sr, ux*sr + uy*cr, uz], 0, 1, rump)
 
     const body = facing(root.chest), front = body(0, 0, 1)
-    let hand: V3 = front // the front paw on the viewer's left
     for (const [side, m] of [[0, -1], [1, 1]]) {
       const fs = FS+side*4, fp = FP+side*3, a = place(xyz(c, fs), root.chest, 1), turned = root.feet[side]
       let b = place(xyz(c, fp), turned, 1)
@@ -327,7 +328,6 @@ export function createRig() {
       const elbow = add(mix(a, b, .5), body(m*.55, -.12, -.75), slack)
       hose([[b[0], b[1]+.8, b[2], 5.1], [...elbow, c[fs+3]*.74], [...a, c[fs+3]]], 12, 12, LEG, front)
       paw(b, turned, extra.pads[side], c[fp+1]-2.6, .1)
-      if (!side) hand = b
 
       const hj = HJ+side*4, hk = HK+side*4, hp = HP+side*3, planted = root.feet[2+side]
       const foot = place(xyz(c, hp), planted, 0), knee = place(xyz(c, hk), (root.hip+planted)/2, 0), joint = place(xyz(c, hj), root.hip, 0)
@@ -360,7 +360,7 @@ export function createRig() {
       // x keeps the patch colour of that side, z runs up the ear, detail tells its front.
       for (let o = first*STRIDE; o < verts*STRIDE; o += STRIDE) { mesh[o+10] = mesh[o+8]; mesh[o+8] = mesh[o+6]; mesh[o+6] = m }
     }
-    if (extra.collar) collar(extra.collar, chest, neck, root.chest, head.yaw, root.roll, extra)
+    if (extra.collar) collar(loose > .5 ? -Infinity : root.y, extra.collar, chest, neck, root.chest, head.yaw, root.roll, extra)
 
     // The triangles only change with the collar or when pads come into view.
     const next = grids.join(';')
@@ -374,7 +374,7 @@ export function createRig() {
       }
       indices = new Uint16Array(list)
     }
-    return { mesh, verts, indices, energy, head: skullAt, axes, hand, tail: points }
+    return { mesh, verts, indices, energy, head: skullAt, axes, tail: points }
   }
   return { build, rest() { links = [] } }
 }

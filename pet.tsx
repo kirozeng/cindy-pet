@@ -214,7 +214,7 @@ window.addEventListener('message', message => {
     resumeDrop()
     if (reduced && !carry.held()) stopCarry()
     player.motion(reduced)
-    player.activity(event.activity === 'running', event.activity === 'idle')
+    player.activity(event.activity === 'running')
     status(event.status)
     present()
     announce(true)
@@ -284,7 +284,7 @@ window.addEventListener('message', message => {
     case 'drag': lastDrag={left,lift}; carry.point(left + x, y - lift); break
     case 'typing': player.typing(Number.isFinite(event.caret)
       ? { x: event.caret - left - body.offsetLeft, y: 37 + composerHeight * .25 } : null); break
-    case 'activity': player.activity(event.state === 'running', event.state === 'idle'); break
+    case 'activity': player.activity(event.state === 'running'); break
     case 'status': status(event.status); break
   }
 }, { signal: host.signal })

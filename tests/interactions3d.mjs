@@ -1,4 +1,4 @@
-// The five scenes the user takes part in: how each begins, ends by itself, gives way to typing, a drag or a task, and how rarely it may come.
+// The scenes the user takes part in: how each begins, ends by itself, gives way to typing, a drag or a task, and how rarely it may come.
 import assert from 'node:assert/strict'
 import { lab } from './cat3dLab.mjs'
 
@@ -14,7 +14,7 @@ async function cat({ hour = 15, random = .3, ...cell } = {}) {
     window.leap = 0
     gl.bufferSubData = function (target, offset, mesh, start, length) {
       const next = mesh.slice(0, length), t = performance.now()
-      if (was && t-at < 40) for (const [n, m] of [[0, 0], [next.length-11*3200, was.length-11*3200]]) for (let i = 0; i < 11*(n ? 3200 : 690); i += 11)
+      if (was && t-at < 40) for (const [n, m] of [[0, 0], [next.length-11*3200, was.length-11*3200]]) for (let i = 0; i < 11*(n ? 3200 : 860); i += 11)
         window.leap = Math.max(window.leap, Math.hypot(next[n+i]-was[m+i], next[n+i+1]-was[m+i+1], next[n+i+2]-was[m+i+2]) / Math.max(1, (t-at)/16))
       was = next; at = t
       return bufferSubData.call(this, target, offset, mesh, start, length)
@@ -27,7 +27,6 @@ async function cat({ hour = 15, random = .3, ...cell } = {}) {
     is: async (name, why = '') => assert.equal(await self.now(), name, why),
     down: () => at('down', 19, 22), up: async () => { await at('up', 19, 22); await at('tap', 19, 22) },
     key: (caret = 130) => send(0, { kind: 'typing', caret }), type: async (n = 6, caret) => { for (let i = 0; i < n; i++) { await self.key(caret); await pass(110) } },
-    task: async ms => { await send(0, { kind: 'activity', state: 'running' }); await pass(ms); await send(0, { kind: 'activity', state: 'idle' }) },
     tail: async (n = 3) => { for (const kind of ['tap', 'doubletap', 'tap'].slice(0, n)) { await at(kind, 27, 33); await pass(150) } },
     lift: async () => { await at('dragstart', 19, 17, { left: 100, lift: 0 }); for (let i = 1; i <= 6; i++) { await at('drag', 19, 17, { left: 100+i*4, lift: i*3 }); await pass(16) } },
     drop: () => send(0, { kind: 'drop', left: 124, lift: 18 }),
@@ -41,27 +40,7 @@ async function cat({ hour = 15, random = .3, ...cell } = {}) {
 }
 const report = {}
 
-{ // High five
-  const c = await cat()
-  await c.task(29000); await c.pass(1400); await c.is('', 'offered after a small task'); await c.pass(3000)
-  await c.task(31000); await c.pass(1100); await c.is('done'); await c.pass(200); await c.is('offer')
-  await c.at('pointer', 30, 15); await c.pass(3000); await c.is('offer', 'a passing pointer ends it')
-  await c.pass(2300); await c.is('', 'keeps its paw up')
-  await c.task(31000); await c.pass(1400); await c.is('', 'offered twice within ten minutes'); await c.skip(570000)
-  await c.at('pointer', 19, 25); await c.task(31000); await c.pass(1500); await c.is('offer')
-  await c.up(); await c.is('clap', 'waits for a second tap'); await c.pass(40); await c.at('tap', 19, 22); await c.pass(1500); await c.is('clap')
-  await c.pass(400); await c.is('')
-  await c.end()
-}
-{ // Not for a task that failed, waits, or while the user writes
-  const c = await cat(), state = s => c.send(0, { kind: 'activity', state: s })
-  await state('running'); await c.pass(31000); await state('failed'); await c.pass(1500); await c.is(''); await c.pass(8000)
-  await state('running'); await c.pass(31000); await c.key(); await state('idle'); await c.pass(200); await c.key(); await c.pass(1300); assert.notEqual(await c.now(), 'offer')
-  await c.end()
-}
 for (const [name, begin] of Object.entries({ // Each scene gives way at once and without a leap
-  offer: async c => { await c.task(31000); await c.pass(2200) },
-  clap: async c => { await c.task(31000); await c.pass(2200); await c.up(); await c.pass(200) },
   ponder: async c => { await c.type(); await c.pass(3600) },
   chase: async c => { await c.tail(); await c.pass(350) },
   belly: async c => { await c.down(); await c.pass(1500) },
@@ -73,7 +52,7 @@ for (const [name, begin] of Object.entries({ // Each scene gives way at once and
   await c.key(); await c.pass(60); await c.is('', name+' ignores a key'); await c.type(3); leaps.typing = await c.leap()
   await c.at('up', 19, 22); await c.skip(600000); await c.down(); await c.up(); await c.pass(5000) // it fell asleep
   await begin(c); await c.is(name, name+' does not come again'); await c.leap()
-  if (name === 'offer' || name === 'clap' || name === 'ponder' || name === 'chase') await c.down()
+  if (name === 'ponder' || name === 'chase') await c.down()
   await c.lift(); assert.equal(await c.inside(0, () => document.querySelector('.winter-mascot').hasAttribute('data-held')), true, name+' cannot be lifted')
   await c.drop(); await c.pass(2500); await c.is(''); await c.skip(600000); await c.down(); await c.up(); await c.pass(5000)
   await begin(c); await c.is(name); await c.leap()
@@ -105,6 +84,20 @@ for (const [name, begin] of Object.entries({ // Each scene gives way at once and
   await c.up(); await c.is('upright'); await c.pass(1300); await c.is('', 'the tap after a long press counts'); await c.up(); await c.pass(400); assert.notEqual(await c.now(), '', 'deaf after a long press')
   await c.end()
 }
+{ // A stretch is its own business: the pointer turns no head until the cat sits again
+  const stretch = async spot => {
+    const c = await cat(), shots = []
+    await c.at('pointer', 5, 39); await c.pass(500); await c.is('extend')
+    if (spot) await c.at('pointer', ...spot)
+    for (const ms of [250, 600, 500, 1600]) { await c.pass(ms); shots.push((await c.page.screenshot()).toString('base64')) }
+    await c.end(); return shots
+  }
+  const still = await stretch()
+  for (const spot of [[-60, 17], [98, 17], [19, -55]]) {
+    const shots = await stretch(spot)
+    assert.deepEqual(shots.map((shot, i) => shot === still[i]), [true, true, true, false], 'the head follows '+spot)
+  }
+}
 { // Day and night
   const awake = async hour => { const c = await cat({ hour }); await c.send(0, { kind: 'leave' }); let ms = 0; while (await c.now() !== 'napping' && ms < 30000) { await c.pass(100); ms += 100 } await c.end(); return ms }
   report.asleep = { day: await awake(15), night: await awake(23), small: await awake(3) }
@@ -123,7 +116,7 @@ for (const [name, begin] of Object.entries({ // Each scene gives way at once and
   const c = await cat()
   await c.page.evaluate(() => window.layout(0, { reducedMotion: true })); await c.pass(100)
   await c.down(); await c.pass(900); await c.is(''); await c.up(); await c.pass(400); await c.is('delighted'); await c.pass(1500)
-  await c.task(31000); await c.pass(1500); await c.is(''); await c.type(); await c.pass(3000); await c.is(''); await c.tail(); await c.pass(200); assert.notEqual(await c.now(), 'chase')
+  await c.type(); await c.pass(3000); await c.is(''); await c.tail(); await c.pass(200); assert.notEqual(await c.now(), 'chase')
   await c.end()
 }
 console.log('PASS interactions, cat units per picture and ms until asleep', JSON.stringify(report))
