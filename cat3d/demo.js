@@ -57,7 +57,7 @@ for (const [kind, title] of [['3d', '3D 原型'], ['svg', '旧的平面猫']]) {
   }
 }
 const chats = pets.filter(p => !p.big), width = () => chats[0].composer.clientWidth
-let zoom = 4, morning
+let zoom = 4, morning, doing = 'idle'
 
 window.fromPet = (id, message) => {
   const pet = pets[id], reply = result => pet.frame.contentWindow.deliver({ jsonrpc: '2.0', id: message.id, result })
@@ -80,8 +80,11 @@ window.fromPet = (id, message) => {
 const context = () => ({ theme: dark ? 'dark' : 'light', locale: 'zh-CN', cindy: { window: { visible: true } } })
 function send(pet, event) { if (pet.ready) pet.frame.contentWindow.deliver({ type: 'cindy:composer-pet', version: 1, event }) }
 const all = event => pets.forEach(p => send(p, event))
+function task(state) { doing = state; all({ kind: 'activity', state }) }
+/** Work for so long, then this. */
+function after(ms, state) { task('idle'); setTimeout(() => task('running'), 60); setTimeout(() => { pets.forEach(p => p.frame.contentWindow.skip(ms)); task(state) }, 1700) }
 function layout(pet) {
-  send(pet, { kind: 'layout', width: W, height: H, left: pet.left, lift: pet.lift, maxLeft: width() - W, minDragLeft: -30, maxDragLeft: width() - W + 30, minLift: -20, maxLift: 130, overhang: H - LEDGE, composerHeight: 76, activity: 'idle', reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches })
+  send(pet, { kind: 'layout', width: W, height: H, left: pet.left, lift: pet.lift, maxLeft: width() - W, minDragLeft: -30, maxDragLeft: width() - W + 30, minLift: -20, maxLift: 130, overhang: H - LEDGE, composerHeight: 76, activity: doing, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches })
 }
 function place(pet, left, lift) {
   pet.left = left; pet.lift = lift
@@ -214,11 +217,15 @@ const acts = {
     play(text.length * 130 + 60, t => { const k = Math.min(text.length, Math.floor(t * (text.length + .5))); if (k > n) { n = k; fields.forEach(f => { f.value = text.slice(0, k); f.selectionStart = k }); typed(fields[0]) } })
   },
   ponder() { pets.forEach(p => p.frame.contentWindow.skip(15000)); acts.type() },
-  think() { const p = chats[0]; all({ kind: 'activity', state: 'running' }); all({ kind: 'status', status: { state: 'waiting', x: p.left - 60, y: -70 } }); setTimeout(() => { pets.forEach(p => send(p, { kind: 'status' })); all({ kind: 'activity', state: 'idle' }) }, 4200) },
+  think() { const p = chats[0]; task('running'); all({ kind: 'status', status: { state: 'waiting', x: p.left - 60, y: -70 } }); setTimeout(() => { pets.forEach(p => send(p, { kind: 'status' })); task('idle') }, 4200) },
   chase() { for (let i = 0; i < 3; i++) setTimeout(() => tap(52, 56), i * 140) },
   belly() { all({ kind: 'down', x: 44, y: 45 }); play(14000, () => {}, () => tap(44, 45)) },
-  begin() { all({ kind: 'activity', state: 'idle' }); setTimeout(() => all({ kind: 'activity', state: 'running' }), 60) },
-  done() { all({ kind: 'activity', state: 'running' }); setTimeout(() => all({ kind: 'activity', state: 'idle' }), 1500) },
+  begin() { task('idle'); setTimeout(() => task('running'), 60) },
+  ask() { after(20000, 'waiting') },
+  fail() { after(20000, 'failed') },
+  noted() { after(0, 'idle') },
+  done() { after(60000, 'idle') },
+  triumph() { after(6 * 60000, 'idle') },
   morning() {
     const at = hour => pets.forEach(p => p.frame.contentWindow.oclock(hour))
     morning = undefined

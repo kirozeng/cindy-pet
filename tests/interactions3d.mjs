@@ -100,7 +100,7 @@ for (const [name, begin] of Object.entries({ // Each scene gives way at once and
   for (const all of [kicks, rests]) assert(new Set(all).size >= 3 && Math.max(...all)-Math.min(...all) > 600, 'a steady beat: '+all)
   report.bouts = bouts.slice(1, 9).map(([name, ms]) => name+' '+ms).join(', '); report.held = await c.leap()
   for (const name of ['hug', 'laze']) {
-    for (let i = 0; await c.now() !== name && i < 200; i++) await c.pass(100)
+    for (const there of [false, true]) for (let i = 0; (await c.now() === name) !== there && i < 200; i++) await c.pass(100) // from its start
     await c.is(name); await c.pass(700); await c.is(name); await c.leap(); await c.up(); await c.is('upright'); await c.pass(1300); await c.is(''); const leap = await c.leap()
     assert(leap < 16, `jumps up from ${name}: ${leap}`); await c.pass(2500); await c.down(); await c.pass(3900)
   }
@@ -112,7 +112,7 @@ for (const [name, begin] of Object.entries({ // Each scene gives way at once and
   for (let i = 0; i < 20; i++) {
     const name = i%2 ? 'delighted' : 'done'
     await c.at('pointer', [70, -20, 19, 40][i%4], [30, 20, -20, 60][i%4]); await c.pass(600)
-    if (i%2) await c.at('doubletap', 19, 19); else { await c.send(0, { kind: 'activity', state: 'running' }); await c.pass(1600); await c.send(0, { kind: 'activity', state: 'idle' }) }
+    if (i%2) await c.at('doubletap', 19, 19); else { await c.send(0, { kind: 'activity', state: 'running' }); await c.pass(1600); await c.page.clock.fastForward(12000); await c.pass(60); await c.send(0, { kind: 'activity', state: 'idle' }); await c.pass(300) }
     await c.pass(20); await c.is(name); await c.leap()
     let ms = 20; while (await c.now() === name && ms < 4000) { await c.pass(50); ms += 50 }
     lasting.push(ms); leaps.push(await c.leap()); await c.pass(1200)
@@ -120,6 +120,17 @@ for (const [name, begin] of Object.entries({ // Each scene gives way at once and
   report.parties = { ms: [Math.min(...lasting), Math.max(...lasting)], leap: Math.max(...leaps) }
   assert(Math.max(...lasting) < 2400, 'too long: '+lasting); assert(Math.max(...leaps) < 16, 'jumps: '+leaps)
   await c.end()
+}
+{ // From one state of a task into any other, half way or settled, and out of it by hand
+  const c = await cat(), leaps = {}, is = state => c.send(0, { kind: 'activity', state })
+  for (const settled of [4200, 260]) for (const [from, to] of [['running', 'waiting'], ['waiting', 'running'], ['running', 'failed'], ['failed', 'running'], ['waiting', 'failed'], ['failed', 'waiting'], ['waiting', 'idle'], ['failed', 'idle']]) {
+    await is(from); await c.pass(settled); await c.leap(); await is(to); await c.pass(3000); leaps[from+' '+to+' '+settled] = await c.leap()
+  }
+  for (const state of ['waiting', 'failed']) for (const [name, act] of [['tap', () => c.at('tap', 19, 12)], ['typing', () => c.send(0, { kind: 'typing', caret: 130 })], ['double', () => c.at('doubletap', 19, 19)]]) {
+    await is('running'); await c.pass(2500); await is(state); await c.pass(3500); await c.leap(); await act(); await c.pass(4200); leaps[state+' '+name] = await c.leap()
+  }
+  await is('running'); await c.pass(2500); await c.page.clock.fastForward(6*60_000); await c.pass(60); await c.leap(); await is('idle'); await c.pass(5000); leaps.triumph = await c.leap()
+  report.states = Math.max(...Object.values(leaps)); assert(report.states < 16, 'jumps: '+JSON.stringify(leaps)); await c.end()
 }
 { // A stretch is its own business: the pointer turns no head until the cat sits again
   const stretch = async spot => {

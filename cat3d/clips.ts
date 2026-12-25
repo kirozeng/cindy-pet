@@ -7,7 +7,7 @@ import type { PoseName } from './rig.ts'
 
 export type Beat = [at: number, x: number, y: number, roll?: number, yaw?: number, pitch?: number]
 export type BackBeat = [at: number, x: number, y: number, roll?: number, w?: number, h?: number]
-export type Mood = 'open' | 'soft' | 'alert' | 'wide' | 'focus' | 'track' | 'sleepy' | 'squint' | 'droopy' | 'rest' | 'smile'
+export type Mood = 'open' | 'soft' | 'alert' | 'wide' | 'focus' | 'track' | 'sleepy' | 'squint' | 'droopy' | 'rest' | 'smile' | 'sorry'
 export type Expression = [at: number, mood: Mood]
 type Angle = [at: number, degrees: number, back?: number]
 type Wave = { at: number, ms: number, power: number, hz: number }
@@ -58,6 +58,7 @@ export const moods: Record<Mood, number[]> = {
   wide: [7.9,8.3,8.3,1,3.8,4.3], focus: [7,4.7,6.2,1,1.3,3.65], track: [7.4,6.4,7,1,1.5,3.8],
   sleepy: [6.9,4.4,4.8,1,1.9,3.1], squint: [6.4,4.2,3,1,2,2.9], droopy: [6.8,3,3.4,1,1.9,2.9],
   rest: [6.6,3.2,3.2,0,1.8,3], smile: [6.6,4,2.4,0,2.35,3.1],
+  sorry: [7.2,5.2,7,1,3.2,3.7], // big pupils under a round lid. A flat one looks cross
 }
 
 const wash = (at: number): Partial<Clip> => ({
@@ -66,7 +67,7 @@ const wash = (at: number): Partial<Clip> => ({
   head: [[at,0,0],[at+340,3,5,8],[at+570,3,2,12],[at+810,3,5,8],[at+1060,3,1,12],[at+1520,0,0]],
 })
 const between = (low: number, high: number) => low + (high-low)*Math.random()
-const table: Record<Exclude<Reaction, 'done'>, (nap?: string) => Clip> = {
+const table: Record<Exclude<Reaction, 'done' | 'triumph'>, (nap?: string) => Clip> = {
   stand: () => ({ ms: 1890, pose: [[0,'crouch'],[150,'stand'],[1330,'crouch'],[1520,'sit']], oneWay: true, turn: [[120,-30],[1400,null]],
     head: [[175,0,2],[345,-2,-1,-2],[590,0,-3,0,0,8],[860,0,-3,4],[1290,0,-3,3],[1630,0,0,1],[1890,0,0]],
     face: [[180,'track'],[490,'alert'],[820,'alert'],[1170,'track'],[1440,'soft']], ear: [[500,0],[810,10],[1020,-3],[1200,0]],
@@ -146,6 +147,8 @@ const table: Record<Exclude<Reaction, 'done'>, (nap?: string) => Clip> = {
     back: [[130,0,0,0,1.08,.84],[350,0,0,0,.93,1.17],[540,0,0,0,.95,1.11],[680,0,0,0,1.05,.93],[880,0,0,0,.99,1.02],[1200,0,0]],
     head: [[130,0,4],[350,0,-6,0,0,9],[500,0,-6,0,0,9],[670,0,6,0,0,-15],[880,0,-2,0,0,4],[1200,0,0]],
     raise: [[90,0],[300,1],[760,1],[1200,0]], tail: [[300,0],[480,-13],[700,11],[1000,0]], charm: [340,.9] }),
+  // Seen it. One nod, for work that took no time.
+  noted: () => ({ ms: 900, oneWay: true, turn: [[40,-22],[620,null]], face: [[0,'track'],[150,'soft'],[300,'smile'],[600,'soft']], head: [[130,0,-3,0,0,7],[330,0,5,0,0,-15],[560,0,-1,0,0,2],[900,0,0]], ear: [[150,-6],[340,8],[640,0]], otherEar: [[150,-6],[360,8],[680,0]], charm: [300,.5] }),
   wait: () => ({ ms: 1580, near: [[310,'alert'],[930,'alert']], far: [[350,'sleepy'],[940,'track']], paw: [[540,2,-9],[1040,2,-9],[1580,0,0]], ear: [[320,14],[970,-8],[1420,0]] }),
   ponder: () => ({ ms: 8000, caret: true, pose: [[0,'crouch'],[140,'peer'],[7450,'sit']], raise: [[7250,0],[7450,1],[7550,1],[8000,0]], face: [[0,'track'],[320,'alert'],[2500,'soft'],[3100,'alert'],[5400,'sleepy'],[6000,'alert'],[7500,'soft']],
     head: [[2300,0,0],[2650,2,0,11],[4300,2,0,11],[4650,-2,1,-9],[6200,-2,1,-9],[6600,0,0]], ear: [[1300,0],[1450,-16],[1650,0],[4900,0],[5050,18],[5250,0]], tail: [[300,0],[900,14],[1700,-12],[2500,10],[3300,-6],[3900,0],[5600,0],[6200,12],[6900,0]] }),

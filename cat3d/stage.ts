@@ -5,7 +5,8 @@ import type { Reaction } from '../reactions.ts'
 import { greetings, moods, pulses, reaction, type Clip, type Expression, type Greeting, type Mood } from './clips.ts'
 import { createRenderer, type Fx, type Renderer } from './gl.ts'
 import { lookOf, rgb, type Coat } from './look.ts'
-import { party } from './party.ts'
+import { party, type Size } from './party.ts'
+import { patience, recover, stance, type Stance } from './stances.ts'
 import { DEG, clamp, dot, size, smooth, wrap, type V3 } from './math.ts'
 import { C, FP, FS, H, HEAD, HJ, HK, HP, M, N, SIZE, TAIL, TL, createRig, poses, type PoseName } from './rig.ts'
 
@@ -72,7 +73,7 @@ function nextChange(c: Clip, e: number) {
 // Gesture offsets, added on top of the sprung skeleton.
 const O = { hx: 0, hy: 1, hr: 2, hyaw: 3, hpitch: 4, bx: 5, broll: 6, bw: 7, bh: 8, earL: 9, foldL: 10, earR: 11, foldR: 12, pawL: 13, pawR: 16, padL: 19, padR: 20, tail: 21, curl: 22, ex: 23, ey: 24, shake: 25, raise: 26, kick: 27, wag: 28, hop: 29, size: 30 }
 
-type Slot = 'reaction' | 'greeting' | 'ambient' | 'ear' | 'blink'
+type Slot = 'task' | 'reaction' | 'greeting' | 'ambient' | 'ear' | 'blink'
 type Playing = { clip: Clip, side: number, start: number, from: number, slot: Slot, done?: () => void, reach?: [number, number], rung?: boolean }
 
 export function createStage(el: HTMLElement) {
@@ -119,7 +120,13 @@ export function createStage(el: HTMLElement) {
   const fromHead = (p: Point) => [p.x-(ORIGIN_X + headBox.x*UNIT), p.y-(37 - headBox.y*UNIT)]
 
   function start(clip: Clip, side: number, slot: Slot, done?: () => void) {
-    stop(slot)
+    begin(clip, side, slot, done)
+    wake()
+    return clip.ms
+  }
+  /** Within a frame, where the clock is already running. */
+  function begin(clip: Clip, side: number, slot: Slot, done?: () => void) {
+    playing = playing.filter(p => p.slot !== slot)
     const run: Playing = { clip, side: side < 0 ? -1 : 1, start: now(), from: heading, slot, done }
     if (clip.bat && touch) {
       // Near the fingertip, though never tucked in front of the chest.
@@ -127,13 +134,43 @@ export function createStage(el: HTMLElement) {
       run.reach = [clamp(x*run.side-3,15,24)/20, clamp(y,24,44)/34]
     }
     playing.push(run)
-    cut = true
-    wake()
-    return clip.ms
+    cut = dirty = true
   }
-  function celebrate(slot: Slot, done: () => void) {
-    const { clip, side } = party()
+  function celebrate(slot: Slot, done: () => void, size?: Size) {
+    const { clip, side } = party(size)
     return start(clip, side, slot, done)
+  }
+  /** Two of the big ones in a row, for a task that took its time. */
+  function triumph(done: () => void) {
+    return celebrate('reaction', () => { const { clip, side } = party('big'); begin(clip, side, 'reaction', done) }, 'big')
+  }
+
+  // The posture of an unfinished task. It gives way to everything else the cat
+  // does and is taken up again afterwards, without the fuss of the first time.
+  let held: Stance | null = null, pats = 0
+  function attend(t: number) {
+    const want = (el.dataset.task ?? null) as Stance | null
+    const away = has('carry') || has('napping') || playing.some(p => p.slot === 'reaction' || p.slot === 'greeting') || want !== 'running' && has('affection')
+    const next = away ? null : want
+    if (next === held) return
+    const was = held
+    held = next
+    window.clearTimeout(timers.knock)
+    if (!next) {
+      if (was === 'failed' && !away && !reduced) begin(recover(), 1, 'task')
+      else if (playing.some(p => p.slot === 'task')) { playing = playing.filter(p => p.slot !== 'task'); cut = true }
+      return
+    }
+    const fresh = has('knock')
+    if (fresh) { el.removeAttribute('data-knock'); pats = 0 }
+    begin(stance(next, fresh ? 2 : 0), 1, 'task')
+    if (reduced) playing.at(-1)!.start = t-1e6
+    else if (next === 'waiting') later('knock', patience(pats), knock)
+  }
+  function knock() {
+    if (held !== 'waiting' || !visible) return
+    start(stance('waiting', 1, true), 1, 'task')
+    later('knock', patience(++pats), knock)
   }
   function stop(slot: Slot) {
     if (!playing.some(p => p.slot === slot)) return
@@ -141,7 +178,7 @@ export function createStage(el: HTMLElement) {
   }
 
   // ————— Clock. Nothing runs while hidden, resting frames are not repeated. —————
-  const timers = { next: 0, blink: 0, work: 0, retry: 0 }
+  const timers = { next: 0, blink: 0, work: 0, retry: 0, knock: 0 }
   function later(name: keyof typeof timers, ms: number, run: () => void) {
     window.clearTimeout(timers[name])
     timers[name] = window.setTimeout(run, ms)
@@ -179,14 +216,14 @@ export function createStage(el: HTMLElement) {
     window.clearTimeout(timers.blink)
     if (!visible || reduced) return
     later('blink', 3600 + Math.random()*2600, () => {
-      if (!has('napping') && !playing.some(p => p.clip.face)) start({ ms: 190, face: [[0,'rest'],[95,'rest'],[110,'open']] }, 1, 'blink')
+      if (!has('napping') && !playing.some(p => p.clip.face && p.slot !== 'task')) start(held ? { ms: 110, face: [[0,'rest']] } : { ms: 190, face: [[0,'rest'],[95,'rest'],[110,'open']] }, 1, 'blink')
       blink()
     })
   }
   function work() {
     window.clearTimeout(timers.work)
     if (!visible || reduced || !has('paw-at-status')) return
-    if (!el.matches('[data-play],[data-greeting],[data-carry],[data-napping],[data-reaction]')) start(pulses.work, -1, 'ambient')
+    if (!el.matches('[data-play],[data-greeting],[data-carry],[data-napping],[data-reaction],[data-task=waiting],[data-task=failed]')) start(pulses.work, -1, 'ambient')
     later('work', 8200, work)
   }
 
@@ -215,9 +252,11 @@ export function createStage(el: HTMLElement) {
 
   /** Paints the cat as it is at `t` and tells whether it is still moving. */
   function render(t: number) {
-    const dt = last ? clamp((t-last)/1000, 1/480, .1) : 1/60, s = settle(t), { air, sleeping } = s
+    const dt = last ? clamp((t-last)/1000, 1/480, .1) : 1/60
     last = t; dirty = false
-    if (reduced) playing = []
+    if (reduced) playing = playing.filter(p => p.slot === 'task')
+    attend(t)
+    const s = settle(t), { air, sleeping } = s
     let energy = Math.max(body(dt, s), gestures(t, dt), glide(dt), aim(t, dt, s), ornaments(dt, air))
     compose(t, dt, s)
 
@@ -578,7 +617,7 @@ export function createStage(el: HTMLElement) {
   // ————— Inputs —————
   // Ambient states arrive as attributes from mascot.ts and winterCatCarry.ts.
   const states: Record<string, (on: boolean) => void> = {
-    held() {}, falling() {}, grip() {}, carry() {},
+    held() {}, falling() {}, grip() {}, carry() {}, task() {},
     napping(on) { settledAsleep = false; if (on) asleepAt = now(); else stop('ambient') },
     thinking(on) { thinking = on },
     'paw-at-status': work,
@@ -647,21 +686,25 @@ export function createStage(el: HTMLElement) {
     visible(next: boolean) {
       if (next === visible) return
       visible = next
-      if (!next) { halt(); playing = []; taps = []; pointer = caret = null; cut = true; last = 0 }
+      if (!next) { halt(); playing = []; held = null; taps = []; pointer = caret = null; cut = true; last = 0 }
       else {
         rig.rest(); blink(); work(); wake()
         if (!renderer) absent ? connect() : expectBack()
       }
     },
-    motion(value: boolean) { reduced = value; if (value) { playing = []; pointer = null } blink(); wake() },
+    motion(value: boolean) { if (value !== reduced) { playing = []; held = null } reduced = value; if (value) pointer = null; blink(); wake() },
     react(name: Reaction, side: number, nap: string | undefined, done: () => void) {
-      if (name === 'done') return celebrate('reaction', done)
+      if (name === 'done') return celebrate('reaction', done, 'small')
+      if (name === 'triumph') return triumph(done)
       if (name === 'soft' || name === 'firm') squash.v -= name === 'firm' ? 7 : 3
       if (name === 'belly') homing = true // it shows its belly to you, however the seat was turned
       // A stretch goes the way it already faces.
       if (name === 'extend') side = wrap(heading) > 0 ? -1 : 1
       // It sits turned to the left, so a wave only shows on that side.
-      return start(reaction(name, nap), name === 'return' ? -1 : side, 'reaction', done)
+      const clip = reaction(name, nap)
+      // Up from a failure the tail has twice as far to go.
+      if (name === 'begin' && held === 'failed') clip.raise = [[120,0],[620,1],[900,1],[1200,0]]
+      return start(clip, name === 'return' ? -1 : side, 'reaction', done)
     },
     stopReaction() { stop('reaction') },
     greet(name: Greeting, side: number, done: () => void) {

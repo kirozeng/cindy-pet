@@ -48,7 +48,7 @@ function Playground(){
   function run(i:number){
     clear();set(i);setFrame(0);setPlaying(false)
     const c=cat.current!,p=c.player
-    c.carry.stop();p.status(null,false);p.activity(false);p.wake();p.reset(true)
+    c.carry.stop();p.status(null,false);p.activity('idle');p.wake();p.reset(true)
     const at=(ms:number,fn:()=>void)=>queue.current.push(window.setTimeout(fn,ms))
     const point=(ms:number,x:number,y:number)=>at(ms,()=>p.move(x,y))
     const finishNap=()=>{
@@ -84,7 +84,7 @@ function Playground(){
       case 26:p.idle('lick');break
       case 27:p.move(32,16);point(65,57,16);at(100,()=>p.leave());break
       case 28:p.move(33,28);break
-      case 18:p.activity(true);at(1100,()=>p.status({x:55,y:-9},false));at(2750,()=>{p.status(null,false);p.activity(false)});break
+      case 18:p.activity('running');at(1100,()=>p.status({x:55,y:-9},false));at(2750,()=>{p.status(null,false);p.activity('idle')});break
     }
   }
   return <main lang={locale}>

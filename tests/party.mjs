@@ -35,6 +35,12 @@ test('all of them are short, in order and over in time', () => {
     for (const [at, ms] of clip.hop ?? []) assert(at+ms < clip.ms, name)
   }
 })
+test('ordinary and long tasks are marked differently', () => {
+  Math.random = random
+  const names = size => new Set(Array.from({ length: 400 }, () => party(size).name)), small = names('small'), big = names('big')
+  assert.deepEqual([...small].sort(), ['bounce', 'patter', 'proud', 'wiggle', 'wink']); assert.deepEqual([...big].sort(), ['bounce', 'cheer', 'hop', 'twirl'])
+  let last = ''; for (let i = 0; i < 200; i++) { const { name } = party('big'); assert.notEqual(name, last); last = name }
+})
 test('the same luck gives the same party', () => {
   parties(2, 5); const once = parties(30, 7); parties(2, 5)
   assert.deepEqual(parties(30, 7), once)

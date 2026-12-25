@@ -7,8 +7,8 @@ import { profile } from './profile.ts'
 import { parsePerch } from './perch.ts'
 
 const from = resolve(import.meta.dirname, 'dist/official'), to = resolve(import.meta.dirname, 'dist/trial')
-const version = '0.3.0-trial.1', suffix = { en: ' Trial', 'zh-CN': ' 试用版', ja: ' 試用版', ko: ' 체험판' }
-const notes = '庆祝有了八种样子，每次随机。开始任务时会挺直身子点一下头。一直按着肚皮，它蹬几轮会歇一会儿。\n还能陪你想、追尾巴、早上伸懒腰。侧面的背更圆，项圈不再断开。'
+const version = '0.3.0-trial.2', suffix = { en: ' Trial', 'zh-CN': ' 试用版', ja: ' 試用版', ko: ' 체험판' }
+const notes = '瞄一眼小猫就知道任务怎样了：干活时竖起尾巴，等你确认时低头拍卡片，出错时耷着耳朵陪你，做完按时长点头或庆祝。\n庆祝有了八种样子，每次随机。开始任务时会挺直身子点一下头。一直按着肚皮，它蹬几轮会歇一会儿。\n还能陪你想、追尾巴、早上伸懒腰。侧面的背更圆，项圈不再断开。'
 await rm(to, { recursive: true, force: true })
 await cp(from, to, { recursive: true })
 for (const file of ['LICENSE', 'NOTICE']) await cp(resolve(import.meta.dirname, file), resolve(to, file))

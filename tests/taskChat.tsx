@@ -9,7 +9,7 @@ function Input(){
     <TaskPetInput anchor={anchor} editor={null}>{active=><span id="ready" data-active={active}/>}</TaskPetInput>
   </div>
 }
-window.enable=(entry,scope='demo-chat',key=1)=>{
+window.enable=(entry,scope='demo-chat',key=1,activity='idle')=>{
   window.entry=entry
-  root.render(<TaskComposerPet scope={scope} activity="idle"><Input key={key}/></TaskComposerPet>)
+  root.render(<TaskComposerPet scope={scope} activity={activity}><Input key={key}/></TaskComposerPet>)
 }

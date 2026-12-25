@@ -17,7 +17,7 @@ type Mood = keyof typeof expressions
 type Expression = [number, Mood]
 export type Reaction = 'stand'|'extend'|'rouse'|'shake'|'nest'|'nod'|'groom'|'dream'|'lean'|'peek'|'trust'|'flinch'|'cheek'|'back'|'tail'|
   'startle'|'return'|'search'|'pass'|'hesitate'|'spring'|'caught'|'miss'|'brake'|'lift'|'grip'|'brace'|'soft'|'firm'|
-  'keyWake'|'keys'|'pause'|'begin'|'wait'|'done'|'lick'|'farewell'|'curious'|
+  'keyWake'|'keys'|'pause'|'begin'|'wait'|'noted'|'done'|'triumph'|'lick'|'farewell'|'curious'|
   'ponder'|'chase'|'belly'|'hug'|'laze'|'upright'
 const head='.winter-head', back='.winter-cat-flank', tail='.winter-tail-sweep', ears='.winter-cat-ear'
 const eyes='.winter-iris', paws='.winter-cat-paw'
@@ -374,7 +374,9 @@ export function reactions(el: HTMLElement) {
       case 'wait':
         face(side,1440,[310,'alert'],[930,'alert']);face(-side,1390,[350,'sleepy'],[940,'track'])
         joint(paw,1580,[540,2,-6,18],[1040,2,-6,18]);joint(ear,1420,[320,0,0,14],[970,0,0,-8]);break
-      case 'done':face(0,1200,[0,'track'],[190,'soft'],[275,'smile'],[760,'squint']);joint(back,1110,[600,0,0,0,1,.88]);flutter(325,.57);break
+      case 'noted':
+        face(0,860,[0,'track'],[180,'soft'],[330,'squint'],[620,'soft']);joint(head,900,[150,0,-2],[360,0,5],[600,0,-1]);break
+      case 'done': case 'triumph':face(0,1200,[0,'track'],[190,'soft'],[275,'smile'],[760,'squint']);joint(back,1110,[600,0,0,0,1,.88]);flutter(325,.57);break
     }
     if(last) last.onfinish=()=>{ if(tracks.includes(last!)) cancel() }
     else cancel()

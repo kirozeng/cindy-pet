@@ -10,6 +10,7 @@ import { mascot } from './mascot.ts'
 import { winterCatCarry } from './winterCatCarry.ts'
 import { copyFor, type LocaleCode } from './locale.ts'
 import { early, today } from './day.ts'
+import { activityOf } from './task.ts'
 import './winter.css'
 import './pet.css'
 
@@ -58,6 +59,15 @@ let airborne=false
 const HOST_LAND_MS=1800
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
 let minX=0, maxX=0, minY=0, maxY=0
+// The host reports a stop by hand just like a finished task. What gives it away
+// is a pointer that has only now come to the corner with the stop button.
+const STOP_WIDTH=120, STOP_MS=3000
+let nearStop=-Infinity, floor=60, wide=88
+// The first layout after the page came into view tells how things stand, not what just happened.
+let caughtUp=false
+function activity(state: unknown) {
+  player.activity(activityOf(state), caughtUp, performance.now()-nearStop<STOP_MS)
+}
 const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n))
 // Idle position messages move both the iframe and the host-owned hit polygon.
 // Unlike animated drops this one-shot restoration is valid in reduced motion too.
@@ -154,6 +164,7 @@ function setVisible(next: boolean) {
   if (next === active) return
   active = next
   if (!active) {
+    caughtUp=false; nearStop=-Infinity
     cancelAnimationFrame(firstPaint);firstPaint=0
     suspended=carry.suspend();resumeLayout=false
   }
@@ -214,12 +225,14 @@ window.addEventListener('message', message => {
     resumeDrop()
     if (reduced && !carry.held()) stopCarry()
     player.motion(reduced)
-    player.activity(event.activity === 'running')
+    floor=event.height-(Number.isFinite(event.overhang) ? event.overhang : 0); wide=event.width
+    activity(event.activity); caughtUp=true
     status(event.status)
     present()
     announce(true)
     return
   }
+  if (event.kind === 'activity') { activity(event.state); return }
   if (!origin || !active) return
   // Validate before touching coordinates or the flight. v1 has no gesture id.
   // The host can end a flight early if the user turns reduced motion on.
@@ -257,7 +270,9 @@ window.addEventListener('message', message => {
     case 'enter':
       if (performance.now() - lastRead > 1000) void refresh()
       player.move(x, y); greetDay(); break
-    case 'pointer': player.move(x, y); greetDay(); break
+    case 'pointer':
+      if (event.y>=floor && event.y<=floor+composerHeight && left+event.x>=maxLeft+wide-STOP_WIDTH) nearStop=performance.now()
+      player.move(x, y); greetDay(); break
     case 'exit': label.textContent = ''; break
     case 'cancel': perch.cancel(); stopCarry(); player.reset(); break
     case 'leave': label.textContent = ''; if (!carry.busy()) player.leave(); break
@@ -284,7 +299,6 @@ window.addEventListener('message', message => {
     case 'drag': lastDrag={left,lift}; carry.point(left + x, y - lift); break
     case 'typing': player.typing(Number.isFinite(event.caret)
       ? { x: event.caret - left - body.offsetLeft, y: 37 + composerHeight * .25 } : null); break
-    case 'activity': player.activity(event.state === 'running'); break
     case 'status': status(event.status); break
   }
 }, { signal: host.signal })

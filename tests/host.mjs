@@ -86,7 +86,9 @@ const html='<!doctype html><meta charset="utf-8"><style>html{color-scheme:dark}b
 const base='http://pet.test'
 const wrapper=api.mcpAppDirectSandboxDocument(base+'/pet',base+'/bridge','dark')
 const sdk=read(createRequire(import.meta.url).resolve('@modelcontextprotocol/ext-apps/app-with-deps'))
-const pet=read(process.argv.includes('--dev14')?resolve(dist,'flight/dev14.html'):process.argv.includes('--dev7')?resolve(dist,'fast/dev7.html'):process.argv.includes('--dev4')?resolve(dist,'drag/dev4.html'):resolve(shipped,'pet.html')).replace('@modelcontextprotocol/ext-apps','data:text/javascript;base64,'+Buffer.from(sdk).toString('base64')).replace('<head>','<head><script>Date.prototype.getHours=()=>15</script>'+spy)
+// Lets minutes of work go by at once, for the cat alone.
+const later='<script>{const now=performance.now.bind(performance),paint=requestAnimationFrame.bind(window);let ahead=0;performance.now=()=>now()+ahead;window.requestAnimationFrame=fn=>paint(t=>fn(t+ahead));window.skip=ms=>{ahead+=ms}}</script>'
+const pet=read(process.argv.includes('--dev14')?resolve(dist,'flight/dev14.html'):process.argv.includes('--dev7')?resolve(dist,'fast/dev7.html'):process.argv.includes('--dev4')?resolve(dist,'drag/dev4.html'):resolve(shipped,'pet.html')).replace('@modelcontextprotocol/ext-apps','data:text/javascript;base64,'+Buffer.from(sdk).toString('base64')).replace('<head>','<head><script>Date.prototype.getHours=()=>15</script>'+(process.argv.includes('--status')?later:'')+spy)
 let saves=0,saved={}
 const handler=api.createGhostPageHandler({ghost:{...local,dir:process.argv.includes('--3d')?shipped:resolve(dist,'local')},origin:base, isCurrent:()=>true,log:console,
   ghostAppContextProvider:()=>({ok:true,context:{uiLocale:'zh-CN'}}),
@@ -167,6 +169,9 @@ try {
     assert.deepEqual(errors,[])
   }else if(process.argv.includes('--gestures')){
     await (await import('./gestureHost.mjs')).exerciseGestures(page,frame,entry,()=>({saves,saved}))
+    assert.deepEqual(errors,[])
+  }else if(process.argv.includes('--status')){
+    await (await import('./statusHost.mjs')).exerciseStatus(page,frame,entry,()=>saves)
     assert.deepEqual(errors,[])
   }else if(process.argv.includes('--absent')){
     await exerciseAbsence(page,frame,entry,()=>saves)
@@ -392,6 +397,7 @@ async function exercisePerch(page,entry,frame,state){
   const b=await box();await page.mouse.dblclick(b.x,b.y)
   await frame.locator('[data-greeting=delighted]').waitFor()
   assert.equal(state().saves,initial+3)
-  await page.waitForTimeout(1500)
+  await frame.locator('[data-greeting]').waitFor({state:'detached'}) // keys do not count while it celebrates
+  await page.waitForTimeout(300)
   writeFileSync(resolve(out,'positions.json'),JSON.stringify(report,null,2))
 }

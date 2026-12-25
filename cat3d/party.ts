@@ -111,11 +111,14 @@ function played(clip: Clip, slow: number, late: Partial<Record<keyof Clip, numbe
 
 export type Party = { name: string, side: number, clip: Clip }
 let before: string[] = []
+// An ordinary task and a long one draw from different ideas. A double click may get any.
+const pools = { any: Object.keys(ideas), small: ['bounce', 'patter', 'proud', 'wink', 'wiggle'], big: ['hop', 'twirl', 'cheer', 'bounce'] }
+export type Size = keyof typeof pools
 /** Never the same idea as the last two times. */
-export function party(): Party {
-  const names = Object.keys(ideas).filter(name => !before.includes(name)), name = names[count(0, names.length-1)]
+export function party(size: Size = 'any'): Party {
+  const names = pools[size].filter(name => !before.includes(name)), name = names[count(0, names.length-1)]
   before = [name, ...before].slice(0, 2)
-  const joy = Math.random(), hold = between(120, 450)
+  const joy = size === 'big' ? between(.7, 1) : size === 'small' ? between(0, .75) : Math.random(), hold = between(120, 450)
   const clip = ideas[name]({ joy, hold, by: (low, high) => low+(high-low)*Math.min(1, Math.max(0, joy+between(-.15,.15))) })
   const tail = between(0, 110)
   return { name, side: Math.random() < .5 ? -1 : 1, clip: played(clip, between(.92, 1.1), { ear: between(0, 60), otherEar: between(0, 90), tail, raise: tail, curl: tail }) }
