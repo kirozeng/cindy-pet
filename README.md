@@ -120,6 +120,10 @@ npm run compare
 - `node tests/wardrobe3d.mjs` 检查 3D 装扮页的转圈、拎起、保存、后备和 11 种语言的排版。`tests/picker.mjs` 加 `--3d` 可改测 3D 装扮页的取色面板。
 - `node tests/cat3d.mjs` 检查静止、隐藏、减弱动态、后备切换和资源释放。`node tests/cat3dPerf.mjs` 对比两版的帧数、CPU 和体积。隔离宿主测试加 `--3d` 可改用 3D 页面。
 
+## 宣传片
+
+`node promo/render.mjs en`（或 `zh`）用真实的 3D 聊天页逐帧渲染 1080×1080、60 帧的短片到 `dist/promo`，需先构建并装有 ffmpeg。字幕在 `promo/copy.json`，分镜在 `promo/film.js`。后面加秒数（如 `en 3,12.5`）只出静帧。
+
 ## 可选的宿主组件集成测试
 
 额外准备与 #19766 指定提交一致、已装好工作区依赖的 Cindy 源码目录。下列命令中的变量分别指向源码根目录、独立 Electron 可执行文件和待验证的本地插件安装目录。测试只读源码与安装文件，使用临时数据，不启动 Cindy 主程序。
