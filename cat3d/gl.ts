@@ -4,7 +4,7 @@
 // Everything is drawn in "cat units": the 86 × 84 space of the SVG cat, y up,
 // origin on the ledge. Orthographic, so the head never changes size.
 export const STRIDE = 11 // position 3, normal 3, material-space 3, material, detail
-export const MAX_VERTS = 9000
+export const MAX_VERTS = 10000
 
 type Uniforms = Record<string, number | ArrayLike<number>>
 /** Shader inputs by name: the coat changes when the cat is dressed, the face every frame. */
@@ -39,7 +39,7 @@ const sceneFs = `#version 300 es
 precision highp float; precision highp int;
 in vec3 vNor; in vec3 vUv; flat in int vMat; in float vDetail; in float vDepth;
 layout(location=0) out vec4 oColor; layout(location=1) out vec4 oData;
-uniform vec3 uPal[13]; uniform int uPattern;
+uniform vec3 uPal[15]; uniform int uPattern;
 uniform vec3 uEye, uPupil, uInk, uNose; uniform float uEyeRim, uGloss, uShade, uSheen, uTongue;
 uniform vec4 uLid[2]; uniform vec4 uIris[2]; uniform float uArc[2];
 float cover(float d){ return clamp(.5 - d/max(fwidth(d),1e-4), 0., 1.); }
@@ -145,7 +145,7 @@ void main(){
     col = uPal[0];
     if(uPattern==1) col = mix(col, uPal[2], cover(abs(fract(vUv.x*6.)-.5)-.17));
   }
-  else { col = uPal[m]; if(m==7 && vDetail>.5) col = mix(col, vec3(.737,.894,.831), cover(abs(abs(vUv.x-.76)-.13)-.045)); }
+  else { col = uPal[m]; if(m==7 && vDetail>.5) col = mix(col, vec3(.737,.894,.831), cover(abs(abs(vUv.x-.76)-.13)-.045)); if(m==13) col *= 1.-.26*vDetail*step(0.,vUv.y)*(1.-smoothstep(12.,27.,length(vUv.xz))); }
   // Cartoon light: one soft-edged shadow step and a faint top plane.
   float l = dot(n, normalize(vec3(-.42,.78,.52)));
   float lit = smoothstep(-.20,-.08,l);

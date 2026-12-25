@@ -1,6 +1,7 @@
 // The build swaps a few modules of the chat page for the ones in this folder.
 // They find each other through the mascot element, so pet.tsx stays untouched.
-import { createStage, type Coat, type Stage } from './stage.ts'
+import type { Coat } from './look.ts'
+import { createStage, type Stage } from './stage.ts'
 
 const stages = new Map<HTMLElement, Stage>()
 let coat: [Coat, boolean] | null = null

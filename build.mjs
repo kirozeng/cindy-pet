@@ -12,7 +12,7 @@ const sdk = '@modelcontextprotocol/ext-apps'
 // 每个 MCP App 都是独立内联文档。SDK 由宿主注入，离线预览不包含宿主代码。
 // 3D 原型与 SVG 版共用 pet.tsx。只替换外观和动作模块，宿主通信与落点代码原样编入。
 const cat3d = { name: 'cat3d', setup(b) {
-  b.onResolve({ filter: /^\.\/(WinterCatArt\.tsx|mascot\.ts|reactions\.ts|winterCatPet\.ts|winterCatCarry\.ts|bridge\.ts)$/ }, args =>
+  b.onResolve({ filter: /^\.\/(WinterCatArt\.tsx|mascot\.ts|reactions\.ts|winterCatPet\.ts|winterCatCarry\.ts|bridge\.ts|Wardrobe\.tsx)$/ }, args =>
     args.resolveDir === root ? { path: resolve(root, 'cat3d', args.path) } : undefined)
 } }
 async function page(entry, plugins = []) {
@@ -28,6 +28,9 @@ async function page(entry, plugins = []) {
     + '<title>Cindy Pet</title><style>' + css.replace(/<\/style/gi, '<\\/style') + '</style></head><body>'
     + '<div id="app"></div><script type="module">' + script.replace(/<\/script/gi, '<\\/script') + '</script></body></html>'
 }
+// settingsHtml is a same-origin webview. The host forbids inline JavaScript here.
+const settings = (output, plugins = []) => build({ entryPoints: [resolve(root, 'settings.tsx')], outfile: resolve(output, 'settings.js'),
+  bundle: true, minify: true, target: 'es2022', jsx: 'automatic', format: 'iife', plugins })
 const pet = await page('pet.tsx')
 const editor = await page('editor.tsx')
 const preview = await page('preview.tsx')
@@ -57,9 +60,7 @@ for (const mode of ['local', 'composer']) {
   for (const name of ['LICENSE','NOTICE']) await copyFile(resolve(root,name), resolve(output,name))
   await writeFile(resolve(output, 'THIRD_PARTY_LICENSES.txt'), licenses.join('\n'))
   await writeFile(resolve(output, 'ghost.json'), JSON.stringify(manifest,null,2)+'\n')
-  // settingsHtml is a same-origin webview. The host forbids inline JavaScript here.
-  await build({entryPoints:[resolve(root,'settings.tsx')], outfile:resolve(output,'settings.js'),
-    bundle:true, minify:true, target:'es2022', jsx:'automatic', format:'iife'})
+  await settings(output)
   await writeFile(resolve(output,'settings.html'), '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
     + '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">'
     + '<title>Cindy Pet</title><link rel="stylesheet" href="settings.css"><script defer src="settings.js"></script></head>'
@@ -78,15 +79,18 @@ await writeFile(resolve(dist, 'cindy-pet-preview.html'), preview)
 await mkdir(resolve(dist, 'cat3d'), { recursive: true })
 const pet3d = await page('pet.tsx', [cat3d])
 await writeFile(resolve(dist, 'cat3d', 'pet-3d.html'), pet3d)
-// 实机试用版：与聊天版同一套清单和后台，只把猫换成 3D 页面。名称带 3D，便于和正式版区分。
+await writeFile(resolve(dist, 'cat3d', 'wardrobe.html'), await page('preview.tsx', [cat3d]))
+// 实机试用版：与聊天版同一套清单和后台，只把猫和装扮页换成 3D 页面。名称带 3D，便于和正式版区分。
 const trial = resolve(dist, 'composer-3d'), chat = resolve(dist, 'composer')
 await rm(trial, { recursive: true, force: true })
 await cp(chat, trial, { recursive: true })
 await writeFile(resolve(trial, 'pet.html'), pet3d)
+await writeFile(resolve(trial, 'wardrobe.html'), await page('editor.tsx', [cat3d]))
+await settings(trial, [cat3d])
 for (const file of ['ghost.json', ...Object.keys(locales).map(locale => 'locales/' + locale + '.json')]) {
   const value = JSON.parse(await readFile(resolve(trial, file), 'utf8'))
   if (value.name) value.name += ' 3D'
-  if (file === 'ghost.json') value.version = '0.1.5-3d.2'
+  if (file === 'ghost.json') value.version = '0.1.5-3d.3'
   await writeFile(resolve(trial, file), JSON.stringify(value, null, 2) + '\n')
 }
 // 对照演示页。两种聊天页和 SDK 都内嵌，双击即可打开。

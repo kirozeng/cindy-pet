@@ -1,0 +1,53 @@
+import { useEffect, useRef, useState } from 'react'
+import { collars, furs, initial, irises, patterns, profile, type Profile } from './profile.ts'
+import { canReload, createProfileReader, sameAppearance, type EditStatus } from './profileSync.ts'
+import type { Store } from './bridge.ts'
+
+const pick = <T,>(items: readonly T[]) => items[Math.floor(Math.random() * items.length)]
+
+/** The draft of a cat, its saved copy and everything the editor may do with them. */
+export function useWardrobe(store: Store, visible: boolean) {
+  const [cat, set] = useState(initial)
+  const [saved, remember] = useState<Profile | null>(null)
+  const [status, report] = useState<EditStatus>('loading')
+  const [reader] = useState(createProfileReader<Profile>)
+  const resume = useRef(false)
+  const busy = useRef(false)
+  const dirty = !!saved && (cat.nickname !== saved.nickname || !sameAppearance(cat, saved))
+  useEffect(() => {
+    if (!visible) { resume.current = true; return }
+    // Defer a background refresh until the draft is saved or discarded.
+    if (status !== 'loading' && !(resume.current && canReload(status, dirty))) return
+    resume.current = false
+    void reader.refresh(store.read, result => {
+      if (saved && saved.nickname === result.nickname && sameAppearance(saved, result)) return
+      remember(result); set(result); report('ready')
+    }, () => { if (!saved) report('readError') })
+    return reader.invalidate
+  }, [visible, status, dirty, saved, store, reader])
+  function edit(patch: Partial<Profile>) {
+    reader.invalidate()
+    set(old => ({ ...old, ...patch })); report('ready')
+  }
+  async function save() {
+    if (!visible || !saved || !dirty || busy.current) return
+    const next = profile(cat)
+    const patch = Object.fromEntries(Object.entries(next).filter(([key, value]) => value !== saved[key as keyof Profile]))
+    if (!Object.keys(patch).length) { set(saved); return }
+    busy.current = true
+    report('saving')
+    try {
+      const updated = await store.write(patch)
+      remember(updated); set(updated); report('saved')
+    } catch { report('writeError') } finally { busy.current = false }
+  }
+  return {
+    cat, status, dirty, edit, save,
+    locked: !saved || status === 'saving',
+    error: status === 'readError' || status === 'writeError',
+    retry: () => report('loading'),
+    undo: () => { if (saved) edit(saved) },
+    shuffle: () => edit({ fur: pick(furs), eyes: pick(irises), pattern: pick(patterns), collar: pick(collars) }),
+  }
+}
+export type Wardrobe = ReturnType<typeof useWardrobe>

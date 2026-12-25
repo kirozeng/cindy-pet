@@ -1,0 +1,129 @@
+// The 3D wardrobe as the trial package ships it, on an isolated origin. No host connection.
+import { chromium } from 'playwright-core'
+import assert from 'node:assert/strict'
+import { resolve } from 'node:path'
+import { readFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
+const root = resolve(import.meta.dirname, '..'), dir = resolve(root, 'dist/composer-3d')
+const locales = JSON.parse(await readFile(resolve(root, 'locales.json')))
+const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' })
+const errors = []
+
+async function open({ locale = 'zh-CN', width = 760, height = 620, webgl = true } = {}) {
+  const page = await browser.newPage({ viewport: { width, height } }), state = { data: { nickname: '' }, writes: 0 }
+  page.on('pageerror', e => errors.push(e.message))
+  await page.addInitScript(webgl => {
+    window.draws = 0; window.contexts = 0
+    const get = HTMLCanvasElement.prototype.getContext, draw = WebGL2RenderingContext.prototype.drawElements, known = new WeakSet()
+    HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+      if (type !== 'webgl2') return get.call(this, type, ...rest)
+      if (!webgl) return null
+      if (!known.has(this)) { known.add(this); window.contexts++ }
+      return get.call(this, type, ...rest)
+    }
+    WebGL2RenderingContext.prototype.drawElements = function (...a) { window.draws++; return draw.apply(this, a) }
+  }, webgl)
+  await page.route('http://pet.test/**', r => {
+    const req = r.request(), path = new URL(req.url()).pathname
+    if (path === '/app-context') return r.fulfill({ json: { context: { uiLocale: locale } } })
+    if (path === '/kv') {
+      if (req.method() === 'GET') return r.fulfill({ json: state.data })
+      state.data = req.postDataJSON(); state.writes++; return r.fulfill({ status: 204 })
+    }
+    return ['/settings.html', '/settings.css', '/settings.js'].includes(path) ? r.fulfill({ path: resolve(dir, path.slice(1)) }) : r.abort()
+  })
+  await page.goto('http://pet.test/settings.html'); await page.waitForSelector('fieldset:enabled'); await page.waitForTimeout(500)
+  return { page, state }
+}
+const draws = page => page.evaluate(() => window.draws)
+
+try {
+  const { page, state } = await open()
+  assert.equal(await page.evaluate(() => window.contexts), 2, 'one context for the cat, one for all the pictures')
+  assert.equal(await page.locator('.portrait[data-3d]').count(), 1)
+  assert.equal(await page.locator('canvas.still').count(), 13)
+
+  // Turning changes the picture, is not a tap, and hides the hint.
+  const stage = page.locator('.landscape'), box = await stage.boundingBox(), x = box.x+box.width/2, y = box.y+box.height*.55
+  const before = await stage.screenshot()
+  await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x+110, y+3, { steps: 10 }); await page.waitForTimeout(120); await page.mouse.up()
+  await page.waitForTimeout(700)
+  assert(!before.equals(await stage.screenshot()))
+  assert.equal(await page.locator('.hint').isVisible(), false)
+
+  // Upwards it is lifted, and comes back down.
+  const lift = () => page.locator('.portrait').evaluate(el => parseFloat(el.style.marginBottom) || 0)
+  await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x, y-90, { steps: 10 }); await page.waitForTimeout(200)
+  assert(await lift() > 30)
+  await page.mouse.up()
+  await page.waitForFunction(() => !parseFloat(document.querySelector('.portrait').style.marginBottom), null, { timeout: 4000 })
+
+  // A choice repaints the pictures of the user's own cat, and only saving writes it.
+  const face = () => page.locator('.card canvas').nth(5).evaluate(c => c.toDataURL()), was = await face()
+  await page.locator('.cards.whole .card').nth(1).click(); await page.waitForTimeout(100)
+  assert.notEqual(await face(), was)
+  assert.equal(await page.locator('.cards.whole [aria-pressed=true]').count(), 1)
+  await page.fill('#nickname', 'Mai'); assert.equal(state.writes, 0)
+  await page.locator('[type=submit]').click(); await page.waitForTimeout(300)
+  assert.equal(state.writes, 1); assert.equal(state.data.nickname, 'Mai')
+
+  // Between its idle antics it stands still and paints nothing. In a hidden page it never paints.
+  await page.mouse.move(1, 1)
+  let still = false
+  for (let i = 0; i < 40 && !still; i++) { const n = await draws(page); await page.waitForTimeout(400); still = await draws(page) === n }
+  assert(still, 'never comes to rest')
+  await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden' }); Object.defineProperty(document, 'hidden', { value: true }); document.dispatchEvent(new Event('visibilitychange')) })
+  await page.waitForTimeout(100)
+  const n = await draws(page); await page.waitForTimeout(5000); assert.equal(await draws(page), n, 'paints while hidden')
+  await page.close(); console.log('stage OK')
+
+  const flat = await open({ webgl: false })
+  assert.equal(await flat.page.locator('.portrait[data-3d]').count(), 0)
+  assert.equal(await flat.page.locator('.card .miniature svg').count(), 13)
+  assert.equal(await flat.page.locator('.hint').isVisible(), false)
+  await flat.page.locator('.cards.whole .card').nth(2).click(); await flat.page.locator('[type=submit]').click(); await flat.page.waitForTimeout(300)
+  assert.equal(flat.state.writes, 1)
+  await flat.page.screenshot({ path: resolve(root, 'dist/cat3d/wardrobe-flat.png') })
+  await flat.page.close(); console.log('fallback OK')
+
+  // The view behind the chat's right-click menu: the same page, talking to an MCP Apps host.
+  const sdk = await readFile(createRequire(import.meta.url).resolve('@modelcontextprotocol/ext-apps/app-with-deps'), 'base64')
+  const html = (await readFile(resolve(dir, 'wardrobe.html'), 'utf8')).replace('@modelcontextprotocol/ext-apps', () => 'data:text/javascript;base64,'+sdk) // Cindy supplies the SDK
+  const host = await browser.newPage({ viewport: { width: 760, height: 660 } })
+  host.on('pageerror', e => errors.push(e.message))
+  await host.route('http://pet.test/**', r => new URL(r.request().url()).pathname === '/wardrobe.html' ? r.fulfill({ contentType: 'text/html', body: html })
+    : r.fulfill({ contentType: 'text/html', body: `<body style="margin:0"><script>
+      let value = { nickname: '' }; window.calls = []
+      addEventListener('message', ({ data, source }) => {
+        if (data?.method === 'ui/notifications/size-changed') window.size = data.params
+        if (data?.id === undefined || !data.method) return
+        let result = {}
+        if (data.method === 'ui/initialize') result = { protocolVersion: data.params.protocolVersion, hostInfo: { name: 'test', version: '1' }, hostCapabilities: { serverTools: {} }, hostContext: { theme: 'dark', locale: 'zh-CN' } }
+        if (data.method === 'tools/call') {
+          const args = data.params.arguments; window.calls.push(args)
+          if (args.operation === 'update') value = { ...value, ...args.patch }
+          result = { content: [], structuredContent: { ok: true, state: { value } } }
+        }
+        source.postMessage({ jsonrpc: '2.0', id: data.id, result }, '*')
+      })</script><iframe src="/wardrobe.html" style="border:0;width:100%;height:650px"></iframe>` }))
+  await host.goto('http://pet.test/'); const view = host.frameLocator('iframe')
+  await view.locator('fieldset:enabled').waitFor({ timeout: 5000 })
+  await view.locator('.portrait[data-3d]').waitFor()
+  await view.locator('.cards.whole .card').nth(4).click(); await view.locator('[type=submit]').click(); await host.waitForTimeout(400)
+  assert.equal((await host.evaluate(() => window.calls)).filter(c => c.operation === 'update').length, 1)
+  assert.equal((await host.evaluate(() => window.calls)).at(-1).patch.pattern, 'calico')
+  console.log('view OK', await host.evaluate(() => window.size))
+  await host.screenshot({ path: resolve(root, 'dist/cat3d/wardrobe-view.png') }); await host.close()
+
+  for (const locale of Object.keys(locales)) for (const [width, height] of [[656, 620], [320, 900]]) {
+    const { page } = await open({ locale, width, height })
+    assert.equal(await page.locator('h1').textContent(), locales[locale].ui.pageTitle)
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), locale+' overflows')
+    const cut = await page.evaluate(() => [...document.querySelectorAll('.card > span:last-child, .studio-page h2')].filter(e => e.scrollWidth > e.clientWidth).map(e => e.textContent))
+    if (cut.length) console.log(locale, width, 'shortened:', cut.join(' | '))
+    if (locale === 'de') await page.screenshot({ path: resolve(root, `dist/cat3d/wardrobe-de-${width}.png`) })
+    await page.close()
+  }
+  assert.deepEqual(errors, [])
+  console.log('PASS')
+} finally { await browser.close() }

@@ -1,6 +1,6 @@
 import type { Profile } from './profile.ts'
 
-export function sameAppearance(a: Profile, b: Profile) {
+export function sameAppearance(a: Omit<Profile, 'nickname'>, b: Omit<Profile, 'nickname'>) {
   return a.fur === b.fur && a.eyes === b.eyes && a.pattern === b.pattern && a.collar === b.collar
 }
 

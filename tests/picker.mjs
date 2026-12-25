@@ -3,7 +3,7 @@ import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
 import {resolve} from 'node:path'
 import {readFile, mkdir} from 'node:fs/promises'
-const dist=resolve(import.meta.dirname,'../dist'),dir=resolve(dist,'composer'),out=resolve(dist,'settings-revision')
+const dist=resolve(import.meta.dirname,'../dist'),dir=resolve(dist,process.argv.includes('--3d')?'composer-3d':'composer'),out=resolve(dist,'settings-revision')
 await mkdir(out,{recursive:true})
 const manifest=JSON.parse(await readFile(resolve(dir,'ghost.json')))
 assert.deepEqual(manifest.mcpApps.host.composerPet.menu.map(x=>x.id),['wardrobe'])

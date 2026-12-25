@@ -1,10 +1,10 @@
 // Owns the canvas, the clock and every spring. mascot.ts and winterCatCarry.ts
 // keep deciding what the cat does. This file only decides how the body gets there.
-import { ginger, charcoal, contrast, ink } from '../coat.ts'
-import { initial, patterns, collars, type Profile } from '../profile.ts'
+import { initial, collars } from '../profile.ts'
 import type { Reaction } from '../reactions.ts'
 import { greetings, moods, pulses, reaction, type Clip, type Expression, type Greeting, type Mood } from './clips.ts'
-import { createRenderer, type Fx, type Look, type Renderer } from './gl.ts'
+import { createRenderer, type Fx, type Renderer } from './gl.ts'
+import { lookOf, rgb, type Coat } from './look.ts'
 import { DEG, clamp, dot, size, smooth, wrap, type V3 } from './math.ts'
 import { C, FP, FS, H, HEAD, HJ, HK, HP, M, N, SIZE, TAIL, TL, createRig, poses, type PoseName } from './rig.ts'
 
@@ -14,37 +14,10 @@ const REST_YAW = -40 * DEG, REST_HEAD = -9 * DEG
 const SLEEP_YAW = -50 * DEG
 const BREATH_MS = 4800, BREATH_FPS = 15
 
-export type Coat = Omit<Profile, 'nickname'>
 type Point = { x: number, y: number }
 type Spring = { x: number, v: number }
 const spring = (x = 0): Spring => ({ x, v: 0 })
-
-const rgb = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
-const blend = (a: number[], b: number[], t: number) => a.map((v, i) => v + (b[i] - v) * t)
 const cream = rgb('#f6efdf'), outline = rgb('#887f82'), dots = rgb('#63575d')
-
-function lookOf(cat: Coat, dark: boolean): Look {
-  const fur = rgb(cat.fur), line = rgb(ink(cat.fur))
-  const luminous = ink(cat.fur) === '#fbf9f4', calico = cat.pattern === 'calico'
-  const pads = rgb(contrast(cat.fur, '#e8838c') >= 2 ? '#e8838c' : luminous ? '#ffbfc5' : '#8e2849')
-  const darkIris = contrast(cat.eyes, '#1c1b21') < 2.4
-  const near = calico ? Math.min(contrast(ginger, cat.eyes), contrast(charcoal, cat.eyes)) : contrast(cat.fur, cat.eyes)
-  const [uRimA, uRimB, uRimC] = (dark ? ['#91c5e3', '#847888', '#efa397'] : ['#7891ad', '#5e555e', '#ac7b78']).map(rgb)
-  return {
-    fur,
-    coat: {
-      // In the order of the materials in rig.ts. 1–4 are the coat's own colours, 6 is the inner ear.
-      uPal: [fur, rgb('#fbf9f4'), blend(fur, line, .42), rgb(ginger), rgb(charcoal), rgb('#d83a43'), blend(fur, pads, luminous ? .30 : .38),
-        ...['#218c83', '#9472be', '#e3e6ec', '#6b7280', '#bb98db'].map(rgb), pads].flat(),
-      uPattern: patterns.indexOf(cat.pattern),
-      uEye: rgb(cat.eyes), uPupil: rgb(darkIris ? '#100e14' : '#1c1b21'), uInk: calico ? rgb('#19171e') : near < 2.6 ? rgb(ink(cat.eyes)) : line,
-      uNose: rgb(cat.pattern === 'bib' || contrast(cat.fur, '#a75460') >= 3 && !luminous ? '#a75460' : ink(cat.fur)),
-      uEyeRim: near < 1.35 ? .84 : near < 2.6 ? .58 : 0, uGloss: darkIris ? 1 : 0,
-      uShade: luminous ? .70 : .87, uSheen: luminous ? .045 : .02,
-    },
-    edge: { uRimA, uRimB, uRimC, uLine: blend(fur, line, luminous ? .34 : .52) },
-  }
-}
 
 // cubic-bezier(.2,.82,.24,1), the hose curve shared by every joint in reactions.ts
 const hose = (() => {
@@ -108,6 +81,7 @@ export function createStage(el: HTMLElement) {
   const options = document.documentElement.dataset
   // Only the demo page sets these. The chat page always uses the nominal size.
   const zoom = Number(options.zoom) || 1, larger = () => Number(options.size) || 1
+  const stool = 'stool' in el.dataset
 
   const rig = createRig()
   let look = lookOf(initial, false), collar = collars.indexOf(initial.collar)
@@ -123,6 +97,9 @@ export function createStage(el: HTMLElement) {
   const feet = new Float64Array(4).fill(REST_YAW), steps: ({ from: number, to: number, at: number } | null)[] = [null, null, null, null]
   const chest = spring(REST_YAW), hip = spring(REST_YAW), skull = { yaw: spring(REST_HEAD), pitch: spring() }
   let heading = REST_YAW, rise = 0
+  // The turntable of the wardrobe. It stays where it was let go.
+  const view = spring()
+  let turning = false, homing = false, turnedAt = 0
   const charm = spring(), squash = spring(), sway = spring(), spin = spring()
   const lids = [moods.open.slice(), moods.open.slice()], gaze = { x: 0, y: 0 }
   const face = { uLid: new Float32Array(8), uIris: new Float32Array(8), uArc: new Float32Array(2), uTongue: 0 }
@@ -132,11 +109,13 @@ export function createStage(el: HTMLElement) {
   let world: Point | null = null, drift = { x: 0, y: 0 }
   let asleepAt = 0, settledAsleep = false, taps: { at: number, side: number }[] = [], tapSide = 0
   let thinking = false, touch: Point | null = null, spot: Point | null = null
-  let headBox = { x: 0, y: 43.5 }, page: { w: number, h: number, x: number, y: number } | null = null
+  let headBox = { x: 0, y: 43.5 }, page: { w: number, h: number, x: number, y: number, k: number } | null = null
 
   const now = () => performance.now()
   const has = (name: string) => el.hasAttribute('data-' + name)
   const css = (name: string) => parseFloat(el.style.getPropertyValue(name)) || 0
+  /** The wardrobe lifts the cat by its margin, in px of the page. */
+  const lifted = () => parseFloat(el.style.marginBottom) || 0
   /** Page coordinates in cat units. */
   const toCat = (p: Point) => ({ x: (p.x-ORIGIN_X)/UNIT/larger(), y: (37-p.y)/UNIT/larger() })
   /** From the middle of the head to a point on the page, in CSS px, y down. */
@@ -228,15 +207,15 @@ export function createStage(el: HTMLElement) {
     const dt = last ? clamp((t-last)/1000, 1/480, .1) : 1/60, s = settle(t), { air, sleeping } = s
     last = t; dirty = false
     if (reduced) playing = []
-    let energy = Math.max(body(dt, s), gestures(t, dt), aim(t, dt, s), ornaments(dt, air))
+    let energy = Math.max(body(dt, s), gestures(t, dt), glide(dt), aim(t, dt, s), ornaments(dt, air))
     compose(t, dt, s)
 
     const angle = air ? parseFloat(el.style.rotate) || 0 : 0
     const [tx, ty = 0] = (el.style.translate || '0px 0px').split(' ').map(n => parseFloat(n) || 0)
     const [px, py = .5] = air && el.style.transformOrigin ? el.style.transformOrigin.split(' ').map(n => parseFloat(n)/100) : [.5, .5]
     const root = {
-      chest: chest.x + spin.x + o[O.hyaw]*DEG*.16, hip: hip.x + spin.x*.8, feet,
-      x: tx/UNIT, y: -ty/UNIT, roll: -angle, px: px*86-41, py: 84-py*84,
+      chest: view.x + chest.x + spin.x + o[O.hyaw]*DEG*.16, hip: view.x + hip.x + spin.x*.8, feet: feet.map(yaw => view.x + yaw),
+      x: tx/UNIT, y: (lifted()/(page?.k ?? 1)-ty)/UNIT, roll: -angle, px: px*86-41, py: 84-py*84,
       sway: sway.x, shake: o[O.shake], tail: (o[O.tail]*1.15 - (air ? css('--tail-swish') : 0))*DEG, curl: o[O.curl], raise: clamp(o[O.raise],0,1),
       drift: reduced ? { x: 0, y: 0 } : drift,
     }
@@ -246,14 +225,14 @@ export function createStage(el: HTMLElement) {
     // Ears sit a touch lower on a sleeping or falling cat.
     const droop = (s.napping ? .10 : has('falling') ? .22 : 0) + Math.abs(o[O.shake])*.012
     const head = {
-      yaw: clamp(skull.yaw.x + (o[O.hx]*1.7+o[O.hyaw])*DEG, -turned, turned) + spin.x*.6, pitch: skull.pitch.x + (-o[O.hy]*.7+o[O.hpitch])*DEG,
+      yaw: view.x + clamp(skull.yaw.x + (o[O.hx]*1.7+o[O.hyaw])*DEG, -turned, turned) + spin.x*.6, pitch: skull.pitch.x + (-o[O.hy]*.7+o[O.hpitch])*DEG,
       roll: -(o[O.hr] + o[O.shake]*1.15)*DEG,
       ears: [o[O.earL]*DEG + droop, o[O.foldL], o[O.earR]*DEG + droop, o[O.foldR]],
     }
     const hind = s.held ? .35 : 0
     const cat = rig.build(out, root, head, {
       collar, bell: charm.x - angle*.4, bow: -Math.abs(charm.x)*.35 + charm.x*.15, scarf: charm.x*1.2 - angle*.5,
-      pads: [o[O.padL], o[O.padR], hind, hind],
+      pads: [o[O.padL], o[O.padR], hind, hind], stool: stool ? clamp(1-root.y/16, 0, 1) : null,
     }, reduced ? 0 : dt, air ? .55 : sleeping ? .35 : 0)
     headBox = { x: cat.head[0], y: cat.head[1] }
     energy = Math.max(energy, cat.energy*.07, expression(t, dt, s, cat.axes))
@@ -366,6 +345,15 @@ export function createStage(el: HTMLElement) {
     }
   }
 
+  /** The turntable runs out on its own and comes to rest at the front if it ends up close. */
+  function glide(dt: number) {
+    if (turning) return 0
+    view.x = wrap(view.x)
+    if (homing || Math.abs(view.v) < 1 && Math.abs(view.x) < 16*DEG) { springTo(view, 0, 9, 1, dt); return Math.max(Math.abs(view.x)*20, Math.abs(view.v)*2) }
+    view.v *= Math.exp(-dt/.28); view.x += view.v*dt
+    return Math.abs(view.v)*2
+  }
+
   // ————— Attention: eyes first, then skull, then shoulders, hips and feet —————
   function aim(t: number, dt: number, s: State) {
     const target = t < caretUntil ? caret : pointer, carried = has('carry')
@@ -379,12 +367,15 @@ export function createStage(el: HTMLElement) {
       const [dx, dy] = fromHead(target)
       // Screen to space. A pointer beside the cat is level with it. Only one that
       // came around the side and rose past the ears is treated as being behind.
-      if (behind ? dy > -20 : dy < -32 && Math.abs(dx) > 26 && away > 40*DEG) behind = !behind
-      const depth = behind ? Math.max(-120, 26 + (dy+20)*1.35) : 34
+      if (stool) behind = false
+      else if (behind ? dy > -20 : dy < -32 && Math.abs(dx) > 26 && away > 40*DEG) behind = !behind
+      const depth = behind ? Math.max(-120, 26 + (dy+20)*1.35) : stool ? 90 : 34
       want = Math.atan2(dx, depth)
       pitch = clamp(Math.atan2(-dy, Math.hypot(dx, Math.max(30, Math.abs(depth)))), -34*DEG, 40*DEG)*(behind ? .35 : 1)
       body = want - Math.sign(wrap(want))*20*DEG
-      eager = true
+      eager = !stool
+      // On show it keeps its seat, and its face never turns away for good.
+      if (stool) { body = REST_YAW; want = clamp(want, -30*DEG, 30*DEG)-view.x }
       // Back turned and nothing moves: check over the shoulder now and then.
       if (idle) { want = chest.x + peekSide*98*DEG; pitch = .04 }
       else if (behind) looksAt = movedAt + 1150
@@ -503,7 +494,7 @@ export function createStage(el: HTMLElement) {
   const stroke = (x: number, y: number, r: number, color: number[], alpha = 1, x2 = x, y2 = y, soft = 0): Fx => ({ uSeg: [x, y, x2, y2], uR: r, uSoft: soft, uTint: [...color, alpha] })
   function paint(t: number, cat: ReturnType<typeof rig.build>, s: State, root: Point) {
     const under: Fx[] = [], over: Fx[] = []
-    if (!s.air) {
+    if (!s.air && !stool) {
       const half = s.sleeping || s.name === 'bow' ? 15 : 11.5, x = root.x+3
       under.push(stroke(x-half, -.5, 17, [0,0,0], .30, x+half, -.5, 4.6))
     }
@@ -525,11 +516,11 @@ export function createStage(el: HTMLElement) {
     }
     // Reading the layout is only needed again after the page was resized.
     if (!page) {
-      const box = canvas.getBoundingClientRect()
-      page = { w: box.width || innerWidth, h: box.height || innerHeight, x: el.offsetLeft+ORIGIN_X-box.left, y: box.bottom-el.offsetTop-el.offsetHeight }
+      const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight, k = el.offsetWidth/38 || 1
+      page = { w, h, x: el.offsetLeft+ORIGIN_X*k, y: h-el.offsetTop-el.offsetHeight-lifted(), k }
     }
     const dpr = (window.devicePixelRatio || 1)*zoom, pixels = (n: number) => Math.max(1, Math.round(n*dpr))
-    renderer!.draw(cat.mesh, cat.verts, cat.indices, look, face, pixels(page.w), pixels(page.h), dpr, UNIT*dpr*larger(), page.x*dpr, page.y*dpr, under, over)
+    renderer!.draw(cat.mesh, cat.verts, cat.indices, look, face, pixels(page.w), pixels(page.h), dpr, UNIT*dpr*page.k*larger(), page.x*dpr, page.y*dpr, under, over)
   }
 
   // ————— Inputs —————
@@ -563,7 +554,7 @@ export function createStage(el: HTMLElement) {
     try { renderer = createRenderer(canvas) } catch { renderer = null }
     if (renderer) { live = true; attach(); restart() }
   }, { signal })
-  function attach() { el.setAttribute('data-3d', ''); canvas.hidden = false; page = null; if (!canvas.isConnected) document.body.append(canvas) }
+  function attach() { el.setAttribute('data-3d', ''); canvas.hidden = false; page = null; if (!canvas.isConnected) el.after(canvas) }
   // The SVG cat has been tracking the same state all along. Just show it.
   function fallBack() { live = false; halt(); el.removeAttribute('data-3d'); canvas.hidden = true }
   function restart() { rig.rest(); last = 0; blink(); work(); wake() }
@@ -571,7 +562,20 @@ export function createStage(el: HTMLElement) {
 
   return {
     get live() { return live },
-    coat(cat: Coat, dark: boolean) { look = lookOf(cat, dark); collar = collars.indexOf(cat.collar); wake() },
+    coat(cat: Coat, dark: boolean) {
+      const next = collars.indexOf(cat.collar)
+      if (next !== collar) charm.v += 7 // put on with a swing
+      look = lookOf(cat, dark); collar = next; wake()
+    },
+    front() { homing = true; wake() },
+    /** Turns the seat by hand, in radians. Without an angle it is let go. */
+    turn(by?: number) {
+      const t = now()
+      turning = by !== undefined; homing = false
+      if (by !== undefined) { view.x += by; view.v = clamp(by/Math.max(.008, (t-turnedAt)/1000), -9, 9); turnedAt = t }
+      else if (reduced || t-turnedAt > 60) view.v = 0
+      wake()
+    },
     visible(next: boolean) {
       if (next === visible) return
       visible = next

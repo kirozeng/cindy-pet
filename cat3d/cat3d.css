@@ -1,4 +1,4 @@
-.cat3d { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cat3d { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .cat3d[hidden] { display: none; }
 /* display:none also stops every keyframe of the flat cat. */
 .winter-mascot[data-3d] > svg { display: none; }
