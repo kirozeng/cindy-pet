@@ -80,10 +80,10 @@ export type Root = {
   drift: { x: number, y: number }         // how far the whole page moved since the last frame
 }
 export type HeadPose = { yaw: number, pitch: number, roll: number, ears: number[] } // ears: L out, L back, R out, R back
-export type Extras = { collar: number, bell: number, bow: number, scarf: number, pads: number[], stool: number | null } // stool: how much of the cat's weight rests on it
+export type Extras = { collar: number, bell: number, bow: number, scarf: number, pads: number[] }
 
 // Materials 0–4 are told apart in the shader, the rest index the palette directly.
-const FUR = 0, SKULL = 1, EAR = 2, LEG = 3, BRUSH = 4, RED = 5, SCARF = 7, BOW = 8, BELL = 9, CLAPPER = 10, WING = 11, PAD = 12, CUSHION = 13, WOOD = 14
+const FUR = 0, SKULL = 1, EAR = 2, LEG = 3, BRUSH = 4, RED = 5, SCARF = 7, BOW = 8, BELL = 9, CLAPPER = 10, WING = 11, PAD = 12
 
 // Closed shapes that only ever get moved around: position and normal per vertex.
 type Shell = { data: Float32Array, rows: number, columns: number }
@@ -107,13 +107,6 @@ const skull = shell(24, 36, p => {
   const muzzle = Math.max(0, z) * Math.exp(-((x / .36) ** 2) - (((y + .30) / .30) ** 2)) * 3.4
   return [x * 25.4 * cheek, y * 20.8, z * 20.6 + muzzle]
 })
-
-// A round seat, flat on top. Its top is the ledge.
-const cushion = shell(16, 40, p => {
-  const e = 3.2, k = (Math.hypot(p[0], p[2]) ** e + Math.abs(p[1]) ** e) ** (-1 / e)
-  return [p[0] * k * 27, p[1] * k * 5, p[2] * k * 27]
-})
-const X: V3 = [1, 0, 0], Y: V3 = [0, 1, 0], Z: V3 = [0, 0, 1]
 
 // A hose starts and ends in a dome: sine and cosine of the latitude of each ring.
 const dome = [25, 55, 90].map(lat => [Math.sin(lat * DEG), Math.max(1e-3, Math.cos(lat * DEG))])
@@ -336,11 +329,6 @@ export function createRig() {
       }), 12, 14, EAR, axes[2], 0, .46)
       // x keeps the patch colour of that side, z runs up the ear, detail tells its front.
       for (let o = first*STRIDE; o < verts*STRIDE; o += STRIDE) { mesh[o+10] = mesh[o+8]; mesh[o+8] = mesh[o+6]; mesh[o+6] = m }
-    }
-    if (extra.stool !== null) {
-      stamp(cushion, [0, -4.6, 0], X, Y, Z, CUSHION, extra.stool)
-      hose([[0, -8, 0, 4.6], [0, -20, 0, 3.4], [0, -36, 0, 5.4]], 6, 14, WOOD, Z)
-      stamp(cushion, [0, -38, 0], scale(X, .68), scale(Y, .5), scale(Z, .68), WOOD)
     }
     if (extra.collar) collar(extra.collar, chest, neck, root.chest, head.yaw, root.roll, extra)
 

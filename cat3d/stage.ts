@@ -81,7 +81,7 @@ export function createStage(el: HTMLElement) {
   const options = document.documentElement.dataset
   // Only the demo page sets these. The chat page always uses the nominal size.
   const zoom = Number(options.zoom) || 1, larger = () => Number(options.size) || 1
-  const stool = 'stool' in el.dataset
+  const show = 'show' in el.dataset // in the wardrobe
 
   const rig = createRig()
   let look = lookOf(initial, false), collar = collars.indexOf(initial.collar)
@@ -232,7 +232,7 @@ export function createStage(el: HTMLElement) {
     const hind = s.held ? .35 : 0
     const cat = rig.build(out, root, head, {
       collar, bell: charm.x - angle*.4, bow: -Math.abs(charm.x)*.35 + charm.x*.15, scarf: charm.x*1.2 - angle*.5,
-      pads: [o[O.padL], o[O.padR], hind, hind], stool: stool ? clamp(1-root.y/16, 0, 1) : null,
+      pads: [o[O.padL], o[O.padR], hind, hind],
     }, reduced ? 0 : dt, air ? .55 : sleeping ? .35 : 0)
     headBox = { x: cat.head[0], y: cat.head[1] }
     energy = Math.max(energy, cat.energy*.07, expression(t, dt, s, cat.axes))
@@ -367,15 +367,15 @@ export function createStage(el: HTMLElement) {
       const [dx, dy] = fromHead(target)
       // Screen to space. A pointer beside the cat is level with it. Only one that
       // came around the side and rose past the ears is treated as being behind.
-      if (stool) behind = false
+      if (show) behind = false
       else if (behind ? dy > -20 : dy < -32 && Math.abs(dx) > 26 && away > 40*DEG) behind = !behind
-      const depth = behind ? Math.max(-120, 26 + (dy+20)*1.35) : stool ? 90 : 34
+      const depth = behind ? Math.max(-120, 26 + (dy+20)*1.35) : show ? 90 : 34
       want = Math.atan2(dx, depth)
       pitch = clamp(Math.atan2(-dy, Math.hypot(dx, Math.max(30, Math.abs(depth)))), -34*DEG, 40*DEG)*(behind ? .35 : 1)
       body = want - Math.sign(wrap(want))*20*DEG
-      eager = !stool
+      eager = !show
       // On show it keeps its seat, and its face never turns away for good.
-      if (stool) { body = REST_YAW; want = clamp(want, -30*DEG, 30*DEG)-view.x }
+      if (show) { body = REST_YAW; want = clamp(want, -30*DEG, 30*DEG)-view.x }
       // Back turned and nothing moves: check over the shoulder now and then.
       if (idle) { want = chest.x + peekSide*98*DEG; pitch = .04 }
       else if (behind) looksAt = movedAt + 1150
@@ -494,7 +494,7 @@ export function createStage(el: HTMLElement) {
   const stroke = (x: number, y: number, r: number, color: number[], alpha = 1, x2 = x, y2 = y, soft = 0): Fx => ({ uSeg: [x, y, x2, y2], uR: r, uSoft: soft, uTint: [...color, alpha] })
   function paint(t: number, cat: ReturnType<typeof rig.build>, s: State, root: Point) {
     const under: Fx[] = [], over: Fx[] = []
-    if (!s.air && !stool) {
+    if (!s.air) {
       const half = s.sleeping || s.name === 'bow' ? 15 : 11.5, x = root.x+3
       under.push(stroke(x-half, -.5, 17, [0,0,0], .30, x+half, -.5, 4.6))
     }

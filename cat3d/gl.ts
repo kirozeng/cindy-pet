@@ -4,7 +4,7 @@
 // Everything is drawn in "cat units": the 86 × 84 space of the SVG cat, y up,
 // origin on the ledge. Orthographic, so the head never changes size.
 export const STRIDE = 11 // position 3, normal 3, material-space 3, material, detail
-export const MAX_VERTS = 10000
+export const MAX_VERTS = 9000
 
 type Uniforms = Record<string, number | ArrayLike<number>>
 /** Shader inputs by name: the coat changes when the cat is dressed, the face every frame. */
@@ -39,7 +39,7 @@ const sceneFs = `#version 300 es
 precision highp float; precision highp int;
 in vec3 vNor; in vec3 vUv; flat in int vMat; in float vDetail; in float vDepth;
 layout(location=0) out vec4 oColor; layout(location=1) out vec4 oData;
-uniform vec3 uPal[15]; uniform int uPattern;
+uniform vec3 uPal[13]; uniform int uPattern;
 uniform vec3 uEye, uPupil, uInk, uNose; uniform float uEyeRim, uGloss, uShade, uSheen, uTongue;
 uniform vec4 uLid[2]; uniform vec4 uIris[2]; uniform float uArc[2];
 float cover(float d){ return clamp(.5 - d/max(fwidth(d),1e-4), 0., 1.); }
@@ -66,7 +66,7 @@ vec3 faceCoat(vec3 p, vec3 base){
     float d = abs(p.x) - w;
     return mix(base, uPal[1], cover(d)*step(0.,p.z+4.)*step(.05,w));
   }
-  if(uPattern==3){
+  if(uPattern>=3){
     float a = length((p-vec3(-17.,9.,5.))/vec3(17.5,16.5,21.))-1.;
     float b = length((p-vec3(18.,11.,-2.))/vec3(16.5,17.5,23.))-1.;
     base = mix(base, uPal[3], cover(a)); return mix(base, uPal[4], cover(b));
@@ -81,9 +81,10 @@ vec3 bodyCoat(vec3 tube, vec3 base){
     return mix(base, uPal[2], cover(s)*step(a,.7)*step(.04,uv.x)*step(uv.x,.8));
   }
   if(uPattern==2) return mix(base, uPal[1], cover(.62 - a - .14*smoothstep(.45,.85,uv.x)));
-  if(uPattern==3){
-    float p = length(vec2((uv.x-.30)*3.6, (uv.y+.24)*2.3))-.50;
-    float q = length(vec2((uv.x-.68)*4.2, (uv.y-.36)*2.4))-.55;
+  if(uPattern>=3){
+    float grow = uPattern==4 ? .32 : 0.; // a cow cat has fewer colours and larger patches
+    float p = length(vec2((uv.x-.30)*3.6, (uv.y+.24)*2.3))-.50-grow;
+    float q = length(vec2((uv.x-.68)*4.2, (uv.y-.36)*2.4))-.55-grow;
     base = mix(base, uPal[3], cover(p)); return mix(base, uPal[4], cover(q));
   }
   return base;
@@ -132,7 +133,7 @@ void main(){
   if(m==0) col = bodyCoat(vUv, uPal[0]);
   else if(m==1){ col = faceCoat(vUv, uPal[0]); if(vUv.z>0.) col = eyes(col, vUv); }
   else if(m==2){ // ears, inner surface slightly warmer
-    vec3 side = uPattern==3 ? (vUv.x<0.?uPal[3]:uPal[4]) : uPal[0];
+    vec3 side = uPattern>=3 ? (vUv.x<0.?uPal[3]:uPal[4]) : uPal[0];
     float in_ = cover(max(abs(vUv.y)-.60*(1.-vUv.z*.9), vUv.z-.80));
     col = mix(side, uPal[6], in_*step(.0,vDetail)*.9);
   }
@@ -144,8 +145,9 @@ void main(){
   else if(m==4){ // tail
     col = uPal[0];
     if(uPattern==1) col = mix(col, uPal[2], cover(abs(fract(vUv.x*6.)-.5)-.17));
+    if(uPattern==4) col = uPal[4];
   }
-  else { col = uPal[m]; if(m==7 && vDetail>.5) col = mix(col, vec3(.737,.894,.831), cover(abs(abs(vUv.x-.76)-.13)-.045)); if(m==13) col *= 1.-.26*vDetail*step(0.,vUv.y)*(1.-smoothstep(12.,27.,length(vUv.xz))); }
+  else { col = uPal[m]; if(m==7 && vDetail>.5) col = mix(col, vec3(.737,.894,.831), cover(abs(abs(vUv.x-.76)-.13)-.045)); }
   // Cartoon light: one soft-edged shadow step and a faint top plane.
   float l = dot(n, normalize(vec3(-.42,.78,.52)));
   float lit = smoothstep(-.20,-.08,l);

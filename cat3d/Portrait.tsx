@@ -16,10 +16,10 @@ function createStudio() {
   const body = -40*DEG, root = { chest: body, hip: body, feet: new Float64Array(4).fill(body), x: 0, y: 0, roll: 0, px: 0, py: 0, sway: 0, shake: 0, tail: 0, curl: 0, raise: 0, drift: { x: 0, y: 0 } }
   return {
     get lost() { return canvas.getContext('webgl2')!.isContextLost() },
-    /** Frames the picture around x, y and so many cat units across. */
-    draw(to: HTMLCanvasElement, cat: Coat, dark: boolean, [x, y, across]: Frame) {
-      const { width: w, height: h } = to, unit = w/across
-      const head = { yaw: -9*DEG, pitch: 0, roll: 0, ears: [0, 0, 0, 0] }, extra = { collar: collars.indexOf(cat.collar), bell: 0, bow: 0, scarf: 0, pads: [0, 0, 0, 0], stool: null }
+    /** Frames the picture around x, y with room for so many cat units each way. */
+    draw(to: HTMLCanvasElement, cat: Coat, dark: boolean, [x, y, across, tall]: Frame) {
+      const { width: w, height: h } = to, unit = Math.min(w/across, h/tall)
+      const head = { yaw: -9*DEG, pitch: 0, roll: 0, ears: [0, 0, 0, 0] }, extra = { collar: collars.indexOf(cat.collar), bell: 0, bow: 0, scarf: 0, pads: [0, 0, 0, 0] }
       const { mesh, verts, indices } = rig.build(poses.sit, root, head, extra, 0, 0)
       renderer.draw(mesh, verts, indices, lookOf(cat, dark), face, w, h, 1, unit, w/2-x*unit, h/2-y*unit, [], [])
       const pen = to.getContext('2d')!
@@ -29,8 +29,8 @@ function createStudio() {
 }
 let studio: ReturnType<typeof createStudio>
 
-export type Frame = [x: number, y: number, across: number]
-export const frames = { whole: [6, 36, 122], face: [1, 50, 110], neck: [3, 24, 72] } satisfies Record<string, Frame>
+export type Frame = [x: number, y: number, across: number, tall: number]
+export const frames = { whole: [6, 34, 104, 100], face: [1, 50, 84, 80] } satisfies Record<string, Frame>
 
 /** A still of the 3D cat. Without WebGL2 the flat one sits in for it. */
 export function Portrait({ cat, dark, frame }: { cat: Coat, dark: boolean, frame: Frame }) {

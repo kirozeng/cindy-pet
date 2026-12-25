@@ -90,7 +90,7 @@ await settings(trial, [cat3d])
 for (const file of ['ghost.json', ...Object.keys(locales).map(locale => 'locales/' + locale + '.json')]) {
   const value = JSON.parse(await readFile(resolve(trial, file), 'utf8'))
   if (value.name) value.name += ' 3D'
-  if (file === 'ghost.json') value.version = '0.1.5-3d.3'
+  if (file === 'ghost.json') value.version = '0.1.5-3d.4'
   await writeFile(resolve(trial, file), JSON.stringify(value, null, 2) + '\n')
 }
 // 对照演示页。两种聊天页和 SDK 都内嵌，双击即可打开。

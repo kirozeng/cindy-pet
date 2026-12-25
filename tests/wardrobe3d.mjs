@@ -4,6 +4,8 @@ import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
 import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
+import { lookOf } from '../cat3d/look.ts'
+import { presets } from '../profile.ts'
 const root = resolve(import.meta.dirname, '..'), dir = resolve(root, 'dist/composer-3d')
 const locales = JSON.parse(await readFile(resolve(root, 'locales.json')))
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' })
@@ -37,11 +39,15 @@ async function open({ locale = 'zh-CN', width = 760, height = 620, webgl = true 
 }
 const draws = page => page.evaluate(() => window.draws)
 
+// A white cow cat must not look like a plain white one. A dark one keeps its white bib.
+const cow = fur => lookOf({ ...presets[3], fur }, false).coat.uPattern
+assert.equal(cow('#f9eee0'), 4); assert.equal(cow('#ffffff'), 4); assert.equal(cow(presets[3].fur), 2)
+
 try {
   const { page, state } = await open()
   assert.equal(await page.evaluate(() => window.contexts), 2, 'one context for the cat, one for all the pictures')
   assert.equal(await page.locator('.portrait[data-3d]').count(), 1)
-  assert.equal(await page.locator('canvas.still').count(), 13)
+  assert.equal(await page.locator('canvas.still').count(), 9)
 
   // Turning changes the picture, is not a tap, and hides the hint.
   const stage = page.locator('.landscape'), box = await stage.boundingBox(), x = box.x+box.width/2, y = box.y+box.height*.55
@@ -58,10 +64,10 @@ try {
   await page.mouse.up()
   await page.waitForFunction(() => !parseFloat(document.querySelector('.portrait').style.marginBottom), null, { timeout: 4000 })
 
-  // A choice repaints the pictures of the user's own cat, and only saving writes it.
+  // The samples stay as they are, the cat changes, and only saving writes it.
   const face = () => page.locator('.card canvas').nth(5).evaluate(c => c.toDataURL()), was = await face()
   await page.locator('.cards.whole .card').nth(1).click(); await page.waitForTimeout(100)
-  assert.notEqual(await face(), was)
+  assert.equal(await face(), was)
   assert.equal(await page.locator('.cards.whole [aria-pressed=true]').count(), 1)
   await page.fill('#nickname', 'Mai'); assert.equal(state.writes, 0)
   await page.locator('[type=submit]').click(); await page.waitForTimeout(300)
@@ -79,7 +85,7 @@ try {
 
   const flat = await open({ webgl: false })
   assert.equal(await flat.page.locator('.portrait[data-3d]').count(), 0)
-  assert.equal(await flat.page.locator('.card .miniature svg').count(), 13)
+  assert.equal(await flat.page.locator('.card .miniature svg').count(), 9)
   assert.equal(await flat.page.locator('.hint').isVisible(), false)
   await flat.page.locator('.cards.whole .card').nth(2).click(); await flat.page.locator('[type=submit]').click(); await flat.page.waitForTimeout(300)
   assert.equal(flat.state.writes, 1)
