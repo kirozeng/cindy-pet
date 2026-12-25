@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
+import { copyFile, cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { build } from 'esbuild'
 import { resolve } from 'node:path'
 
@@ -78,6 +78,17 @@ await writeFile(resolve(dist, 'cindy-pet-preview.html'), preview)
 await mkdir(resolve(dist, 'cat3d'), { recursive: true })
 const pet3d = await page('pet.tsx', [cat3d])
 await writeFile(resolve(dist, 'cat3d', 'pet-3d.html'), pet3d)
+// 实机试用版：与聊天版同一套清单和后台，只把猫换成 3D 页面。名称带 3D，便于和正式版区分。
+const trial = resolve(dist, 'composer-3d'), chat = resolve(dist, 'composer')
+await rm(trial, { recursive: true, force: true })
+await cp(chat, trial, { recursive: true })
+await writeFile(resolve(trial, 'pet.html'), pet3d)
+for (const file of ['ghost.json', ...Object.keys(locales).map(locale => 'locales/' + locale + '.json')]) {
+  const value = JSON.parse(await readFile(resolve(trial, file), 'utf8'))
+  if (value.name) value.name += ' 3D'
+  if (file === 'ghost.json') value.version = '0.1.5-3d.1'
+  await writeFile(resolve(trial, file), JSON.stringify(value, null, 2) + '\n')
+}
 // 对照演示页。两种聊天页和 SDK 都内嵌，双击即可打开。
 const { outputFiles: [{ text: presets }] } = await build({ stdin: { contents: "export { presets as default } from './profile.ts'", resolveDir: root }, bundle: true, format: 'cjs', write: false })
 const demoData = JSON.stringify({ pages: { '3d': pet3d, svg: pet }, presets: new Function('module', presets + ';return module.exports.default')({}),
