@@ -133,7 +133,8 @@ const skull = shell(24, 36, p => {
 })
 
 // A hose starts and ends in a dome: sine and cosine of the latitude of each ring.
-const dome = [25, 55, 90].map(lat => [Math.sin(lat * DEG), Math.max(1e-3, Math.cos(lat * DEG))])
+const domed = (...lats: number[]) => lats.map(lat => [Math.sin(lat * DEG), Math.max(1e-3, Math.cos(lat * DEG))])
+const dome = domed(25, 55, 90), rump = domed(12, 24, 36, 48, 60, 75, 90) // the rump is an outline of its own
 const circles: Record<number, [cos: number, sin: number][]> = {}
 const circle = (sides: number) => circles[sides] ??= Array.from({ length: sides + 1 }, (_, i) => [Math.cos(i / sides * Math.PI * 2), Math.sin(i / sides * Math.PI * 2)])
 
@@ -175,9 +176,9 @@ export function createRig() {
 
   // Rubber hose: a round tube along a Catmull-Rom curve of x y z radius.
   // The frame is carried along the curve, so bends and curls never pinch.
-  function hose(points: number[][], rings: number, sides: number, mat: number, up: V3, detail = 0, flat = 1) {
+  function hose(points: number[][], rings: number, sides: number, mat: number, up: V3, detail = 0, flat = 1, caps = dome) {
     const path = extend(points), spans = points.length - 1, around = circle(sides)
-    for (let i = -dome.length; i <= rings + dome.length; i++) {
+    for (let i = -caps.length; i <= rings + caps.length; i++) {
       const t = clamp(i / rings, 0, 1), j = Math.min(spans - 1, Math.floor(t * spans)), f = t * spans - j, f2 = f * f, f3 = f2 * f
       const p = blend(path, j, -.5*f3+f2-.5*f, 1.5*f3-2.5*f2+1, -1.5*f3+2*f2+.5*f, .5*f3-.5*f2)
       const g = blend(path, j, -1.5*f2+2*f-.5, 4.5*f2-5*f, -4.5*f2+4*f+.5, 1.5*f2-f)
@@ -185,7 +186,7 @@ export function createRig() {
       up = add(up, ahead, -dot(up, ahead))
       up = unit(size(up) < 1e-3 ? [ahead[1], ahead[2], ahead[0]] : up)
       const [tx, ty, tz] = ahead, [nx, ny, nz] = up, [bx, by, bz] = cross(ahead, up)
-      const past = i < 0 ? -i : i - rings, [sin, cos] = past > 0 ? dome[past - 1] : [0, 1], end = i < 0 ? -sin : sin
+      const past = i < 0 ? -i : i - rings, [sin, cos] = past > 0 ? caps[past - 1] : [0, 1], end = i < 0 ? -sin : sin
       const r = Math.max(.05, p[3]), wide = cos * r, out = end * r, slope = past > 0 ? end / cos : -g[3] / pace
       for (const [cw, sw] of around) {
         const u = cw * flat, w = cw / flat
@@ -194,7 +195,7 @@ export function createRig() {
         vertex(p[0] + (nx*u + bx*sw)*wide + tx*out, p[1] + (ny*u + by*sw)*wide + ty*out, p[2] + (nz*u + bz*sw)*wide + tz*out, mx*l, my*l, mz*l, t, sw, cw, mat, detail)
       }
     }
-    grids.push([rings + 1 + 2 * dome.length, sides + 1])
+    grids.push([rings + 1 + 2 * caps.length, sides + 1])
   }
   /** Puts a shell in place. The axes carry its orientation and its radii. */
   function stamp({ data, rows, columns }: Shell, at: V3, ax: V3, ay: V3, az: V3, mat: number, detail = 0, along?: number) {
@@ -311,7 +312,7 @@ export function createRig() {
     spine.push([...mix(xyz(neck), skullAt, .55), c[N+3]*.92])
     // "Up" of the first ring points away from the belly, so coats keep their side.
     const [ux, uy, uz] = facing(root.hip)(...cross(add(xyz(c, M), xyz(c, H), -1), add(xyz(c, HJ+4), xyz(c, HJ), -1)))
-    hose(spine, 26, 20, FUR, [ux*cr - uy*sr, ux*sr + uy*cr, uz])
+    hose(spine, 26, 20, FUR, [ux*cr - uy*sr, ux*sr + uy*cr, uz], 0, 1, rump)
 
     const body = facing(root.chest), front = body(0, 0, 1)
     let hand: V3 = front // the front paw on the viewer's left

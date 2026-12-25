@@ -257,9 +257,10 @@ export function createStage(el: HTMLElement) {
       for (let i = 0; i < SIZE; i++) goal[i] = target[i] + (poses.stand[i]-target[i])*upright*(i < TL ? .62 : .2)
     }
     if (s.name === 'sit') {
-      // Seen from the side the back is one round arc, from the nape to the tail.
+      // Seen from the side the back is one round arc, from the shoulders to the tail.
+      // Chest and neck stay where they are: the collar hangs there, right under the chin.
       const k = smooth(.70, .97, Math.abs(Math.sin(view.x + hip.x)))
-      goal[M+1] += 4*k; goal[M+2] -= 3.5*k; goal[M+3] += 1*k; goal[C+1] += 1*k; goal[C+2] -= 3.5*k; goal[N+2] -= 2.5*k; goal[N+3] += 1*k
+      goal[M+1] -= 3*k; goal[M+2] -= 2*k; goal[H+1] += k; goal[H+2] += .5*k
     }
     if (s.name === 'hug' && touch) {
       // One paw above the pointer, one below.
