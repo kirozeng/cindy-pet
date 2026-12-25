@@ -11,6 +11,7 @@ const version = '0.3.0-trial.1', suffix = { en: ' Trial', 'zh-CN': ' 试用版',
 const notes = '庆祝有了八种样子，每次随机。开始任务时会挺直身子点一下头。一直按着肚皮，它蹬几轮会歇一会儿。\n还能陪你想、追尾巴、早上伸懒腰。侧面的背更圆，项圈不再断开。'
 await rm(to, { recursive: true, force: true })
 await cp(from, to, { recursive: true })
+for (const file of ['LICENSE', 'NOTICE']) await cp(resolve(import.meta.dirname, file), resolve(to, file))
 const json = async (file, change) => { const data = JSON.parse(await readFile(resolve(to, file), 'utf8')); change(data); await writeFile(resolve(to, file), JSON.stringify(data, null, 2)+'\n') }
 await json('ghost.json', m => { m.id = 'cindy-pet-trial'; m.name += suffix.en; m.version = version; m.releaseNotes = notes; for (const v of m.mcpApps.host.views) v.title = m.name; for (const item of m.mcpApps.host.composerPet.menu) item.title = m.name })
 for (const [locale, text] of Object.entries(suffix)) await json(`locales/${locale}.json`, l => { l.name += text })
