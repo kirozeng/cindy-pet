@@ -1,4 +1,4 @@
-// Upgrade check: node tests/upgrade.mjs <directory of the published 0.1.4 package>
+// Upgrade check: node tests/upgrade.mjs <directory of a published package, 0.1.4 or later>
 // The old package saves a cat and drops it somewhere. The new one must show the same cat in the same place.
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
@@ -65,8 +65,9 @@ try {
   assert.deepEqual([saved.nickname, saved.fur, saved.pattern, saved.other, saved.petPerch.ratio], ['Mai', '#82c7a9', 'tabby', 'untouched', .73])
 
   const now = await after.chat()
-  assert.deepEqual([was.flat, was.solid], ['tabby', undefined])
-  assert.deepEqual(now, { left: was.left, flat: undefined, solid: coat.tabby, fur: '82c7a9' })
+  const solid = { left: was.left, flat: undefined, solid: coat.tabby, fur: '82c7a9' }
+  if (was.flat) assert.equal(was.flat, 'tabby'); else assert.deepEqual(was, solid)
+  assert.deepEqual(now, solid)
   assert.deepEqual(JSON.parse(JSON.stringify(await after.call({ operation: 'get' }))), JSON.parse(JSON.stringify(await before.call({ operation: 'get' }))))
   await after.settings()
   assert.equal(await after.page.inputValue('#nickname'), 'Mai')

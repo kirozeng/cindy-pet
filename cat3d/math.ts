@@ -1,6 +1,7 @@
 export type V3 = [x: number, y: number, z: number]
 
 export const DEG = Math.PI / 180
+export const between = (lo: number, hi: number) => lo + (hi - lo) * Math.random()
 export const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n))
 export const smooth = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
 /** The same angle within half a turn of zero. */

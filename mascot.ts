@@ -5,6 +5,7 @@ import { winterCatPet } from './winterCatPet.ts'
 import { reactions, sleepFrame, type Reaction } from './reactions.ts'
 import { winterLure } from './winterLure.ts'
 import { late } from './day.ts'
+import { PONDER_MS } from './scenes.ts'
 import { COMFORT_MS, SETTLE_MS, createTask, type Activity } from './task.ts'
 
 const TRANSIENT_PULSES = ['task-start', 'task-done', 'typing', 'affection', 'wake-stretch', 'listening', 'yawn', 'context-menu'] as const;
@@ -12,20 +13,29 @@ const TRANSIENT_PULSES = ['task-start', 'task-done', 'typing', 'affection', 'wak
 // The host has no long press and sends a tap after it. Both are told apart here.
 const HOLD_MS = 450
 const HUSH_MS = 1200 // this long after the last key you are still typing
-const PONDER_EVERY_MS = 15_000, PONDER_MS = 8000
+const PONDER_EVERY_MS = 15_000
 // Scenes with a part for the user. A pointer that only passes does not end them.
-const SCENE = ['chase','belly','hug','laze','upright'].map(name=>`[data-reaction=${name}]`).join()
+const SCENE: Reaction[] = ['chase','belly','hug','laze','upright']
 
 export function mascot(el: HTMLElement) {
   const reduced = { matches: false }
-  let active = false, busy = false
+  let active = false
   const task = createTask()
   // A failure is over for the cat once you typed on, touched it, or time went by.
   let comforted = false, hushed = false, typedAt = -Infinity
   let ending: number|undefined, comfort: number|undefined, hush: number|undefined
+  const busy = () => task.activity==='running'
   /** Waiting for you, or keeping you company: a posture of its own, nothing idle in between. */
   const holding = () => task.activity==='waiting' || task.activity==='failed' && !comforted
-  const hidden = () => !active
+  const occupied = () => busy() || holding() || statusVisible
+  const has = (...names:string[]) => names.some(name=>el.hasAttribute('data-'+name))
+  const doing = (...names:Reaction[]) => names.includes(el.dataset.reaction as Reaction)
+  /** Nothing going on at all: time for an idea of its own. */
+  const free = () => !occupied() && !has('reaction','greeting','play','affection','typing','napping','carry')
+  const canNap = () => active && !occupied() && !has('napping','carry')
+  const stillTyping = () => performance.now()-typedAt<HUSH_MS
+  /** Waking up, in the air, in the middle of a word or of a cuddle. */
+  const engaged = () => waking || has('carry','typing','greeting','affection') || doing(...SCENE)
   // Vertical gaze has a small dead zone and hysteresis. This keeps a pointer
   // hovering around the brow or chin from making the head change direction on
   // every event while still letting a deliberate up/down move read clearly.
@@ -62,7 +72,7 @@ export function mascot(el: HTMLElement) {
     const dx = point.x - b.left - b.width / 2, dy = point.y - b.top - b.height * .52;
     const nearToy = !thought && Math.abs(dx) <= 66 && dy >= -81 && dy <= 0;
     // Preserve the smaller gaze used by the toy, greetings, typing and tasks.
-    if (thought || toy || point!==lastMove || busy || working || el.hasAttribute('data-typing')) {
+    if (thought || toy || point!==lastMove || busy() || working || has('typing')) {
       verticalLook=0
       joints.pose(Math.tanh(dx / (nearToy ? 57 : 110)), Math.tanh(dx / (nearToy ? 25 : 60)), Math.tanh(dy / (nearToy ? 30 : 85)))
       return
@@ -107,16 +117,16 @@ export function mascot(el: HTMLElement) {
     delete el.dataset.bored;
   };
   function idle(kind:typeof nextIdle=nextIdle) {
-    if(el.matches('[data-reaction],[data-greeting],[data-napping],[data-carry],[data-play],[data-typing]') || busy || holding() || statusVisible)return
+    if(!free())return
     if(kind==='lick')leave(false)
     react(kind,-1)
     nextIdle=kind==='nod'?'lick':'nod'
   }
   const scheduleNap = () => {
-    if (hidden() || busy || holding() || statusVisible || napTimer !== undefined || el.matches('[data-napping], [data-carry]')) return;
+    if (napTimer !== undefined || !canNap()) return;
     napTimer = window.setTimeout(() => {
       napTimer = undefined;
-      if (hidden() || busy || holding() || statusVisible || el.matches('[data-napping], [data-carry]')) return;
+      if (!canNap()) return;
       delete el.dataset.brushed;
       el.toggleAttribute('data-bored', true);
       if(late())pulse('yawn',860)
@@ -124,11 +134,8 @@ export function mascot(el: HTMLElement) {
       after('nest',5500,()=>{if(performance.now()-lastWake<16500)react('nest')})
       napTimer = window.setTimeout(() => {
         napTimer = undefined;
-        if (hidden() || busy || holding() || statusVisible || el.matches('[data-napping], [data-carry]')) {
-          delete el.dataset.bored;
-          return;
-        }
-        sleep()
+        if (canNap()) sleep()
+        else delete el.dataset.bored
       }, late() ? 3_600 : 7_200);
     }, late() ? 3_000 : 4_800);
   };
@@ -136,10 +143,10 @@ export function mascot(el: HTMLElement) {
     reset(); cancelNap(); delete el.dataset.bored
     asleepAt=performance.now()-elapsed
     pulse('yawn',860);el.toggleAttribute('data-napping',true)
-    after('dream',Math.max(0,6900-elapsed),()=>{if(el.hasAttribute('data-napping'))react('dream',-1)})
+    after('dream',Math.max(0,6900-elapsed),()=>{if(has('napping'))react('dream',-1)})
   }
   const wake = (side=1, touched=false) => {
-    const wasNapping = el.hasAttribute('data-napping');
+    const wasNapping = has('napping');
     const nap=wasNapping && touched && !reduced.matches
       ? sleepFrame(el,performance.now()-asleepAt>=5500?'deep':'light') : undefined
     if (wasNapping) { action.cancel(); delete el.dataset.yawn; clear('dream'); pointer=null; aim() }
@@ -156,7 +163,7 @@ export function mascot(el: HTMLElement) {
   const stopEar = () => { window.clearTimeout(earTimer); delete el.dataset.petted; };
   const stopPlay = () => { window.clearTimeout(playTimer); delete el.dataset.play; delete el.dataset.feather; toy = null; };
   const swat = (x:number, high:number, clicked = false) => {
-    if ((!clicked && (thought || el.dataset.greeting)) || reduced.matches || el.hasAttribute('data-no-room') || el.dataset.play) return;
+    if ((!clicked && (thought || el.dataset.greeting)) || reduced.matches || has('no-room') || el.dataset.play) return;
     wake(); stopEar();
     if (clicked) {
       const b = { left: 0, top: 0, width: 38, height: 37 };
@@ -186,10 +193,10 @@ export function mascot(el: HTMLElement) {
     clear('curious');window.clearTimeout(listenTimer)
   }
   function leave(search=true) {
-    if(search && active && lastMove && !el.matches('[data-carry],[data-napping],[data-greeting],[data-play],[data-affection]')){
+    if(search && active && lastMove && !has('carry','napping','greeting','play','affection')){
       const now=performance.now(), side=lastMove.x<19?-1:1
       lastLeft=now
-      if(!hunt && !busy && !holding() && !statusVisible && !el.dataset.reaction && Math.abs(lastMove.x-19)<55)
+      if(!hunt && !occupied() && !el.dataset.reaction && Math.abs(lastMove.x-19)<55)
         react('search',side)
     }
     cancelDwell();lastMove=null;clear('lean');clear('peek');verticalLook=0;half=0
@@ -207,9 +214,9 @@ export function mascot(el: HTMLElement) {
     timers.clear();hunt=null;lastLeft=lastKey=lastKeys=-Infinity;keys=0;verticalLook=0
   }
   function move(x: number, y: number) {
-    if (!active || waking || reduced.matches || el.hasAttribute('data-carry')) return
+    if (!active || waking || reduced.matches || has('carry')) return
     // Passing motion must not wake a sleeping cat or override an explicit gesture.
-    if (el.matches('[data-napping],[data-wake-stretch],[data-affection]')) return
+    if (has('napping','wake-stretch','affection')) return
     const now = performance.now()
     const prev=lastMove,side=x<19?-1:1
     lastMove={x,y,at:now};pointer=lastMove;aim()
@@ -217,10 +224,9 @@ export function mascot(el: HTMLElement) {
       if(now-hunt.at<245 && Math.abs(x-hunt.x)>16){const dir=hunt.side;hunt=null;clear('hunt');react('brake',dir)}
       return
     }
-    const free = !busy && !statusVisible && !el.matches('[data-greeting],[data-play],[data-typing]')
     if (x >= 0 && x <= 38 && y >= 0 && y <= 37) wake()
-    if(!free || el.matches('[data-reaction=soft],[data-reaction=firm],'+SCENE))return
-    if(el.matches('[data-reaction=nod],[data-reaction=nest],[data-reaction=lick]'))action.cancel()
+    if(busy() || statusVisible || has('greeting','play','typing') || doing('soft','firm',...SCENE))return
+    if(doing('nod','nest','lick'))action.cancel()
     if(dwell && Math.hypot(x-dwell.x,y-dwell.y)>2.5){dwell=null;clear('curious')}
     if(x>4 && x<29 && y>8 && y<19 && half && strokeStart && (x-strokeStart.x)*half>=8){
       clear('peek');clear('lean');half=0;strokeStart=null;nextStroke=now+2400;react('trust',side);return
@@ -245,7 +251,7 @@ export function mascot(el: HTMLElement) {
     if(holding())return // it may be stroked, but it does not play
     if(y<=8 && lure.move(x-19,y,now)) wake()
     if(y>8)lure.reset()
-    if(hunt || half || el.hasAttribute('data-affection'))return
+    if(hunt || half || has('affection'))return
     if(now-lastLeft<1050 && Math.abs(x-19)<24 && Math.abs(y-19)<32){
       lastLeft=-Infinity;alertAfter=now+1500;react('return',side);return
     }
@@ -276,14 +282,13 @@ export function mascot(el: HTMLElement) {
         if(!dwell){
           dwell={x,y}
           after('curious',690,()=>{
-            if(!dwell || !pointer || busy || holding() || statusVisible || el.matches('[data-reaction],[data-greeting],[data-napping],[data-play],[data-affection],[data-carry],[data-typing]'))return
+            if(!dwell || !pointer || !free())return
             nextListen=performance.now()+4500
             react('curious',side)
           })
         }
-      } else if (now >= nextListen && !el.hasAttribute('data-play')) listenTimer = window.setTimeout(() => {
-        if (!active || busy || holding() || statusVisible || el.matches('[data-greeting],[data-napping],[data-play],[data-affection],[data-carry],[data-typing]')) return
-        if (el.dataset.reaction)return
+      } else if (now >= nextListen && !has('play')) listenTimer = window.setTimeout(() => {
+        if (!active || !free()) return
         nextListen = performance.now() + 4500
         if(y>33 && x<15){wake();react('extend');return}
         if(y < -6 && Math.abs(x-19)<33){wake();react('stand',side);return}
@@ -297,7 +302,7 @@ export function mascot(el: HTMLElement) {
   function greet(x: number, y: number, action: 'tap' | 'doubletap' | 'pat' | 'play') {
     if (!active) return
     const dir=x<19?-1:1, now=performance.now()
-    if (el.hasAttribute('data-napping')) { wake(dir,true); return }
+    if (has('napping')) { wake(dir,true); return }
     const annoyed=el.dataset.reaction==='flinch'
     reset(); wake(); comfortIt()
     pointer = { x, y }; aim()
@@ -336,7 +341,7 @@ export function mascot(el: HTMLElement) {
   // Lies down towards the caret and thinks along, until the next key.
   function ponder() {
     const now=performance.now()
-    if(busy || holding() || statusVisible || now-lastPonder<PONDER_EVERY_MS || el.matches('[data-reaction],[data-greeting],[data-play],[data-affection],[data-napping],[data-carry]'))return
+    if(!free() || now-lastPonder<PONDER_EVERY_MS)return
     lastPonder=now; cancelNap(); react('ponder'); after('ponder',PONDER_MS,scheduleNap)
   }
   /** Goes on to the next part of a scene, unless something else came in between. */
@@ -365,7 +370,7 @@ export function mascot(el: HTMLElement) {
     const now=performance.now(), dir=caret && caret.x<19?-1:1
     if(first){cancelDwell();action.cancel();pulse('typing',580)}
     if(keys>=4 && now-lastKeys>1600){lastKeys=now;react('keys',dir)}
-    after('pause',680,()=>{if(keys>=3 && !busy && !holding() && !statusVisible){
+    after('pause',680,()=>{if(keys>=3 && !occupied()){
       react('pause',dir)
       if(caret)after('ponder',1900,ponder)
     };keys=0})
@@ -385,14 +390,13 @@ export function mascot(el: HTMLElement) {
     // never replayed. Aim at the most recent caret once the shoulders settle.
     after('keyWake',stage==='dream'?1270:stage==='deep'?1210:stage==='light'?1100:1050,()=>{
       waking=false;restoreStatus()
-      if(!statusVisible && !busy) followKeys(latestCaret,false)
+      if(!statusVisible && !busy()) followKeys(latestCaret,false)
       latestCaret=null
     })
   }
   // The posture of a task that is not over. The stage shows it whenever nothing else is going on.
   function stance() {
-    const show = active && !hushed && (busy || holding())
-    if(!show) delete el.dataset.task
+    if(!active || hushed || !busy() && !holding()) delete el.dataset.task
     else if(el.dataset.task!==task.activity) el.dataset.task=task.activity
   }
   function comfortIt() {
@@ -405,12 +409,11 @@ export function mascot(el: HTMLElement) {
     hushed=true;stance();window.clearTimeout(hush)
     hush=window.setTimeout(()=>{hushed=false;stance()},Math.max(0,typedAt+HUSH_MS-performance.now()))
   }
-  function begin() { reset();wake();react('begin');stopPlay();pulse('task-start',1020) }
   function finish(subdued:boolean) {
     const mark=task.settle()
     stance()
-    // Asleep, in the air, in the middle of a word or of a cuddle: it is simply over.
-    if(!active || waking || performance.now()-typedAt<HUSH_MS || el.matches('[data-napping],[data-carry],[data-typing],[data-greeting],[data-affection],'+SCENE)) return
+    // Asleep or engaged: it is simply over.
+    if(!active || stillTyping() || has('napping') || engaged()) return
     if(reduced.matches) {
       // Without motion the end is a posture as well, for as long as a party would take.
       el.dataset.task='done';ending=window.setTimeout(stance,2400);return
@@ -447,7 +450,7 @@ export function mascot(el: HTMLElement) {
     tap(action: 'tap' | 'doubletap' | 'pat' | 'play', x = 19, y = 19) {
       window.clearTimeout(tapTimer)
       if (heldLong) {heldLong=false;return}
-      if (!active || el.hasAttribute('data-carry')) return
+      if (!active || has('carry')) return
       if (action!=='play' && !reduced.matches && tailTapped(x,y)) {chase();return}
       if (action === 'tap') tapTimer = window.setTimeout(() => greet(x, y, action), 320)
       else greet(x, y, action)
@@ -456,36 +459,35 @@ export function mascot(el: HTMLElement) {
     press(point: Point | null) {
       clear('hold')
       if (point) {heldLong=false;after('hold',HOLD_MS,belly)}
-      else if (el.matches('[data-reaction=belly],[data-reaction=hug],[data-reaction=laze]')) {react('upright');scheduleNap()}
+      else if (doing('belly','hug','laze')) {react('upright');scheduleNap()}
     },
     /** The first stretch of the day. Tells whether there was time for it. */
     morning() {
-      if (!active || waking || busy || holding() || statusVisible || el.matches('[data-reaction],[data-greeting],[data-play],[data-typing],[data-carry]')) return false
+      if (!active || waking || occupied() || has('reaction','greeting','play','typing','carry')) return false
       reset(); wake(); react('extend')
       return true
     },
     typing(caret: Point | null) {
-      if (!active || el.hasAttribute('data-carry')) return
+      if (!active || has('carry')) return
       // A new burst of keys, not the rest of the one it failed under.
-      if (performance.now()-typedAt>HUSH_MS) comfortIt()
+      if (!stillTyping()) comfortIt()
       typedAt=performance.now(); quiet()
       if (reduced.matches) {wake();return}
       if (waking) {latestCaret=caret;keys++;lastKey=performance.now();return}
-      if (el.hasAttribute('data-napping')) {wakeToKeys(caret);return}
-      if(el.matches('[data-play],[data-greeting],[data-affection],[data-wake-stretch]'))return
+      if (has('napping')) {wakeToKeys(caret);return}
+      if(has('play','greeting','affection','wake-stretch'))return
       wake()
       const now=performance.now()
-      keys=now-lastKey>680 || el.matches(SCENE)?1:keys+1;lastKey=now
+      keys=now-lastKey>680 || doing(...SCENE)?1:keys+1;lastKey=now
       followKeys(caret,keys===1)
     },
     /** `known` is false when this is how things stood when the page came into view: no begin, no party.
      *  `subdued` is for an end that looks like the user's own doing. */
     activity(next: Activity, known = true, subdued = false) {
-      const was=task.activity
-      if (next === was) return
+      if (next === task.activity) return
       const change=task.change(next,performance.now(),known && active)
       window.clearTimeout(ending);window.clearTimeout(comfort)
-      busy = next==='running'; comforted=false
+      comforted=false
       if(next==='failed')comfort=window.setTimeout(comfortIt,COMFORT_MS)
       if(!active || !known) {
         if(change==='end')task.forget()
@@ -497,34 +499,33 @@ export function mascot(el: HTMLElement) {
         ending=window.setTimeout(()=>finish(subdued),SETTLE_MS)
         scheduleNap();return
       }
-      // Being carried, waking up or typing goes on. The posture waits its turn.
-      const engaged=waking || el.hasAttribute('data-carry')
+      el.toggleAttribute('data-knock',holding())
       const show=()=>{
-        if(performance.now()-typedAt<HUSH_MS)quiet()
-        if(holding() && !hushed && !waking && !el.matches('[data-carry],[data-typing],[data-greeting],[data-affection],'+SCENE)){reset();wake()}
-        if(holding())cancelNap()
-        if(change==='begin')begin()
-        if(holding())el.toggleAttribute('data-knock',true)
-        else el.removeAttribute('data-knock')
-        stance()
-        if(!busy && !holding())scheduleNap()
+        if(change==='begin'){reset();wake();react('begin');pulse('task-start',1020)}
+        if(holding()){
+          if(stillTyping())quiet()
+          else if(!engaged()){reset();wake()}
+          cancelNap()
+        }
+        stance();scheduleNap()
       }
-      if(engaged) {if(holding())el.toggleAttribute('data-knock',true);stance()}
-      else if(el.hasAttribute('data-napping') && !reduced.matches)after('activity',100,show)
+      // Being carried or waking up goes on. The posture waits its turn.
+      if(waking || has('carry'))stance()
+      else if(has('napping') && !reduced.matches)after('activity',100,show)
       else show()
     },
     status(point: Point | null, nextWorking: boolean) {
       const entering=point && !thought
       statusVisible = !!point || nextWorking
       thought = point; working=nextWorking
-      if(!active || waking || el.hasAttribute('data-carry'))return
+      if(!active || waking || has('carry'))return
       const apply=()=>{
         if(thought){lure.reset();stopPlay()}
         if(statusVisible){cancelDwell();wake()}
-        if(entering && thought && !holding() && !el.hasAttribute('data-greeting'))react('wait',thought.x<19?-1:1)
+        if(entering && thought && !holding() && !has('greeting'))react('wait',thought.x<19?-1:1)
         restoreStatus()
       }
-      if(statusVisible && el.hasAttribute('data-napping') && !reduced.matches)after('status',100,apply)
+      if(statusVisible && has('napping') && !reduced.matches)after('status',100,apply)
       else {clear('status');apply()}
     },
   }

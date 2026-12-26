@@ -64,7 +64,7 @@
 - 手动停止和正常完成在宿主那里是同一个事件。指针在结束前 3 秒内停在输入框右端（停止按钮的位置）时只点头，用键盘停止则认不出来。
 - 宿主的等待也包括排队、断网重连和额度等待，插件分不出来。
 - 减弱动态时四种状态都是静态姿势，完成是举爪笑眼，保持 2.4 秒。
-- 平面猫只有动作，没有这些保持姿势。
+- 平面猫没有这些保持姿势，完成不分档，都用同一个庆祝。
 
 `node tests/status3d.mjs` 用宿主事件走各种切换，`node --test tests/task.mjs` 检查时长记账，宿主测试加 `--3d --status` 用真实的挂载组件、鼠标和键盘走一遍。
 
@@ -92,7 +92,7 @@
 
 | 目录 | 用途 |
 | --- | --- |
-| `dist/official` | 0.2.0 正式包，内容就是官方仓库的 `cindy-pet/`。聊天宠物和装扮页都是 3D 猫，不含 SVG 猫。清单语言只放官方仓库要求的四种，界面文案仍有 11 种。 |
+| `dist/official` | 0.3.0 正式包，内容就是官方仓库的 `cindy-pet/`。聊天宠物和装扮页都是 3D 猫，不含 SVG 猫。清单语言只放官方仓库要求的四种，界面文案仍有 11 种。 |
 | `dist/composer` | 同一套清单和后台，配 SVG 猫。供测试对照，不发布。 |
 | `dist/local` | 0.1.3 本机版，适用于 Cindy 0.1.180，只有详情页，没有独立宠物视图。 |
 
@@ -156,7 +156,7 @@ npm run compare
 
 - [对照演示](dist/cat3d/demo.html) 可以直接打开，同屏有原尺寸、放大和 SVG 对照。只供开发，不进包。
 - 构建时只替换外观和动作模块（`WinterCatArt.tsx`、`winter.css`、`figure.ts`、`reactions.ts`、`winterCatPet.ts` 换成 3D 版，`mascot.ts` 和 `winterCatCarry.ts` 加一层监听），另给 `bridge.ts` 包一层，让宠物事件到 `pet.tsx` 为止，不再被 SDK 逐条校验。计时、拖放、落点仍由原来的 `mascot.ts`、`winterCatCarry.ts`、`pet.tsx`、`perch.ts` 决定，坐标和回传时序不变。只有 SVG 猫用得到的节点操作都在根目录的 `figure.ts`。
-- `gl.ts` 是渲染器，`math.ts` 是向量和插值，`rig.ts` 是骨骼、姿势和网格，`clips.ts` 是动作节拍（`own` 标出猫只顾自己、不看鼠标的那一段），`stage.ts` 负责弹簧、视线和何时重绘。
+- `gl.ts` 是渲染器，`math.ts` 是向量和插值，`rig.ts` 是骨骼、姿势和网格，`clips.ts` 是动作节拍（`own` 标出猫只顾自己、不看鼠标的那一段），`party.ts` 是庆祝的随机变化，`stage.ts` 负责弹簧、视线和何时重绘。
 - 显卡进程重置或电脑睡眠会让 WebGL 上下文短暂丢失。期间动作、拖放和睡眠照常计时，恢复后接着画。3 秒后仍没恢复就换一张新画布。
 - 完全拿不到 WebGL2 时不显示猫，并发 `cindy:pet-visibility` 让宿主释放点击区。WebGL 回来后猫也会回来。装扮页收起展示区，名字和选项照常可改可存。
 - `node tests/wardrobe3d.mjs` 检查 3D 装扮页的转圈、拎起、保存、上下文恢复、无 WebGL 和 11 种语言的排版。`tests/picker.mjs` 加 `--3d` 可改测 3D 装扮页的取色面板。

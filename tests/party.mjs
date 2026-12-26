@@ -4,9 +4,9 @@ import { party } from '../cat3d/party.ts'
 
 const { random } = Math
 /** `n` parties with the same luck every time. */
-function parties(n, seed) {
+function parties(n, seed, draw = party) {
   Math.random = () => { seed = seed+0x6D2B79F5|0; let t = Math.imul(seed^seed>>>15, 1|seed); t = t+Math.imul(t^t>>>7, 61|t)^t; return ((t^t>>>14)>>>0)/4294967296 }
-  try { return Array.from({ length: n }, () => party()) } finally { Math.random = random }
+  try { return Array.from({ length: n }, () => draw()) } finally { Math.random = random }
 }
 const many = parties(4000, 1), timed = ['head','back','ear','otherEar','paw','otherPaw','pads','otherPads','tail','curl','raise','face','near','far','pose','turn','lead']
 
@@ -41,7 +41,8 @@ test('ordinary and long tasks are marked differently', () => {
   assert.deepEqual([...small].sort(), ['bounce', 'patter', 'proud', 'wiggle', 'wink']); assert.deepEqual([...big].sort(), ['bounce', 'cheer', 'hop', 'twirl'])
   let last = ''; for (let i = 0; i < 200; i++) { const { name } = party('big'); assert.notEqual(name, last); last = name }
 })
-test('the same luck gives the same party', () => {
-  parties(2, 5); const once = parties(30, 7); parties(2, 5)
-  assert.deepEqual(parties(30, 7), once)
+test('the same luck gives the same party', async () => {
+  // A module of its own each time: the last two parties are remembered.
+  const [one, two] = await Promise.all([1, 2].map(async i => parties(30, 7, (await import('../cat3d/party.ts?'+i)).party)))
+  assert.deepEqual(one, two)
 })

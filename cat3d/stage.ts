@@ -2,13 +2,13 @@
 // keep deciding what the cat does. This file only decides how the body gets there.
 import { initial, collars } from '../profile.ts'
 import type { Reaction } from '../reactions.ts'
-import { greetings, moods, pulses, reaction, type Clip, type Expression, type Greeting, type Mood } from './clips.ts'
+import { greetings, moods, pulses, reaction, type Beats, type Clip, type Expression, type Greeting, type Mood, type Wave } from './clips.ts'
 import { createRenderer, type Fx, type Renderer } from './gl.ts'
 import { lookOf, rgb, type Coat } from './look.ts'
 import { party, type Size } from './party.ts'
 import { patience, recover, stance, type Stance } from './stances.ts'
 import { DEG, clamp, dot, size, smooth, wrap, type V3 } from './math.ts'
-import { C, FP, FS, H, HEAD, HJ, HK, HP, M, N, SIZE, TAIL, TL, createRig, poses, type PoseName } from './rig.ts'
+import { C, FP, FS, H, HEAD, HJ, HK, HP, M, N, SIZE, TL, createRig, poses, type PoseName } from './rig.ts'
 
 const UNIT = 38 / 86                       // CSS px per cat unit
 const ORIGIN_X = 41 * UNIT                 // ledge origin inside the 38 px mascot box
@@ -32,7 +32,6 @@ const hose = (() => {
   return (x: number) => { const p = clamp(x, 0, 1)*64, i = Math.min(63, Math.floor(p)); return table[i] + (table[i+1]-table[i])*(p-i) }
 })()
 
-type Beats = readonly (readonly (number | undefined)[])[]
 /** The beats around a moment: the last one passed and the next one due. */
 function around(beats: Beats, t: number) {
   let i = 0
@@ -46,6 +45,12 @@ function at(beats: Beats | undefined, t: number, column: number, base = 0) {
   if (!to) return a
   const b = to[column] ?? base, start = from?.[0] ?? 0
   return a === b ? a : a + (b-a)*hose((t-start)/Math.max(1, to[0]!-start))
+}
+/** A wave that swells until `full` and dies down from `fade` on, both as parts of its time. */
+function swing(wave: Wave | undefined, t: number, full: number, fade: number) {
+  if (!wave || t <= wave.at || t >= wave.at+wave.ms) return 0
+  const since = t-wave.at, u = since/wave.ms
+  return Math.sin(since/1000*Math.PI*2*wave.hz)*wave.power*smooth(0,full,u)*(1-smooth(fade,1,u))
 }
 /** The last entry of a step list that has begun. */
 function current<T>(steps: [number, T][] | undefined, t: number) { return steps?.filter(([ms]) => t >= ms).at(-1)?.[1] }
@@ -62,7 +67,7 @@ function nextChange(c: Clip, e: number) {
   }
   for (const steps of [c.face, c.near, c.far, c.pose, c.turn, c.lead, c.tongue] as ([number, unknown][] | undefined)[]) for (const [ms] of steps ?? []) edge(ms)
   c.own?.forEach(edge)
-  for (const [from, ms] of [c.shake && [c.shake.at, c.shake.ms], c.kick && [c.kick.at, c.kick.ms], c.wag && [c.wag.at, c.wag.ms], ...c.hop ?? [], c.shed && [c.shed[0], 1200*c.shed[2]]].filter(span => !!span)) {
+  for (const [from, ms] of [...[c.shake, c.kick, c.wag].map(wave => wave && [wave.at, wave.ms]), ...c.hop ?? [], c.shed && [c.shed[0], 1200*c.shed[2]]].filter(span => !!span)) {
     if (e >= from && e < from+ms) return 0
     edge(from)
   }
@@ -147,18 +152,18 @@ export function createStage(el: HTMLElement) {
 
   // The posture of an unfinished task. It gives way to everything else the cat
   // does and is taken up again afterwards, without the fuss of the first time.
-  let held: Stance | null = null, pats = 0
+  let posture: Stance | null = null, pats = 0
   function attend(t: number) {
     const want = (el.dataset.task ?? null) as Stance | null
     const away = has('carry') || has('napping') || playing.some(p => p.slot === 'reaction' || p.slot === 'greeting') || want !== 'running' && has('affection')
     const next = away ? null : want
-    if (next === held) return
-    const was = held
-    held = next
+    if (next === posture) return
+    const was = posture
+    posture = next
     window.clearTimeout(timers.knock)
     if (!next) {
       if (was === 'failed' && !away && !reduced) begin(recover(), 1, 'task')
-      else if (playing.some(p => p.slot === 'task')) { playing = playing.filter(p => p.slot !== 'task'); cut = true }
+      else { playing = playing.filter(p => p.slot !== 'task'); cut = true }
       return
     }
     const fresh = has('knock')
@@ -168,7 +173,7 @@ export function createStage(el: HTMLElement) {
     else if (next === 'waiting') later('knock', patience(pats), knock)
   }
   function knock() {
-    if (held !== 'waiting' || !visible) return
+    if (posture !== 'waiting' || !visible) return
     start(stance('waiting', 1, true), 1, 'task')
     later('knock', patience(++pats), knock)
   }
@@ -216,7 +221,7 @@ export function createStage(el: HTMLElement) {
     window.clearTimeout(timers.blink)
     if (!visible || reduced) return
     later('blink', 3600 + Math.random()*2600, () => {
-      if (!has('napping') && !playing.some(p => p.clip.face && p.slot !== 'task')) start(held ? { ms: 110, face: [[0,'rest']] } : { ms: 190, face: [[0,'rest'],[95,'rest'],[110,'open']] }, 1, 'blink')
+      if (!has('napping') && !playing.some(p => p.clip.face && p.slot !== 'task')) start(posture ? { ms: 110, face: [[0,'rest']] } : { ms: 190, face: [[0,'rest'],[95,'rest'],[110,'open']] }, 1, 'blink')
       blink()
     })
   }
@@ -346,18 +351,7 @@ export function createStage(el: HTMLElement) {
         add[hand] += at(paw,e,1)*dir*far; add[hand+1] += up*high; add[hand+2] += at(paw,e,5) + Math.max(0,up)*.16
         add[pad] += at(pads,e,1)
       }
-      if (c.shake && e > c.shake.at && e < c.shake.at+c.shake.ms) {
-        const since = e-c.shake.at, u = since/c.shake.ms
-        add[O.shake] += Math.sin(since/1000*Math.PI*2*c.shake.hz)*c.shake.power*smooth(0,.16,u)*(1-smooth(.45,1,u))
-      }
-      if (c.kick && e > c.kick.at && e < c.kick.at+c.kick.ms) {
-        const since = e-c.kick.at, u = since/c.kick.ms
-        add[O.kick] += Math.sin(since/1000*Math.PI*2*c.kick.hz)*c.kick.power*smooth(0,.12,u)*(1-smooth(.85,1,u))
-      }
-      if (c.wag && e > c.wag.at && e < c.wag.at+c.wag.ms) {
-        const since = e-c.wag.at, u = since/c.wag.ms
-        add[O.wag] += Math.sin(since/1000*Math.PI*2*c.wag.hz)*c.wag.power*smooth(0,.12,u)*(1-smooth(.85,1,u))*m
-      }
+      add[O.shake] += swing(c.shake,e,.16,.45); add[O.kick] += swing(c.kick,e,.12,.85); add[O.wag] += swing(c.wag,e,.12,.85)*m
       for (const [at, ms, high] of c.hop ?? []) if (e > at && e < at+ms) { const u = (e-at)/ms; add[O.hop] += 4*u*(1-u)*high }
       if (c.charm && e >= c.charm[0] && !p.rung) { p.rung = true; charm.v += 9*c.charm[1]*m }
     }
@@ -686,13 +680,13 @@ export function createStage(el: HTMLElement) {
     visible(next: boolean) {
       if (next === visible) return
       visible = next
-      if (!next) { halt(); playing = []; held = null; taps = []; pointer = caret = null; cut = true; last = 0 }
+      if (!next) { halt(); playing = []; posture = null; taps = []; pointer = caret = null; cut = true; last = 0 }
       else {
         rig.rest(); blink(); work(); wake()
         if (!renderer) absent ? connect() : expectBack()
       }
     },
-    motion(value: boolean) { if (value !== reduced) { playing = []; held = null } reduced = value; if (value) pointer = null; blink(); wake() },
+    motion(value: boolean) { if (value !== reduced) { playing = []; posture = null } reduced = value; if (value) pointer = null; blink(); wake() },
     react(name: Reaction, side: number, nap: string | undefined, done: () => void) {
       if (name === 'done') return celebrate('reaction', done, 'small')
       if (name === 'triumph') return triumph(done)
@@ -703,7 +697,7 @@ export function createStage(el: HTMLElement) {
       // It sits turned to the left, so a wave only shows on that side.
       const clip = reaction(name, nap)
       // Up from a failure the tail has twice as far to go.
-      if (name === 'begin' && held === 'failed') clip.raise = [[120,0],[620,1],[900,1],[1200,0]]
+      if (name === 'begin' && posture === 'failed') clip.raise = [[120,0],[620,1],[900,1],[1200,0]]
       return start(clip, name === 'return' ? -1 : side, 'reaction', done)
     },
     stopReaction() { stop('reaction') },

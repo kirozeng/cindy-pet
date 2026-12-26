@@ -1,9 +1,8 @@
 // How the cat is pleased: about a finished task, or a double click. Everything is
 // decided the moment it begins, so nothing flickers while it plays.
-import type { BackBeat, Beat, Clip } from './clips.ts'
+import type { BackBeat, Beat, Beats, Clip } from './clips.ts'
+import { between, clamp } from './math.ts'
 
-const between = (low: number, high: number) => low + (high-low)*Math.random()
-const count = (low: number, high: number) => Math.floor(between(low, high+1))
 const list = (n: number) => Array.from({ length: n }, (_, i) => i)
 
 /** Drawn once for each party. */
@@ -96,7 +95,6 @@ const ideas: Record<string, Idea> = {
       ear: [[330,-7],[end+60,0]], otherEar: [[400,-7],[end+130,0]], tail: [[260,0],[520,10],[end+140,-9],[end+hold+360,0]], raise: [[160,0],[540,.8],[end+hold*.5,.8],[end+hold+380,0]] }
   },
 }
-type Beats = readonly (readonly (number | undefined)[])[]
 /** All times of a clip times `slow`. Tail and either ear come in when they like. */
 function played(clip: Clip, slow: number, late: Partial<Record<keyof Clip, number>>): Clip {
   const out: Record<string, unknown> = { ...clip, ms: Math.round(clip.ms*slow) }
@@ -116,10 +114,10 @@ const pools = { any: Object.keys(ideas), small: ['bounce', 'patter', 'proud', 'w
 export type Size = keyof typeof pools
 /** Never the same idea as the last two times. */
 export function party(size: Size = 'any'): Party {
-  const names = pools[size].filter(name => !before.includes(name)), name = names[count(0, names.length-1)]
+  const names = pools[size].filter(name => !before.includes(name)), name = names[Math.floor(between(0, names.length))]
   before = [name, ...before].slice(0, 2)
   const joy = size === 'big' ? between(.7, 1) : size === 'small' ? between(0, .75) : Math.random(), hold = between(120, 450)
-  const clip = ideas[name]({ joy, hold, by: (low, high) => low+(high-low)*Math.min(1, Math.max(0, joy+between(-.15,.15))) })
+  const clip = ideas[name]({ joy, hold, by: (low, high) => low+(high-low)*clamp(joy+between(-.15,.15), 0, 1) })
   const tail = between(0, 110)
   return { name, side: Math.random() < .5 ? -1 : 1, clip: played(clip, between(.92, 1.1), { ear: between(0, 60), otherEar: between(0, 90), tail, raise: tail, curl: tail }) }
 }
