@@ -1,7 +1,7 @@
 // Adapted from Cindy #19766 (59ac8f8), Copyright 2026 XD Inc., Apache-2.0. Theme provided by the plugin.
 import { charcoal, ginger, contrast, ink } from './coat.ts';
 import { useId, type CSSProperties } from 'react';
-import { initial, type Profile } from './profile.ts';
+import { initial, type CatCoat } from './profile.ts';
 import { foldedLegs, seatedBack } from './stride.ts';
 
 // Allow extra room for the raised head and the outer sweep of the ears.
@@ -25,7 +25,7 @@ const outlines = [
   darkRim: rimImage(image, '#91c5e3', '#847888', '#efa397'),
 }));
 
-type Coat = Omit<Profile, 'nickname'>;
+type Coat = CatCoat;
 
 /** 图案限制在原轮廓内，脸部与头转动时一起移动。 */
 function Markings({ pattern, region, fur }: Pick<Coat, 'pattern' | 'fur'> & { region: 'face' | 'back' }) {

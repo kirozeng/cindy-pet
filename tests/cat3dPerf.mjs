@@ -1,4 +1,4 @@
-// SVG cat against the 3D cat: same page, same host messages, one cat at a time.
+// SVG cat against the 3D cat and the 3D dog: same page, same host messages, one cat at a time.
 // CPU is the summed process time of the whole browser, GPU process included.
 import { writeFileSync, mkdirSync, statSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
@@ -25,9 +25,10 @@ const scenes = [
   ['跟随指针', async () => {}, 4000, (l, ms) => l.page.evaluate(ms => new Promise(done => { const s = performance.now(), f = n => { const t = (n - s) / 1000; window.send(0, { kind: 'pointer', x: 44 + Math.sin(t * 2) * 110, y: 30 + Math.cos(t * 1.6) * 40 }); n - s < ms ? requestAnimationFrame(f) : done() }; requestAnimationFrame(f) }), ms)],
   ['拖拽', async () => {}, 4000, drag],
   ['睡眠', async l => { await l.send(0, { kind: 'leave' }); await touch(l); await l.page.waitForTimeout(24000) }, 9600, null],
+  ['干活中', async l => { await l.send(0, { kind: 'activity', state: 'running' }); await touch(l); await l.page.waitForTimeout(4000) }, 20000, null],
 ]
-for (const kind of ['none', 'svg', '3d']) {
-  const l = await lab([kind === 'none' ? { kind: 'svg' } : { kind }], { columns: 1, live: true })
+for (const kind of ['none', 'svg', '3d', 'dog']) {
+  const l = await lab([{ kind: kind === 'none' ? 'svg' : kind === 'dog' ? '3d' : kind, profile: { pet: kind === 'dog' ? 'dog' : 'cat' } }], { columns: 1, live: true })
   if (kind === 'none') await l.page.evaluate(() => { window.frames_[0].remove(); window.send = () => {} ; window.layout = () => {} })
   const cdp = await l.browser.newBrowserCDPSession()
   const cpu = async () => (await cdp.send('SystemInfo.getProcessInfo')).processInfo.reduce((n, p) => { n[p.type === 'GPU' ? 'gpu' : 'rest'] += p.cpuTime; return n }, { gpu: 0, rest: 0 })

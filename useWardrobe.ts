@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { collars, furs, initial, irises, patterns, profile, type Profile } from './profile.ts'
-import { canReload, createProfileReader, sameAppearance, type EditStatus } from './profileSync.ts'
+import { breeds, collars, furs, initial, irises, patterns, profile, type BreedName, type Profile } from './profile.ts'
+import { canReload, createProfileReader, sameProfile, type EditStatus } from './profileSync.ts'
 import type { Store } from './bridge.ts'
 
 const pick = <T,>(items: readonly T[]) => items[Math.floor(Math.random() * items.length)]
 
-/** The draft of a cat, its saved copy and everything the editor may do with them. */
+/** The draft of a pet, its saved copy and everything the editor may do with them. */
 export function useWardrobe(store: Store, visible: boolean) {
   const [cat, set] = useState(initial)
   const [saved, remember] = useState<Profile | null>(null)
@@ -13,14 +13,14 @@ export function useWardrobe(store: Store, visible: boolean) {
   const [reader] = useState(createProfileReader<Profile>)
   const resume = useRef(false)
   const busy = useRef(false)
-  const dirty = !!saved && (cat.nickname !== saved.nickname || !sameAppearance(cat, saved))
+  const dirty = !!saved && !sameProfile(cat, saved)
   useEffect(() => {
     if (!visible) { resume.current = true; return }
     // Defer a background refresh until the draft is saved or discarded.
     if (status !== 'loading' && !(resume.current && canReload(status, dirty))) return
     resume.current = false
     void reader.refresh(store.read, result => {
-      if (saved && saved.nickname === result.nickname && sameAppearance(saved, result)) return
+      if (saved && sameProfile(saved, result)) return
       remember(result); set(result); report('ready')
     }, () => { if (!saved) report('readError') })
     return reader.invalidate
@@ -47,7 +47,11 @@ export function useWardrobe(store: Store, visible: boolean) {
     error: status === 'readError' || status === 'writeError',
     retry: () => report('loading'),
     undo: () => { if (saved) edit(saved) },
-    shuffle: () => edit({ fur: pick(furs), eyes: pick(irises), pattern: pick(patterns), collar: pick(collars) }),
+    shuffle: () => {
+      if (cat.pet === 'cat') return edit({ fur: pick(furs), eyes: pick(irises), pattern: pick(patterns), collar: pick(collars) })
+      const dogBreed = pick(Object.keys(breeds) as BreedName[])
+      edit({ dogBreed, dogCoat: pick(breeds[dogBreed]), dogCollar: pick(collars) })
+    },
   }
 }
 export type Wardrobe = ReturnType<typeof useWardrobe>

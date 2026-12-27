@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { initial, presets } from '../profile.ts'
-import { canReload, createProfileReader, sameAppearance } from '../profileSync.ts'
+import { coatOf, initial, presets, profile } from '../profile.ts'
+import { canReload, createProfileReader, sameAppearance, sameProfile } from '../profileSync.ts'
 
 test('a rename needs no SVG update, but each visual field does', () => {
   assert(sameAppearance(initial, { ...initial }))
@@ -62,4 +62,14 @@ test('background sync only runs for clean drafts, preserving pending saves and r
     assert(!canReload(status, false))
     assert(!canReload(status, true))
   }
+})
+
+test('the pet and the dog', () => {
+  assert.deepEqual(profile({}), initial)
+  assert.equal(profile({}).pet, 'cat')
+  assert(sameProfile(initial, { ...initial })); for (const [key, value] of [['nickname', 'x'], ['pet', 'dog'], ['dogName', 'x'], ['dogBreed', 'pug'], ['dogCollar', 'bow']]) assert(!sameProfile(initial, { ...initial, [key]: value }), key)
+  const odd = profile({ pet: 'bird', dogBreed: 'toString', dogCoat: 'plaid', dogCollar: 1, dogName: ' a\nb ' })
+  assert.deepEqual(odd, { ...initial, dogName: 'a b' })
+  // A coat the breed does not come in falls back to its usual one.
+  assert.equal(coatOf(profile({ dogBreed: 'beagle', dogCoat: 'black' })), 'tricolor'); assert.equal(coatOf(profile({ dogBreed: 'pug', dogCoat: 'black' })), 'black')
 })

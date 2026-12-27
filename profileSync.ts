@@ -1,6 +1,7 @@
-import type { Profile } from './profile.ts'
+import { initial, type CatCoat, type Profile } from './profile.ts'
 
-export function sameAppearance(a: Omit<Profile, 'nickname'>, b: Omit<Profile, 'nickname'>) {
+export const sameProfile = (a: Profile, b: Profile) => (Object.keys(initial) as (keyof Profile)[]).every(key => a[key] === b[key])
+export function sameAppearance(a: CatCoat, b: CatCoat) {
   return a.fur === b.fur && a.eyes === b.eyes && a.pattern === b.pattern && a.collar === b.collar
 }
 

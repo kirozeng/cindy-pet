@@ -21,7 +21,7 @@ await page.addInitScript(() => {
   }
 })
 await page.goto(pathToFileURL(resolve(import.meta.dirname, '../dist/cat3d/pets.html')).href)
-const breeds = kinds.length ? kinds : [0, 4, 5, 7, 9, 13]
+const breeds = kinds.length ? kinds : [0, 3, 6, 9, 14, 19, 29] // in the order of the buttons
 let failed = 0
 for (const breed of breeds) {
   const report = await page.evaluate(async breed => {

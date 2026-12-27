@@ -1,55 +1,74 @@
 import type { ReactNode } from 'react'
 import { ArrowUp, Plus, Shuffle } from 'lucide-react'
-import { collars, furs, irises, patterns, presets } from '../profile.ts'
+import { breeds, coatOf, collars, furs, initial, irises, patterns, pets, presets, type BreedName, type CatCoat, type Profile } from '../profile.ts'
 import { sameAppearance } from '../profileSync.ts'
 import { copyFor } from '../locale.ts'
 import { useDark } from '../useDark.ts'
 import { useWardrobe } from '../useWardrobe.ts'
 import type { WardrobeProps } from '../Wardrobe.tsx'
 import { Palette, SaveBar } from '../WardrobeParts.tsx'
-import type { Coat } from './look.ts'
 import { CollarIcon } from './CollarIcon.tsx'
-import { Portrait, frames } from './Portrait.tsx'
+import { Portrait, frames, type Frame } from './Portrait.tsx'
 import { Scene } from './Scene.tsx'
 import '../wardrobe.css'
 import './wardrobe.css'
 
 // One typical cat for each pattern, whatever the user's own looks like.
-const samples: Coat[] = [{ ...presets[0], fur: furs[1], eyes: irises[5] }, presets[1], presets[3], presets[4]].map(cat => ({ ...cat, collar: 'none' }))
+const samples: CatCoat[] = [{ ...presets[0], fur: furs[1], eyes: irises[5] }, presets[1], presets[3], presets[4]].map(cat => ({ ...cat, collar: 'none' }))
 
-/** The wardrobe of the 3D cat. */
+/** The wardrobe of the 3D pets. Each of them keeps its own name and clothes. */
 export function Wardrobe({ store, locale, visible, preview = false, detail }: WardrobeProps) {
   const copy = copyFor(locale), dark = useDark()
-  const wardrobe = useWardrobe(store, visible), { cat, edit, locked } = wardrobe
+  const wardrobe = useWardrobe(store, visible), { cat: pet, edit, locked } = wardrobe
   const colors = { locale, visible: visible && !locked, custom: copy.custom }
-  const card = (key: string, label: string, picture: ReactNode, pressed: boolean, patch: Partial<Coat>) =>
+  // Where this pet keeps what both of them have.
+  const dog = pet.pet === 'dog', name = dog ? 'dogName' : 'nickname', collar = dog ? 'dogCollar' : 'collar'
+  const card = (key: string, label: string, picture: ReactNode, pressed: boolean, patch: Partial<Profile>) =>
     <button type="button" className="card" key={key} title={label} aria-pressed={pressed} onClick={() => edit(patch)}>
       {picture}<span>{label}</span>
     </button>
+  const still = (patch: Partial<Profile>, frame: Frame) => <Portrait pet={{ ...initial, pet: pet.pet, ...patch }} dark={dark} frame={frame}/>
+  const shuffle = <button type="button" className="dice" onClick={wardrobe.shuffle}><Shuffle size={13}/>{copy.random}</button>
   return <main lang={locale} className="studio-page">
-    <h1>{copy.pageTitle}</h1>
+    <header><h1>{copy.pageTitle}</h1>
+      <div className="options" role="group" aria-label={copy.pet}>
+        {pets.map((kind, i) => <button type="button" key={kind} disabled={locked} aria-pressed={pet.pet === kind} onClick={() => edit({ pet: kind })}>{copy.pets[i]}</button>)}
+      </div>
+    </header>
     <form id="wardrobe" onSubmit={e => { e.preventDefault(); void wardrobe.save() }}>
       <div className="stage">
-        <Scene cat={cat} label={copy.cat} hint={copy.turn} visible={visible} dark={dark} happy={wardrobe.status === 'saved'}/>
+        <Scene cat={pet} label={dog ? copy.dog : copy.cat} hint={copy.turn} visible={visible} dark={dark} happy={wardrobe.status === 'saved'}/>
         <label className="composer">
           <Plus size={16} aria-hidden="true"/>
           <input id="nickname" aria-label={copy.name} maxLength={24} autoComplete="off" placeholder={copy.placeholder} disabled={locked}
-            value={cat.nickname} onChange={e => edit({ nickname: e.target.value })}/>
+            value={pet[name]} onChange={e => edit({ [name]: e.target.value })}/>
           <i aria-hidden="true"><ArrowUp size={14}/></i>
         </label>
       </div>
       <fieldset disabled={locked}>
-        <section><header><h2>{copy.choose}</h2><button type="button" className="dice" onClick={wardrobe.shuffle}><Shuffle size={13}/>{copy.random}</button></header>
-          <div className="cards whole" role="group" aria-label={copy.choose}>
-          {presets.map((p, i) => card(copy.presets[i], copy.presets[i], <Portrait cat={p} dark={dark} frame={frames.whole}/>, sameAppearance(p, cat), p))}
-        </div></section>
-        <section><h2>{copy.fur}</h2><Palette {...colors} label={copy.fur} values={furs} current={cat.fur} select={fur => edit({ fur })}/></section>
-        <section><h2>{copy.eyes}</h2><Palette {...colors} className="irises" label={copy.eyes} values={irises} current={cat.eyes} select={eyes => edit({ eyes })}/></section>
-        <section><h2>{copy.pattern}</h2><div className="cards" role="group" aria-label={copy.pattern}>
-          {patterns.map((pattern, i) => card(pattern, copy.patterns[i], <Portrait cat={samples[i]} dark={dark} frame={frames.face}/>, cat.pattern === pattern, { pattern }))}
-        </div></section>
+        {dog ? <>
+          <section><header><h2>{copy.breed}</h2>{shuffle}</header><div className="cards breeds" role="group" aria-label={copy.breed}>
+            {(Object.keys(breeds) as BreedName[]).map(dogBreed => {
+              const own = { dogBreed, dogCoat: breeds[dogBreed][0] }
+              return card(dogBreed, copy.breeds[dogBreed], still(own, frames.dog), pet.dogBreed === dogBreed, own)
+            })}
+          </div></section>
+          <section><h2>{copy.fur}</h2><div className="cards" role="group" aria-label={copy.fur}>
+            {breeds[pet.dogBreed].map(dogCoat => card(pet.dogBreed+dogCoat, copy.coats[dogCoat], still({ dogBreed: pet.dogBreed, dogCoat }, frames.dogFace), coatOf(pet) === dogCoat, { dogCoat }))}
+          </div></section>
+        </> : <>
+          <section><header><h2>{copy.choose}</h2>{shuffle}</header>
+            <div className="cards whole" role="group" aria-label={copy.choose}>
+            {presets.map((p, i) => card(copy.presets[i], copy.presets[i], still(p, frames.whole), sameAppearance(p, pet), p))}
+          </div></section>
+          <section><h2>{copy.fur}</h2><Palette {...colors} label={copy.fur} values={furs} current={pet.fur} select={fur => edit({ fur })}/></section>
+          <section><h2>{copy.eyes}</h2><Palette {...colors} className="irises" label={copy.eyes} values={irises} current={pet.eyes} select={eyes => edit({ eyes })}/></section>
+          <section><h2>{copy.pattern}</h2><div className="cards" role="group" aria-label={copy.pattern}>
+            {patterns.map((pattern, i) => card(pattern, copy.patterns[i], still(samples[i], frames.face), pet.pattern === pattern, { pattern }))}
+          </div></section>
+        </>}
         <section><h2>{copy.collar}</h2><div className="cards" role="group" aria-label={copy.collar}>
-          {collars.map((collar, i) => card(collar, copy.collars[i], <CollarIcon collar={collar}/>, cat.collar === collar, { collar }))}
+          {collars.map((kind, i) => card(kind, copy.collars[i], <CollarIcon collar={kind}/>, pet[collar] === kind, { [collar]: kind }))}
         </div></section>
       </fieldset>
     </form>

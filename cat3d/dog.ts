@@ -24,7 +24,11 @@ export type Breed = {
   mark?: [blaze: number, mask: number, belly: number, saddle: number], trim?: [socks: number, tip: number, spots: number, patch: number], ruff?: number
 }
 
-const ear = (path: Ear['path'], more: Partial<Ear> = {}): Ear => ({ path, root: [15,10], flat: .6, open: [0,50], ...more })
+const SIZE = 1.1 // of the head
+const ear = (path: Ear['path'], more: Partial<Ear> = {}): Ear => ({ path, root: [15,10], flat: .6, open: [0,50], ...more,
+  // As it hangs. What lies over the head belongs to the head.
+  hit: (x, y, side, yaw) => Math.hypot(x, y) > 20 && (more.folded && (more.both || side < 0) ? more.folded : path)
+    .some(([a, b, c, r]) => Math.hypot(x - (side*a*Math.cos(yaw) + c*Math.sin(yaw))*SIZE, y - b*SIZE) < r*SIZE+1) })
 const upright: Ear['path'] = [[13.6,8,-1,9.4], [15.4,17.5,-1.2,7.6], [17.4,25.5,-1,5], [18.6,32,-.6,2.4]]
 const tip: Ear['path'] = [[13.6,9,-1,8.6], [16,19,-1,7.2], [22.5,24,.4,6.4], [28.6,17,1.6,3.4]]
 /** Hangs from the side of the head. A quick turn swings it halfway out, never up on end. */
@@ -109,7 +113,7 @@ export function breed({ head: [w, h, d] = [22.8,21.4,20.8], muzzle: [wide, reach
       return { ...base, coat: { ...rest, uPal, uMark: mark, uTrim: trim, uRuff: ruff, uIrisRim: rgb(colour.eye ?? '#faf5eb'), uFold: ear.fold ?? -1,
         uLining: (lookOf({ ...coat, fur: colour.ear ?? coat.fur }, dark).coat.uPal as number[]).slice(18, 21) } }
     },
-    shader: '#define DOG\n', arch: 0, paw: 1, size: 1.1, ear, tail: { ...tail, inward: .3 },
+    shader: '#define DOG\n', arch: 0, paw: 1, size: SIZE, ear, tail: { ...tail, inward: .3 },
     skull: [{ shell: shell(30, 44, face), mat: SKULL }, { shell: nose, mat: PAD },
       ...curls.map(([x, y, z, r]) => ({ shell: shell(9, 14, p => [x + p[0]*r, y + p[1]*r, z + p[2]*r]), mat: SKULL }))],
     // Small and dark, nearly round.

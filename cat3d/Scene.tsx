@@ -5,7 +5,7 @@ import { stageOf } from './stages.ts'
 import { WinterCatArt } from './WinterCatArt.tsx'
 import './winter.css'
 
-/** The cat on the edge of the name field, as it sits in the chat. Drag sideways to turn it, upwards to lift it. */
+/** The pet on the edge of the name field, as it sits in the chat. Drag sideways to turn it, upwards to lift it. */
 export function Scene({ cat, visible, label, hint, dark, happy }: { cat: Profile, visible: boolean, label: string, hint: string, dark: boolean, happy: boolean }) {
   const body = useRef<HTMLSpanElement>(null), room = useRef<HTMLButtonElement>(null)
   const local = useRef<ReturnType<typeof localCat>>(null), [turned, setTurned] = useState(false)

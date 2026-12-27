@@ -1,8 +1,10 @@
 // Every action of the official chat page, triggered the way the host would. Each must begin, be drawn and end by itself.
+// node tests/actions3d.mjs [dog]
 import assert from 'node:assert/strict'
 import { lab } from './cat3dLab.mjs'
 
-const l = await lab([{ profile: { collar: 'bell' } }], { columns: 1, live: true, clock: true }), { pass, page, send, inside } = l
+const pet = process.argv[2] ?? 'cat', dog = pet === 'dog' // its tail stands beside it, where the cat has its back
+const l = await lab([{ profile: { pet, collar: 'bell', dogCollar: 'bell' } }], { columns: 1, live: true, clock: true }), { pass, page, send, inside } = l
 await inside(0, () => {
   const el = document.querySelector('.winter-mascot'), open = new Map()
   window.log = []; window.running = open
@@ -44,8 +46,8 @@ const drop = async (left, high) => { await at('drag', 19, 17, { left, lift: high
 await scene('above', ['stand'], () => path([35, -10, 700]))
 await scene('below', ['extend'], () => path([5, 39, 700]))
 await scene('cheek', ['cheek', 'flinch'], async () => { for (let i = 0; i < 3; i++) await tap(9, 21) })
-await scene('back', ['back'], () => tap(31, 28))
-await scene('tail', ['tail'], () => tap(32, 38))
+await scene('back', ['back'], () => dog ? tap(27, 21) : tap(31, 28))
+await scene('tail', ['tail'], () => dog ? tap(34, 28) : tap(32, 38))
 await scene('wash', ['groom'], () => tap(10, 34))
 await scene('ear', ['nuzzle', 'petted'], () => tap(8, 5))
 await scene('taps', ['playful', 'cheek', 'sniff', 'knead', 'play'], async () => { for (let i = 0; i < 4; i++) { await tap(18, 22); await pass(1700) } })
@@ -72,7 +74,7 @@ await scene('typing', ['typing', 'keys', 'pause', 'ponder'], async () => { for (
 const work = async (ms, end = 'idle') => { await send(0, { kind: 'activity', state: 'running' }); await pass(2000); await page.clock.fastForward(ms); await pass(60); await send(0, { kind: 'activity', state: end }); await pass(1500) }
 await scene('task', ['begin', 'task-start', 'done', 'task-done', 'wake-stretch'], () => work(20_000))
 await scene('small task', ['begin', 'noted'], () => work(1000))
-await scene('long task', ['begin', 'triumph', 'task-done'], () => work(6*60_000))
+await scene('long task', ['begin', 'triumph', 'task-done'], async () => { await work(6*60_000); if (dog) await pass(1200) })
 await scene('approval', ['wait', 'thinking'], async () => { await send(0, { kind: 'status', status: { state: 'waiting', x: 10, y: -12 } }); await pass(1500); await send(0, { kind: 'status', status: null }) })
 await scene('working', ['paw-at-status'], async () => { await send(0, { kind: 'status', status: { state: 'working', x: 10, y: -12 } }); await pass(1500); await send(0, { kind: 'status', status: null }) })
 await scene('right click', ['context-menu'], () => send(0, { kind: 'contextmenu' }))
@@ -82,10 +84,10 @@ await scene('deep nap', ['shake', 'dream'], async () => { await nap(6950); await
 for (const [stage, ms] of [['dozing', 900], ['light', 3600], ['deep', 5900], ['dreaming', 7300]])
   await scene('key while '+stage, ['keyWake', 'napping'], async () => { await nap(ms); await key(); await pass(300); await key() })
 const press = (x, y) => at('down', x, y), release = async (x, y) => { await at('up', x, y); await at('tap', x, y) }
-await scene('own tail', ['chase', 'groom'], async () => { for (const kind of ['tap', 'doubletap', 'tap']) { await at(kind, 27, 33); await pass(150) } await pass(1700) })
+await scene('own tail', ['chase', 'groom'], async () => { for (const kind of ['tap', 'doubletap', 'tap']) { await (dog ? at(kind, 32, 30) : at(kind, 27, 33)); await pass(150) } await pass(dog ? 2200 : 1700) })
 await scene('belly', ['belly', 'hug', 'laze', 'upright'], async () => { await press(19, 22); await pass(11500); await release(19, 22) })
 const all = 'ponder chase belly hug laze upright stand extend rouse shake nest nod groom dream lean peek trust flinch cheek back tail startle return search pass hesitate spring caught miss brake lift grip brace soft firm keyWake keys pause begin wait noted done triumph lick farewell curious playful nuzzle sniff knead delighted'.split(' ')
 assert.deepEqual(all.filter(name => !done.has(name)), [])
 assert.deepEqual([l.errors, l.noise], [[], []])
 await l.browser.close()
-console.log('PASS', done.size, 'actions', JSON.stringify(Object.fromEntries(done)))
+console.log('PASS', pet, done.size, 'actions', JSON.stringify(Object.fromEntries(done)))

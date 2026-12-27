@@ -1,9 +1,9 @@
 // The colours of a cat, in the form the shaders take them.
 import { ginger, charcoal, contrast, ink } from '../coat.ts'
-import { patterns, type Profile } from '../profile.ts'
+import { patterns, type CatCoat } from '../profile.ts'
 import type { Look } from './gl.ts'
 
-export type Coat = Omit<Profile, 'nickname'>
+export type Coat = CatCoat
 export const rgb = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
 const blend = (a: number[], b: number[], t: number) => a.map((v, i) => v + (b[i] - v) * t)
 

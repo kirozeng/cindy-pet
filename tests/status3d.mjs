@@ -2,8 +2,10 @@
 import assert from 'node:assert/strict'
 import { lab } from './cat3dLab.mjs'
 
+// PET=dog asks the same of the dog.
+const pet = process.env.PET ?? 'cat'
 async function cat(first = {}, { reduced = false } = {}) {
-  const l = await lab([{ profile: { collar: 'bell' } }], { columns: 1, live: true, clock: true }), { pass, page, send, inside } = l
+  const l = await lab([{ profile: { pet, collar: 'bell' } }], { columns: 1, live: true, clock: true }), { pass, page, send, inside } = l
   await inside(0, () => {
     window.seen = []
     const el = document.querySelector('.winter-mascot')
@@ -145,6 +147,18 @@ const cases = {
       console.log('     ', state, n, 'frames in 12 s'); assert(n < 90, state+' draws '+n)
     }
     assert.equal(await c.posts(), posts, 'no position messages'); await c.end()
+  },
+  async 'the other pet in the middle of it'() {
+    const c = await cat(), other = pet === 'dog' ? 'cat' : 'dog'
+    const become = async pet => { await c.page.evaluate(profile => { const cell = window.cells_[0]; cell.profile = profile }, { pet }); await c.show(false); await c.show(true); await c.pass(400) }
+    const picture = () => c.page.locator('iframe').screenshot()
+    for (const state of ['running', 'waiting', 'failed']) {
+      await c.is(state); await c.pass(1500); await become(other); assert.equal(await c.stance(), state, 'still '+state); const one = await picture()
+      await become(pet); assert.equal(await c.stance(), state); assert(!one.equals(await picture()), 'another pet'); assert.equal(await c.inside(0, () => document.querySelectorAll('canvas').length), 1)
+    }
+    await c.is('idle'); await c.pass(500); await c.lift(); await become(other); await c.drop(); assert.equal(await c.has('carry'), false)
+    for (let i = 0; i < 80 && !await c.has('napping'); i++) await c.pass(250)
+    assert(await c.has('napping')); await become(pet); await c.pass(3000); assert(await c.has('napping'), 'sleeps on'); await c.at('tap', 19, 20); await c.pass(3000); assert(!await c.has('napping')); await c.end()
   },
   async 'without motion'() {
     const c = await cat({}, { reduced: true }), layout = activity => c.layout({ activity })

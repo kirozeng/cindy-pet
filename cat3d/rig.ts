@@ -159,7 +159,9 @@ export type Animal = {
    *  `folded` is the same ear when it is down, on the left side or on `both`. */
   ear: { path: P4[], root: [x: number, y: number], flat: number, open: [number, number], folded?: P4[], both?: boolean,
     /** How much of a gesture reaches it, 1 by default. */
-    swing?: number }
+    swing?: number
+    /** Whether a point is on it: from the middle of the head, up being positive, `side` −1 for the left one. */
+    hit(x: number, y: number, side: number, yaw: number): boolean }
   /** Length on the ground and in the air, radius along it. `inward`: how much of a wag goes back behind the body, 1 by default. */
   tail: { long: [number, number], radius(u: number): number, inward?: number }
   paw: number
@@ -176,7 +178,8 @@ export type Animal = {
 export const cat: Animal = {
   look: lookOf, poses, skull: [{ shell: skull, mat: SKULL }],
   // Triangular, rounded tip.
-  ear: { path: [[13.2,8,-1,11.4], [15.2,18,-1.4,8.2], [17.4,27.5,-1.2,4.4], [18.6,33.4,-.6,1.9]], root: [13.6,10], flat: .46, open: [0,68] },
+  ear: { path: [[13.2,8,-1,11.4], [15.2,18,-1.4,8.2], [17.4,27.5,-1.2,4.4], [18.6,33.4,-.6,1.9]], root: [13.6,10], flat: .46, open: [0,68],
+    hit: (x, y, side, yaw) => y >= 13 && y <= 39 && Math.abs(x - side*(14+(y-14)*.22)*Math.cos(yaw)) < 2.5+9*(1-(y-13)/26)*Math.max(.5, Math.abs(Math.cos(yaw))) },
   tail: { long: [68,56], radius: u => 5.75 - .55*u - u**4 }, paw: 1, arch: 1, eye: mood => mood,
   moves: { reactions, greetings, pulses, stance, recover, patience, party },
 }

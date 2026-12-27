@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import { createPerch, type Perch } from './perch.ts'
 import { bridge } from './bridge.ts'
 import { initial, type Profile } from './profile.ts'
-import { createProfileReader, sameAppearance } from './profileSync.ts'
+import { createProfileReader, sameProfile } from './profileSync.ts'
 import { WinterCatArt } from './WinterCatArt.tsx'
 import { useDark } from './useDark.ts'
 import { mascot } from './mascot.ts'
@@ -87,7 +87,7 @@ function refresh() {
     stretched = morning
     const previous = cat
     cat = saved
-    if (!sameAppearance(previous, saved)) root.render(<Cat cat={saved}/>)
+    if (!sameProfile(previous, saved)) flushSync(() => root.render(<Cat cat={saved}/>))
     snapshotReady=true; present()
   },()=>{snapshotReady=true; present()})
 }

@@ -697,6 +697,7 @@ export function createStage(el: HTMLElement, animal = feline) {
           const over = playing
           playing = []; posture = null; settledAsleep = false; o.fill(0); rest.fill(0); speed.fill(0); value.set(poses[has('napping') ? 'sleep' : 'sit'])
           for (const p of over) p.done?.()
+          delete face.uWorry // only one of the shaders knows it
           renderer?.dispose(); renderer = null
           connect() || appear(false)
         }
@@ -747,10 +748,10 @@ export function createStage(el: HTMLElement, animal = feline) {
     touched(at: Point | null) { touch = at },
     /** Which ear is under a point of the mascot box, judged in skull space. */
     earAt(at: number, down: number) {
-      const c = Math.cos(skull.yaw.x), { x, y } = toCat({ x: at, y: down }), px = x-headBox.x, py = y-headBox.y
-      if (py < 13 || py > 39) return null
-      return (['left', 'right'] as const).find((_, i) => Math.abs(px - (i ? 1 : -1)*(14+(py-14)*.22)*c) < 2.5+9*(1-(py-13)/26)*Math.max(.5, Math.abs(c))) ?? null
+      const { x, y } = toCat({ x: at, y: down })
+      return (['left', 'right'] as const).find((_, i) => animal.ear.hit(x-headBox.x, y-headBox.y, i ? 1 : -1, skull.yaw.x)) ?? null
     },
+    hangs: () => !!animal.ear.folded,
     /** Within 4 px of the tail, wherever that is by now. */
     tailAt(at: number, down: number) {
       const { x, y } = toCat({ x: at, y: down })

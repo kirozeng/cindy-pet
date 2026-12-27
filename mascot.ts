@@ -295,7 +295,7 @@ export function mascot(el: HTMLElement) {
         pulse('listening', 1360)
       }, 360)
     } else { delete el.dataset.listen; delete el.dataset.listening }
-    const ear = y > 0 && y < 14.43 ? (x > 38 * .08 && x < 38 * .37 ? 'left' : x > 38 * .66 && x < 38 * .94 ? 'right' : '') : ''
+    const ear = joints.hangs() ? joints.earAt(x, y) : y > 0 && y < 14.43 ? (x > 38 * .08 && x < 38 * .37 ? 'left' : x > 38 * .66 && x < 38 * .94 ? 'right' : '') : ''
     if (ear) el.dataset.brushed = ear
     else delete el.dataset.brushed
   }
@@ -307,6 +307,7 @@ export function mascot(el: HTMLElement) {
     reset(); wake(); comfortIt()
     pointer = { x, y }; aim()
     const ear = action === 'tap' && joints.earAt(x, y)
+    const hanging = ear && joints.hangs() // an ear that lies over the cheek and the back
     const left = x < 15.2 || (x <= 22.8 && nextLeft)
     if(action==='tap'){
       pokes=now-lastPoke<950 && Math.hypot(x-pokeX,y-pokeY)<6?pokes+1:1
@@ -318,9 +319,9 @@ export function mascot(el: HTMLElement) {
     } else if(action==='tap' && pokes>=3){
       pokes=0;react('flinch',dir)
     } else if(annoyed && action==='pat'){react('trust',dir)
-    } else if(action==='tap' && joints.tailAt(x,y)){react('tail')
-    } else if(action==='tap' && x>=26 && y>=20){react('back')
-    } else if(action==='tap' && y>=18 && y<26 && (x<13||x>21)){react('cheek',dir)
+    } else if(action==='tap' && !hanging && joints.tailAt(x,y)){react('tail')
+    } else if(action==='tap' && !hanging && x>=26 && y>=20){react('back')
+    } else if(action==='tap' && !hanging && y>=18 && y<26 && (x<13||x>21)){react('cheek',dir)
     } else if(action==='tap' && y>=30 && x<26){react('groom',dir)
     } else if (ear || action === 'pat') {
       const side = ear || 'left'

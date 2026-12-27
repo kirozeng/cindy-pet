@@ -36,7 +36,7 @@ export async function lab(cells, { columns = 4, cell = 88, dpr = 2, headless = t
       const f = document.createElement('iframe'); f.src = '/pet?i=' + i; f.style.colorScheme = c.dark ? 'dark' : 'light'
       box.append(f); document.querySelector('#grid').append(box); return f
     })
-    window.calls = []; window.posts = cells.map(() => []); window.shown = cells.map(() => [])
+    window.cells_ = cells; window.calls = []; window.posts = cells.map(() => []); window.shown = cells.map(() => [])
     window.state = cells.map(() => ({ left: 100, lift: 0 }))
     window.send = (i, event) => frames[i].contentWindow.postMessage({ type: 'cindy:composer-pet', version: 1, event }, '*')
     window.layout = (i, more = {}) => window.send(i, { kind: 'layout', width: 88, height: 84, left: 100, maxLeft: 600, minDragLeft: -200, maxDragLeft: 900, minLift: -40, maxLift: 500, overhang: 24, composerHeight: 100, activity: 'idle', reducedMotion: false, ...more })

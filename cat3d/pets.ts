@@ -1,21 +1,23 @@
 // Development page: the cat and the dog side by side, enlarged and at their real size, with everything they can do.
-import { collars, presets } from '../profile.ts'
+import { breeds as names, collars, initial, type BreedName, type CoatName, type Profile } from '../profile.ts'
+import locales from '../locales.json'
 import type { Reaction } from '../reactions.ts'
-import { breeds } from './breeds.ts'
+import { bodyOf } from './breeds.ts'
 import type { Greeting } from './clips.ts'
-import { cat } from './rig.ts'
 import { createStage } from './stage.ts'
 
 const $ = (q: string) => document.querySelector<HTMLElement>(q)!
-const kinds = { dog: breeds[0].animal, cat }
-type Kind = keyof typeof kinds
-let shown: Kind | 'both' = 'both', dark = matchMedia('(prefers-color-scheme: dark)').matches, breed = 0, collar: typeof collars[number] | null = null, side = 1
+const copy = locales['zh-CN'].ui
+// Every breed in every coat, by its Chinese name.
+const breeds = (Object.keys(names) as BreedName[]).flatMap(dogBreed => names[dogBreed].map((dogCoat: CoatName) => ({ name: copy.breeds[dogBreed]+' · '+copy.coats[dogCoat], dogBreed, dogCoat })))
+type Kind = Profile['pet']
+let shown: Kind | 'both' = 'both', dark = matchMedia('(prefers-color-scheme: dark)').matches, breed = 0, collar: Profile['collar'] | null = null, side = 1
 
 const pets = (['cat', 'dog'] as const).flatMap(kind => [$('#big'), $('#row')].map(room => {
   const box = document.createElement('div'), el = document.createElement('span')
   box.className = 'pet'; el.className = 'winter-mascot'; el.dataset.show = ''
   box.append(el); room.append(box)
-  const stage = createStage(el, kinds[kind])
+  const stage = createStage(el, bodyOf({ ...initial, pet: kind }).animal)
   let from: number | null = null, moved = false
   box.onpointerdown = event => { from = event.clientX; moved = false; box.setPointerCapture(event.pointerId) }
   box.onpointermove = event => {
@@ -98,8 +100,8 @@ function work(next: Task) {
 function dress() {
   document.documentElement.dataset.theme = dark ? 'dark' : 'light'
   $('#theme').textContent = dark ? '浅色' : '深色'
-  const { animal, coat } = breeds[breed]
-  for (const { kind, stage } of pets) { const own = kind === 'dog' ? coat : presets[0]; stage.wear(kind === 'dog' ? animal : cat, { ...own, collar: collar ?? own.collar }, dark) }
+  const { dogBreed, dogCoat } = breeds[breed]
+  for (const { kind, stage } of pets) { const { animal, coat } = bodyOf({ ...initial, pet: kind, dogBreed, dogCoat, collar: collar ?? initial.collar, dogCollar: collar ?? 'none' }); stage.wear(animal, coat, dark) }
   document.querySelectorAll('#breeds button').forEach((button, i) => button.setAttribute('aria-pressed', String(i === breed)))
 }
 function show(next: typeof shown) {
@@ -115,14 +117,14 @@ function fit() {
 const button = (label: string, run: () => void) => { const it = document.createElement('button'); it.textContent = label; it.onclick = run; return it }
 $('#kind').onclick = event => { const next = (event.target as HTMLElement).dataset.v; if (next) show(next as typeof shown) }
 $('#tasks').onclick = event => { const next = (event.target as HTMLElement).dataset.v; if (next) work(next as Task) }
-$('#breeds').append(...breeds.map(({ name }, i) => button(name, () => { breed = i; collar = null; if (shown === 'cat') show('dog'); dress() })))
+$('#breeds').append(...breeds.map(({ name }, i) => button(name, () => { breed = i; if (shown === 'cat') show('dog'); dress() })))
 for (const [title, deeds] of groups) {
   const head = document.createElement('h2'), bar = document.createElement('div')
   head.textContent = title; bar.className = 'bar acts'; bar.append(...deeds.map(([label, name]) => button(label, () => act(name))))
   $('#acts').append(head, bar)
 }
 $('#sleep').onclick = () => act('sleep')
-$('#collar').onclick = () => { collar = collars[(collars.indexOf(collar ?? breeds[breed].coat.collar)+1) % collars.length]; dress() }
+$('#collar').onclick = () => { collar = collars[(collars.indexOf(collar ?? 'none')+1) % collars.length]; dress() }
 $('#theme').onclick = () => { dark = !dark; dress() }
 // Everyone keeps an eye on the mouse. A finger is only there while it touches.
 addEventListener('pointermove', event => {

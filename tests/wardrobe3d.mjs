@@ -12,8 +12,8 @@ const locales = JSON.parse(await readFile(resolve(root, 'locales.json')))
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' })
 const errors = []
 
-async function open({ locale = 'zh-CN', width = 760, height = 620, webgl = true } = {}) {
-  const page = await browser.newPage({ viewport: { width, height } }), state = { data: { nickname: '' }, writes: 0 }
+async function open({ locale = 'zh-CN', width = 760, height = 620, webgl = true, data = {} } = {}) {
+  const page = await browser.newPage({ viewport: { width, height } }), state = { data: { nickname: '', ...data }, writes: 0 }
   page.on('pageerror', e => errors.push(e.message))
   page.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GL Driver Message/.test(m.text())) errors.push(m.text()) })
   await page.addInitScript(spy.replace(/<.?script>/g, ''))
@@ -98,6 +98,23 @@ try {
   const n = await draws(page); await page.waitForTimeout(5000); assert.equal(await draws(page), n, 'paints while hidden')
   await page.close(); console.log('stage OK')
 
+  // The dog has its own cards and its own name. Going back and forth loses nothing and leaves no pictures or contexts behind.
+  const both = await open(), pick = name => both.page.getByRole('button', { name, exact: true }).click()
+  await both.page.fill('#nickname', 'Mai')
+  for (const [breed, coats] of [['柴犬', 3], ['柯基', 2]]) {
+    await pick('小狗'); assert.equal(await both.page.inputValue('#nickname'), breed === '柴犬' ? '' : '豆豆')
+    assert.equal(await both.page.locator('.swatch').count(), 0)
+    await pick(breed); await both.page.waitForTimeout(150)
+    assert.equal(await both.page.locator('.breeds canvas').count(), 12); assert.equal(await both.page.locator('canvas.still').count(), 12+coats)
+    await both.page.fill('#nickname', '豆豆'); await both.page.screenshot({ path: resolve(root, 'dist/cat3d/wardrobe-dog.png') })
+    await pick('小猫'); assert.equal(await both.page.inputValue('#nickname'), 'Mai'); assert.equal(await both.page.locator('canvas.still').count(), 9)
+  }
+  assert.equal(await both.page.locator('canvas.cat3d').count(), 1); assert.equal(await both.page.locator('[data-absent]').count(), 0)
+  await pick('小狗'); assert.equal(both.state.writes, 0); await both.page.locator('[type=submit]').click(); await both.page.waitForTimeout(300)
+  assert.deepEqual([both.state.data.pet, both.state.data.nickname, both.state.data.dogName, both.state.data.dogBreed], ['dog', 'Mai', '豆豆', 'corgi'])
+  await both.page.reload(); await both.page.waitForSelector('.breeds'); assert.equal(await both.page.inputValue('#nickname'), '豆豆')
+  await both.page.close(); console.log('dog OK')
+
   // The graphics process restarts: the cat comes back in the coat of the draft, and new pictures can be drawn.
   const reset = await open()
   await reset.page.evaluate(() => window.lose()); await reset.page.locator('.cards.whole .card').nth(4).click(); await reset.page.waitForTimeout(300)
@@ -146,12 +163,12 @@ try {
   console.log('view OK', await host.evaluate(() => window.size))
   await host.screenshot({ path: resolve(root, 'dist/cat3d/wardrobe-view.png') }); await host.close()
 
-  for (const locale of Object.keys(locales)) for (const [width, height] of [[656, 620], [320, 900]]) {
-    const { page } = await open({ locale, width, height })
+  for (const locale of Object.keys(locales)) for (const [width, height, pet] of [[656, 620, 'cat'], [320, 900, 'cat'], [656, 620, 'dog'], [320, 900, 'dog']]) {
+    const { page } = await open({ locale, width, height, data: { pet, dogBreed: 'beagle' } })
     assert.equal(await page.locator('h1').textContent(), locales[locale].ui.pageTitle)
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), locale+' overflows')
     const cut = await page.evaluate(() => [...document.querySelectorAll('.card > span:last-child, .studio-page h2')].filter(e => e.scrollWidth > e.clientWidth).map(e => e.textContent))
-    if (cut.length) console.log(locale, width, 'shortened:', cut.join(' | '))
+    if (cut.length) console.log(locale, width, pet, 'shortened:', cut.join(' | '))
     if (locale === 'de') await page.screenshot({ path: resolve(root, `dist/cat3d/wardrobe-de-${width}.png`) })
     await page.close()
   }
