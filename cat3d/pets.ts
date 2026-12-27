@@ -10,7 +10,7 @@ const $ = (q: string) => document.querySelector<HTMLElement>(q)!
 // One dog that turns into another while its stage keeps running.
 const dog = { ...breeds[0].animal }, kinds = { dog, cat }
 type Kind = keyof typeof kinds
-let shown: Kind | 'both' = 'both', dark = matchMedia('(prefers-color-scheme: dark)').matches, breed = 0, collar: Coat['collar'] | null = null, side = 1
+let shown: Kind | 'both' = 'both', dark = matchMedia('(prefers-color-scheme: dark)').matches, breed = 0, lips = true, collar: Coat['collar'] | null = null, side = 1
 
 const pets = (['cat', 'dog'] as const).flatMap(kind => [$('#big'), $('#row')].map(room => {
   const box = document.createElement('div'), el = document.createElement('span')
@@ -40,7 +40,8 @@ function dress() {
   document.documentElement.dataset.theme = dark ? 'dark' : 'light'
   $('#theme').textContent = dark ? '浅色' : '深色'
   const { animal, coat } = breeds[breed]
-  Object.assign(dog, animal, { poses: Object.assign(dog.poses, animal.poses) })
+  const look: typeof dog.look = (...from) => { const next = animal.look(...from); return lips ? next : { ...next, coat: { ...next.coat, uLips: 0 } } }
+  Object.assign(dog, animal, { look, poses: Object.assign(dog.poses, animal.poses) })
   for (const { kind, stage } of pets) { const own = kind === 'dog' ? coat : presets[0]; stage.coat({ ...own, collar: collar ?? own.collar }, dark) }
   document.querySelectorAll('#breeds button').forEach((button, i) => button.setAttribute('aria-pressed', String(i === breed)))
 }
@@ -59,6 +60,7 @@ $('#wag').onclick = () => act('wag')
 $('#tilt').onclick = () => act('tilt')
 $('#breeds').append(...breeds.map(({ name }, i) => { const button = document.createElement('button'); button.textContent = name; button.onclick = () => { breed = i; collar = null; if (shown === 'cat') show('dog'); dress() }; return button }))
 $('#collar').onclick = () => { collar = collars[(collars.indexOf(collar ?? breeds[breed].coat.collar)+1) % collars.length]; dress() }
+$('#lips').onclick = () => { lips = !lips; $('#lips').textContent = lips ? '去掉嘴线' : '加上嘴线'; dress() }
 $('#theme').onclick = () => { dark = !dark; dress() }
 // Everyone keeps an eye on the mouse. A finger is only there while it touches.
 addEventListener('pointermove', event => {

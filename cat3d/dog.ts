@@ -49,12 +49,12 @@ export const tails = {
 } satisfies Record<string, Tail>
 
 export function breed({ head: [w, h, d] = [22.8,21.4,20.8], muzzle: [wide, reach] = [.68,10], ear = ears.hanging, tail = tails.short, low = 0, stout = 1, curls = [], colour = {}, mark = [0,0,0,0], trim = [0,0,0,0] }: Breed = {}): Animal {
-  // Narrow on top, full in the cheeks. The muzzle is part of the same surface, so it holds from every side.
+  // Narrow on top, full in the cheeks and the chin. The muzzle is part of the same surface, so it holds from every side.
   const face = ([x, y, z]: V3): V3 => {
-    const cheek = 1 + .08*smooth(.35, -.45, y), rise = Math.abs(y + .36)/(y > -.36 ? .32 : .5) // a step below the forehead
+    const cheek = 1 + .08*smooth(.35, -.45, y) + .15*smooth(-.25, -.85, y), rise = Math.abs(y + .36)/(y > -.36 ? .32 : .64) // a step below the forehead
     const swell = Math.max(0, z)**.6*Math.exp(-((x/wide)**4) - rise**3)
-      *smooth(.22, .5, Math.hypot(Math.abs(x) - .5, y - .1)) // level around the eyes, or they would stretch
-    return [x*w*cheek, y*h, z*d*(1 + .05*(cheek-1)) + reach*swell]
+      *smooth(.25, .52, Math.hypot(Math.abs(x) - .5, y - .1)) // level around the eyes, or they would stretch
+    return [x*w*cheek, y*h, z*d*(1 + .6*(cheek-1)) + reach*swell]
   }
   const tip = face([0, -.2, .98]), nose = shell(12, 16, ([x, y, z]) => [x*4*(1 + .14*y), tip[1] + 2.4 + y*2.9, tip[2] - .7 + z*2.6])
   return {
@@ -68,13 +68,13 @@ export function breed({ head: [w, h, d] = [22.8,21.4,20.8], muzzle: [wide, reach
       paint(6, colour.muzzle ?? coat.fur)
       // On a black muzzle the nose is the lighter one.
       paint(PAD, ink(colour.muzzle ?? coat.fur) === '#fbf9f4' ? '#5a5764' : '#2b2326')
-      return { ...base, coat: { ...rest, uPal, uMark: mark, uTrim: trim } }
+      return { ...base, coat: { ...rest, uPal, uMark: mark, uTrim: trim, uLips: .5 } }
     },
     shader: '#define DOG\n', arch: 0, paw: 1, size: 1.1, ear, tail,
     skull: [{ shell: shell(30, 44, face), mat: SKULL }, { shell: nose, mat: PAD },
       ...curls.map(([x, y, z, r]) => ({ shell: shell(9, 14, p => [x + p[0]*r, y + p[1]*r, z + p[2]*r]), mat: SKULL }))],
-    // Small dark ovals.
-    eye: ([wide, upper, lower, open, x, y]) => [wide*.44, upper*.56, lower*.54, open, x, y],
+    // Small and dark, nearly round.
+    eye: ([wide, upper, lower, open, x, y]) => [wide*.52, upper*.49, lower*.48, open, x, y],
     poses: { ...cat.poses,
       // Straight front legs, the back one slope from the ears down to the rump.
       sit: pose({ hip: [14.5,-15,15*stout], mid: [23-low*.5,-8.5,14.4*stout], chest: [29-low,0,14.4*stout], neck: [38-low,3.5,14.4], head: [52-low,7],

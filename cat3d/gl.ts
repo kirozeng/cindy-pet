@@ -48,6 +48,7 @@ const vec2 EYE = vec2(10.8, 2.0), TILT = vec2(1., 0.);
 // How far each marking reaches, 0 for none.
 uniform vec4 uMark; // blaze (below 0 a dark one), mask, belly, saddle
 uniform vec4 uTrim; // socks, tip of the tail, spots, patch around one eye
+uniform float uLips; // how clearly the mouth is drawn
 float bright(vec3 c){ return dot(c, vec3(.3,.6,.1)); }
 // Lines are drawn darker than what they are on, or lighter where that is black.
 vec3 line(vec3 c){ return bright(c)>.25 ? c*vec3(.34,.27,.27) : vec3(.98,.96,.92); }
@@ -78,7 +79,7 @@ vec3 mouth(vec3 col, vec3 p){
   float lip = q.y<0. ? abs(length(q/vec2(1.,.8))-3.1)*.85 : length(vec2(abs(q.x)-3.1, q.y)); // half an oval on either side
   float d = min(lip, length(vec2(x, max(0., max(y-5., -y))))) - .62;
   if(uTongue>.01) col = mix(col, vec3(.91,.51,.55), uTongue*cover(max(length((p.xy-vec2(0.,-12.3))/vec2(1.,1.7))-2.8, y)));
-  return mix(col, line(col), cover(d));
+  return mix(col, line(col), max(uLips, .5*clamp(uTongue,0.,1.))*cover(d)); // a tongue needs a mouth to come from
 }
 vec3 dogBody(vec3 tube, vec3 base){
   float a = abs(atan(tube.y,tube.z)/3.14159); // 0 along the back, 1 under the belly
