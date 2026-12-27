@@ -1,11 +1,12 @@
 // Development page: the cat and the dog side by side, enlarged and at their real size.
 import { collars, presets } from '../profile.ts'
-import { coats, dog, tilt, wag } from './dog.ts'
+import { coats, dog as breed, ears, tilt, wag } from './dog.ts'
 import type { Coat } from './look.ts'
 import { cat } from './rig.ts'
 import { createStage } from './stage.ts'
 
 const $ = (q: string) => document.querySelector<HTMLElement>(q)!
+const dog = { ...breed } // the ears change under the running stage
 const kinds = { dog: { animal: dog, coats }, cat: { animal: cat, coats: presets } }
 type Kind = keyof typeof kinds
 let shown: Kind | 'both' = 'both', dark = matchMedia('(prefers-color-scheme: dark)').matches, coat = 0, collar: Coat['collar'] | null = null, side = 1
@@ -54,6 +55,7 @@ $('#wag').onclick = () => act('wag')
 $('#tilt').onclick = () => act('tilt')
 $('#coat').onclick = () => { coat++; collar = null; dress() }
 $('#collar').onclick = () => { collar = collars[(collars.indexOf(collar ?? kinds.dog.coats[coat % coats.length].collar)+1) % collars.length]; dress() }
+$('#ear').onclick = () => { const all = Object.values(ears); dog.ear = all[(all.findIndex(ear => ear === dog.ear)+1) % all.length]; dress() }
 $('#theme').onclick = () => { dark = !dark; dress() }
 // Everyone keeps an eye on the mouse. A finger is only there while it touches.
 addEventListener('pointermove', event => {

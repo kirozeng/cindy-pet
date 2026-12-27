@@ -140,7 +140,7 @@ void main(){
   if(m==0) col = bodyCoat(vUv, uPal[0]);
 #ifdef DOG
   // The muzzle is bare, but for a tongue that lolls out below the nose.
-  else if(m==1 && vDetail>.5) col = mix(uPal[0], vec3(.91,.51,.55), clamp(uTongue,0.,1.)*cover(length(vUv.zy-vec2(26.5,-14.8))-4.6));
+  else if(m==1 && vDetail>.5) col = mix(uPal[0], vec3(.91,.51,.55), clamp(uTongue,0.,1.)*cover(length(vUv.zy-vec2(20.5,-15.6))-4.4));
   else if(m==2) col = uPattern>=3 ? (vUv.x<0.?uPal[3]:uPal[4]) : uPal[0];
 #endif
   else if(m==1){ col = faceCoat(vUv, uPal[0]); if(vUv.z>0.) col = eyes(col, vUv); }

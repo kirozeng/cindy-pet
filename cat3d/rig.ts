@@ -153,8 +153,8 @@ export type Animal = {
   /** Where the muzzle points while the head faces `yaw`. */
   muzzle?(yaw: number): number
   /** Right ear from root to tip, turning about `root`. `open`: how far it faces sideways, seen from the front and from the side.
-   *  `folded` is the same ear with its tip down, worn on the other side. */
-  ear: { path: P4[], root: [x: number, y: number], flat: number, open: [number, number], folded?: P4[] }
+   *  `folded` is the same ear when it is down, on the left side or on `both`. */
+  ear: { path: P4[], root: [x: number, y: number], flat: number, open: [number, number], folded?: P4[], both?: boolean }
   /** Length on the ground and in the air, radius along it. */
   tail: { long: [number, number], radius(u: number): number }
   paw: number
@@ -400,11 +400,11 @@ export function createRig(animal: Animal) {
     const axes = towards(head.yaw), snout = towards(animal.muzzle?.(head.yaw) ?? head.yaw)
     for (const { shell, mat, detail } of animal.skull) stamp(shell, skullAt, ...detail ? snout : axes, mat, detail)
     // From the side an ear opens outwards. Edge on, the pair would look like horns.
-    const { path, root: [rx, ry], flat, open: [ahead, aside], folded } = animal.ear, open = (ahead + (aside-ahead) * smooth(.42, .94, Math.abs(Math.sin(head.yaw)))) * DEG
+    const { path, root: [rx, ry], flat, open: [ahead, aside], folded, both } = animal.ear, open = (ahead + (aside-ahead) * smooth(.42, .94, Math.abs(Math.sin(head.yaw)))) * DEG
     const swung = folded ? flop(head.yaw, skullAt[1], dt) : 0
     for (const [side, m] of [[0, -1], [1, 1]]) {
       const out = head.ears[side*2], back = head.ears[side*2+1], co = Math.cos(out), so = Math.sin(out), first = verts
-      const ear = folded && !side ? path.map((p, i) => p.map((v, k) => v + (folded[i][k]-v)*fold.x) as P4) : path
+      const ear = folded && (both || !side) ? path.map((p, i) => p.map((v, k) => v + (folded[i][k]-v)*fold.x) as P4) : path
       hose(ear.map(([x, y, z, r]) => {
         const dx = x-rx, h = y-ry, up = h*co - dx*so
         const p: V3 = [m*(rx + dx*co + h*so), ry + up*Math.cos(back), z - up*Math.sin(back)]

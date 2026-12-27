@@ -8,22 +8,33 @@ import type { V3 } from './math.ts'
 function look(coat: Coat, dark: boolean) {
   const base = lookOf(coat, dark), { uNose: _, ...rest } = base.coat // a cat paints its nose on
   const uPal = [...rest.uPal as number[]]
-  uPal.splice(PAD*3, 3, ...rgb(ink(coat.fur) === '#fbf9f4' ? coat.fur : '#2b2326'))
+  // On a black dog the nose is the lighter one.
+  uPal.splice(PAD*3, 3, ...rgb(ink(coat.fur) === '#fbf9f4' ? '#5a5764' : '#2b2326'))
   return { ...base, coat: { ...rest, uPal } }
 }
 
 const boxy = ([x, y, z]: V3, e: number): V3 => { const k = (Math.abs(x)**e + Math.abs(y)**e + Math.abs(z)**e)**(-1/e); return [x*k, y*k, z*k] }
 const skull = shell(24, 36, p => { const [x, y, z] = boxy(p, 2.6); return [x*22.5, y*19.5, z*19] })
-// Its bridge dips and rises again to the nose.
-const muzzle = shell(18, 28, p => { const [x, y, z] = boxy(p, 2.7); return [x*9, -9.4 + y*(8.2 - .9*z) + 1.2*z*z + 1.4*z, 16.5 + z*17] })
-const nose = shell(10, 14, ([x, y, z]) => [x*5.2, -3.6 + y*4, 31 + z*3.2])
+// Short, and a little turned up.
+const muzzle = shell(18, 28, p => { const [x, y, z] = boxy(p, 2.5); return [x*9.4, -9 + y*(7.8 - .6*z) + 1.2*z, 12.2 + z*14] })
+const nose = shell(10, 14, ([x, y, z]) => [x*4.8, -4.4 + y*3.7, 24.2 + z*2.9])
+
+const upright: Pick<Animal['ear'], 'path' | 'root' | 'flat' | 'open'> = { path: [[14.5,9,-1,8], [16,18,-1,7.2], [17.2,25.5,-1,5.8], [17.8,31.5,-1,3.8]], root: [15,10], flat: .6, open: [0,50] }
+const tip: Animal['ear']['path'] = [[14.5,9,-1,8], [16.5,19,-1,7.4], [23,24.5,0,6.6], [29,17.5,1,4.8]]
+/** Every breed can wear its own. */
+export const ears = {
+  tipped: { ...upright, folded: tip },
+  button: { ...upright, folded: tip, both: true },
+  upright,
+  hanging: { ...upright, folded: [[15.5,11,-1,6], [23.5,11,0,7.4], [28,1,1.5,8.4], [28,-10,2.5,7]], both: true },
+} satisfies Record<string, Animal['ear']>
 
 export const dog: Animal = {
   look, shader: '#define DOG\n', arch: 0, paw: 1,
   skull: [{ shell: skull, mat: SKULL }, { shell: muzzle, mat: SKULL, detail: 1 }, { shell: nose, mat: PAD, detail: 1 }],
   // It runs ahead of the face, so the profile shows while both eyes still look at you.
   muzzle: yaw => yaw + Math.tanh(yaw*8)*Math.cos(yaw),
-  ear: { path: [[14.5,9,-1,8], [16,18,-1,7.2], [17.2,25.5,-1,5.8], [17.8,31.5,-1,3.8]], folded: [[14.5,9,-1,8], [16.5,19,-1,7.4], [23,24.5,0,6.6], [29,17.5,1,4.8]], root: [15,10], flat: .6, open: [0,50] },
+  ear: ears.tipped,
   tail: { long: [38,34], radius: u => 4 + 3.4*Math.sin(Math.PI*u**1.3) - 3*u**3 },
   // Round, and so are the pupils.
   eye: ([wide, upper, lower, open, x, y]) => { const r = 2.1 + (x + y)*.27; return [wide*.86, upper*.84, lower*.84, open, r, r] },
