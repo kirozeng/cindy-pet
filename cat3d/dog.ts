@@ -17,27 +17,27 @@ function look(coat: Coat, dark: boolean) {
   return { ...base, coat: { ...rest, uPal: pal, uInk: nose } }
 }
 
-// Narrower and rounder on top than a cat's.
-const skull = shell(24, 36, ([x, y, z]) => [x*22.4*(1 - .05*Math.max(0, y)), y*20, z*19.2])
-// A soft box that sticks out below the eyes, a little slimmer in front.
+// A big round puppy head, fullest at the cheeks.
+const skull = shell(24, 36, ([x, y, z]) => { const cheek = 1 + .05*Math.exp(-(((y + .35)/.4)**2)); return [x*25*cheek, y*21, z*20*cheek] })
+// Short and puffy, low between the eyes.
 const muzzle = shell(18, 28, p => {
-  const e = 2.6, k = (Math.abs(p[0])**e + Math.abs(p[1])**e + Math.abs(p[2])**e)**(-1/e), [x, y, z] = p.map(v => v*k)
-  return [x*11.6*(1 - .12*z), -9.4 + y*8.4*(1 - .08*z), 14.5 + z*18.5]
+  const e = 2.25, k = (Math.abs(p[0])**e + Math.abs(p[1])**e + Math.abs(p[2])**e)**(-1/e), [x, y, z] = p.map(v => v*k)
+  return [x*11.2, -10.6 + y*7.6, 13.5 + z*14.5]
 })
-const nose = shell(10, 14, ([x, y, z]) => [x*5.6*(1 + .16*y), -3.6 + y*4, 31.6 + z*3.6])
-const glint = shell(5, 8, ([x, y, z]) => [-1.7 + x*1.5, -1.5 + y*.8, 34.1 + z*.7])
+const nose = shell(10, 14, ([x, y, z]) => [x*4.7*(1 + .2*y), -5.6 + y*3.3, 27 + z*2.8])
+const glint = shell(5, 8, ([x, y, z]) => [-1.3 + x*1.4, -3.9 + y*.7, 29 + z*.6])
 
 export const dog: Animal = {
   look, shader: '#define DOG\n', arch: 0, paw: 1.16,
   skull: [{ shell: skull, mat: SKULL }, { shell: muzzle, mat: SKULL, detail: 1 }, { shell: nose, mat: PAD }, { shell: glint, mat: BELL }],
   // Set high, wide and rounded at the bottom.
-  ear: { path: [[15.5,10.5,1.5,4.6], [21.6,6.5,3,7], [24.8,-4,5,8.8], [25.4,-14.5,6.5,7.8]], root: [16,11], flat: .36, open: [34,78], hangs: true },
+  ear: { path: [[18,10,1,4.6], [24,5.5,2.5,7.2], [27,-4.5,4.5,8.8], [27.2,-13.5,6,7.6]], root: [18.5,10.5], flat: .36, open: [34,78], hangs: true },
   tail: { long: [36,32], radius: u => 5.2 - 2.2*u*u },
-  // Smaller eyes with round pupils that never quite fill them.
-  eye: ([wide, upper, lower, open, x, y]) => { const r = 2.5 + (x + y)*.31; return [wide*.80, upper*.84, lower*.84, open, r, r] },
+  // Dark puppy eyes: the iris fills them but for a thin rim.
+  eye: ([wide, upper, lower, open, x, y]) => { const r = 4.2 + (x + y)*.24; return [wide*.86, upper*.86, lower*.84, open, r, r] },
   poses: { ...cat.poses,
     // Tall straight front legs, broad chest, the back a slope down to the rump.
-    sit: pose({ hip: [15,-15,15.2], mid: [23.5,-8.5,14], chest: [29.5,1.5,13.8], neck: [40,6,10.8], head: [52.5,9],
+    sit: pose({ hip: [15,-15,15.2], mid: [23.5,-8.5,14], chest: [29.5,1.5,13.8], neck: [40,6,10.8], head: [52,9.5],
       shoulder: [8.6,22.5,6.5,6.8], paw: [8.8,2.6,15], joint: [10.4,13,-10,11], knee: [16.4,10,-2.5,8.6], foot: [16.2,2.8,4],
       tail: [[1,9,-26],[5,11,-32],[11,14.5,-37],[17,20,-41],[21.5,27,-43.5],[24,35,-44.5],[24.5,43,-44],[23,50,-42]] }),
   },

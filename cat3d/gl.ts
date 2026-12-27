@@ -44,11 +44,11 @@ uniform vec3 uEye, uPupil, uInk, uNose; uniform float uEyeRim, uGloss, uShade, u
 uniform vec4 uLid[2]; uniform vec4 uIris[2]; uniform float uArc[2];
 float cover(float d){ return clamp(.5 - d/max(fwidth(d),1e-4), 0., 1.); }
 #ifdef DOG
-const vec2 EYE = vec2(10.4, 4.6), TILT = vec2(1., 0.);
+const vec2 EYE = vec2(12.9, .9), TILT = vec2(1., 0.);
 // Palette: 0 head, 1 muzzle, blaze and belly, 2 brows, 3 ears, 4 saddle.
 vec3 faceCoat(vec3 p, vec3 base){
-  float w = p.y>1. ? mix(2.0, 5.2, smoothstep(4.,21.,p.y)) : mix(2.0, 9., smoothstep(1.,-9.,p.y));
-  base = mix(base, uPal[2], cover(length((vec2(abs(p.x),p.y)-vec2(8.6,14.6))/vec2(1.25,1.))-2.1)*step(0.,p.z));
+  float w = p.y>0. ? mix(2.4, 5., smoothstep(2.,21.,p.y)) : mix(2.4, 10., smoothstep(0.,-9.,p.y));
+  base = mix(base, uPal[2], cover(length((vec2(abs(p.x),p.y)-vec2(9.8,11.4))/vec2(1.3,1.))-1.9)*step(0.,p.z));
   return mix(base, uPal[1], cover(abs(p.x)-w)*step(0.,p.z));
 }
 vec3 bodyCoat(vec3 tube, vec3 base){
@@ -56,13 +56,13 @@ vec3 bodyCoat(vec3 tube, vec3 base){
   base = mix(base, uPal[4], cover(a-.50+.30*smoothstep(.55,.95,tube.x)));
   return mix(base, uPal[1], cover(.66-a-.16*smoothstep(.4,.7,tube.x)));
 }
-// The nose is solid. Below it the mouth curls up on both sides and runs back along the lips.
+// The nose is solid. Below it the lips curl up into two small smiles.
 vec3 snout(vec3 p){
-  float x = abs(p.x), y = p.y+12.7;
-  float lip = y + 1.6*sin(min(x,7.6)/7.6*3.14159) - .17*max(0.,28.5-p.z);
-  float d = min(max(abs(lip)-.6, 18.-p.z), max(x-.6, max(y-5., -y)));
+  float x = abs(p.x), y = p.y+12.2;
+  float lip = y + 1.9*sin(min(x,5.8)/5.8*3.14159) - .8*max(0.,x-5.8);
+  float d = min(max(abs(lip)-.6, x-7.2), max(x-.6, max(y-3.6, -y)));
   vec3 col = uPal[1];
-  if(uTongue>.01) col = mix(col, vec3(.91,.51,.55), uTongue*cover(max(length((p.xy-vec2(0.,-15.6))/vec2(1.,1.25))-3.1, lip)));
+  if(uTongue>.01) col = mix(col, vec3(.91,.51,.55), uTongue*cover(max(length((p.xy-vec2(0.,-14.4))/vec2(1.,1.2))-2.7, lip)));
   return mix(col, uInk, cover(d)*step(15.,p.z));
 }
 #else
@@ -131,7 +131,9 @@ vec3 eyes(vec3 col, vec3 p){
       eye = mix(eye, uPupil, cover((length(pq)-1.)*min(k.z,k.w)));
       if(uGloss>.01) eye = mix(eye, vec3(1.,.98,.94), cover(length(q-vec2(-3.2,3.6))-1.2));
 #ifdef DOG
-      eye = mix(eye, vec3(1.,.98,.94), cover(length(pq-vec2(-.34,.42))*k.z-1.25));
+      // Warm towards the lower edge, with a large and a small light.
+      eye = mix(eye, vec3(.42,.23,.13), .85*smoothstep(.45,1.05,length(pq-vec2(0.,.42)))*cover((length(pq)-.94)*k.z));
+      eye = mix(eye, vec3(1.,.98,.94), cover(min(length(pq-vec2(-.32,.40))-.29, length(pq-vec2(.34,-.38))-.12)*k.z));
 #endif
       col = mix(col, eye, cover(d));
     } else {
