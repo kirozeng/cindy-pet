@@ -3,9 +3,9 @@
 import { MAX_VERTS, STRIDE, type Look } from './gl.ts'
 import { DEG, add, clamp, cross, dot, mix, scale, size, smooth, unit, type V3 } from './math.ts'
 import { lookOf, type Coat } from './look.ts'
-import type { Clip } from './clips.ts'
-import type { Size } from './party.ts'
-import type { Stance } from './stances.ts'
+import { greetings, pulses, reactions, type Moves } from './clips.ts'
+import { party } from './party.ts'
+import { patience, recover, stance } from './stances.ts'
 
 export const TAIL = 8
 // The pose names eight guide points. The tail itself is a chain of short equal
@@ -36,7 +36,7 @@ export function pose(s: Sketch): Float64Array {
   return out
 }
 /** The same body toppled over onto its left, belly to the viewer. The tail is given as it lies. */
-function toppled(s: Sketch) {
+export function toppled(s: Sketch) {
   const out = pose(s), sin = Math.sin(TOPPLE), cos = Math.cos(TOPPLE)
   const turn = (i: number) => { const x = out[i], y = out[i + 1]; out[i] = x * cos - y * sin + 17; out[i + 1] = x * sin + y * cos + 14.5 }
   for (const i of [H, M, C, N, HEAD, ...[0, 1].flatMap(side => [FS + side * 4, FP + side * 3, HJ + side * 4, HK + side * 4, HP + side * 3])]) turn(i)
@@ -160,13 +160,14 @@ export type Animal = {
   ear: { path: P4[], root: [x: number, y: number], flat: number, open: [number, number], folded?: P4[], both?: boolean,
     /** How much of a gesture reaches it, 1 by default. */
     swing?: number }
-  /** Length on the ground and in the air, radius along it. */
-  tail: { long: [number, number], radius(u: number): number }
+  /** Length on the ground and in the air, radius along it. `inward`: how much of a wag goes back behind the body, 1 by default. */
+  tail: { long: [number, number], radius(u: number): number, inward?: number }
   paw: number
   /** How far the back rounds, seen from the side. */
   arch: number
-  /** Its own ways where it does not behave like the cat. `bed`: what it does before it sleeps. */
-  manners?: { stance(name: Stance, pats?: number, settled?: boolean): Clip, recover(): Clip, party(size?: Size): { clip: Clip, side: number }, bed(): Clip }
+  moves: Moves
+  /** How hard its legs run in the air. A cat hangs still. */
+  paddle?: number
   /** How far the rump goes in a wag, 1 by default. */
   rump?: number
   /** Turns the lids and pupils of a mood into its own. */
@@ -177,6 +178,7 @@ export const cat: Animal = {
   // Triangular, rounded tip.
   ear: { path: [[13.2,8,-1,11.4], [15.2,18,-1.4,8.2], [17.4,27.5,-1.2,4.4], [18.6,33.4,-.6,1.9]], root: [13.6,10], flat: .46, open: [0,68] },
   tail: { long: [68,56], radius: u => 5.75 - .55*u - u**4 }, paw: 1, arch: 1, eye: mood => mood,
+  moves: { reactions, greetings, pulses, stance, recover, patience, party },
 }
 
 // A hose starts and ends in a dome: sine and cosine of the latitude of each ring.

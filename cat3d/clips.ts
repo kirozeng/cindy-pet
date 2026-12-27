@@ -5,7 +5,9 @@
 import type { Reaction } from '../reactions.ts'
 import { PONDER_MS } from '../scenes.ts'
 import { between } from './math.ts'
+import type { Party, Size } from './party.ts'
 import type { PoseName } from './rig.ts'
+import type { Stance } from './stances.ts'
 
 export type Beat = [at: number, x: number, y: number, roll?: number, yaw?: number, pitch?: number]
 /** Any list of beats: the time first, then its columns. */
@@ -21,6 +23,8 @@ export type Clip = {
   ear?: Angle[]; otherEar?: Angle[]
   /** x outwards, y down, last value reaches forward. Front paws only. */
   paw?: Beat[]; otherPaw?: Beat[]
+  /** A hind paw, in the same terms. `scratch` sets it going wherever it is by then. */
+  foot?: Beat[]; scratch?: Wave
   pads?: [number, number][]; otherPads?: [number, number][]
   tail?: Angle[]; curl?: Angle[]
   /** 0 lets the tail hang, 1 holds it up. */
@@ -74,7 +78,9 @@ const wash = (at: number): Partial<Clip> => ({
   pads: [[at+230,0],[at+410,.8],[at+1050,.8],[at+1310,0]],
   head: [[at,0,0],[at+340,3,5,8],[at+570,3,2,12],[at+810,3,5,8],[at+1060,3,1,12],[at+1520,0,0]],
 })
-const table: Record<Exclude<Reaction, 'done' | 'triumph'>, (nap?: string) => Clip> = {
+/** `low`: still lying there after a failure. */
+export type Reactions = Record<Exclude<Reaction, 'done' | 'triumph'>, (nap?: string, low?: boolean) => Clip>
+const table: Reactions = {
   stand: () => ({ ms: 1890, pose: [[0,'crouch'],[150,'stand'],[1330,'crouch'],[1520,'sit']], oneWay: true, turn: [[120,-30],[1400,null]],
     head: [[175,0,2],[345,-2,-1,-2],[590,0,-3,0,0,8],[860,0,-3,4],[1290,0,-3,3],[1630,0,0,1],[1890,0,0]],
     face: [[180,'track'],[490,'alert'],[820,'alert'],[1170,'track'],[1440,'soft']], ear: [[500,0],[810,10],[1020,-3],[1200,0]],
@@ -150,10 +156,10 @@ const table: Record<Exclude<Reaction, 'done' | 'triumph'>, (nap?: string) => Cli
   keys: () => ({ ms: 1230, face: [[150,'track'],[430,'track'],[760,'focus']], head: [[380,0,3,6],[780,0,2,-6],[1230,0,0]] }),
   pause: () => ({ ms: 1130, face: [[0,'track'],[270,'sleepy'],[565,'alert'],[780,'soft']], paw: [[270,3,-17,0,0,5],[700,3,-17,0,0,5],[1080,0,0]], ear: [[420,-18],[970,0]], head: [[320,1,3,15],[710,1,-3,12],[1130,0,0]] }),
   // On it: down for a breath, up tall with both ears, one firm nod.
-  begin: () => ({ ms: 1300, oneWay: true, turn: [[70,-14],[820,null]], face: [[0,'track'],[130,'wide'],[520,'focus'],[900,'track']], ear: [[110,14],[300,-13],[900,-9],[1250,0]], otherEar: [[110,14],[340,-13],[900,-9],[1280,0]],
+  begin: (_, low) => ({ ms: 1300, oneWay: true, turn: [[70,-14],[820,null]], face: [[0,'track'],[130,'wide'],[520,'focus'],[900,'track']], ear: [[110,14],[300,-13],[900,-9],[1250,0]], otherEar: [[110,14],[340,-13],[900,-9],[1280,0]],
     back: [[130,0,0,0,1.08,.84],[350,0,0,0,.93,1.17],[540,0,0,0,.95,1.11],[680,0,0,0,1.05,.93],[880,0,0,0,.99,1.02],[1200,0,0]],
     head: [[130,0,4],[350,0,-6,0,0,9],[500,0,-6,0,0,9],[670,0,6,0,0,-15],[880,0,-2,0,0,4],[1200,0,0]],
-    raise: [[90,0],[300,1],[760,1],[1200,0]], tail: [[300,0],[480,-13],[700,11],[1000,0]], charm: [340,.9] }),
+    raise: low ? [[120,0],[620,1],[900,1],[1200,0]] /* the tail has twice as far to go */ : [[90,0],[300,1],[760,1],[1200,0]], tail: [[300,0],[480,-13],[700,11],[1000,0]], charm: [340,.9] }),
   // Seen it. One nod, for work that took no time.
   noted: () => ({ ms: 900, oneWay: true, turn: [[40,-22],[620,null]], face: [[0,'track'],[150,'soft'],[300,'smile'],[600,'soft']], head: [[130,0,-3,0,0,7],[330,0,5,0,0,-15],[560,0,-1,0,0,2],[900,0,0]], ear: [[150,-6],[340,8],[640,0]], otherEar: [[150,-6],[360,8],[680,0]], charm: [300,.5] }),
   wait: () => ({ ms: 1580, near: [[310,'alert'],[930,'alert']], far: [[350,'sleepy'],[940,'track']], paw: [[540,2,-9],[1040,2,-9],[1580,0,0]], ear: [[320,14],[970,-8],[1420,0]] }),
@@ -193,10 +199,23 @@ const table: Record<Exclude<Reaction, 'done' | 'triumph'>, (nap?: string) => Cli
   upright: () => ({ ms: 1150, own: [0,850], pose: [[0,'crouch'],[230,'sit']], face: [[0,'squint'],[260,'alert'],[430,'rest'],[800,'soft']], shake: { at: 430, ms: 400, power: 7, hz: 7.4 }, shed: [520,1,.83,.62], charm: [440,.7],
     head: [[230,0,0],[420,0,-3,2],[850,0,1],[1150,0,0]], back: [[200,0,0,0,1.05,.92],[420,0,0,0,.96,1.06],[700,0,0]], curl: [[760,0],[920,5],[1100,0]] }),
 }
-export const reaction = (name: keyof typeof table, nap?: string) => table[name](nap)
-
 export type Greeting = 'playful' | 'nuzzle' | 'cheek' | 'sniff' | 'knead' | 'delighted'
-export const greetings: Record<Exclude<Greeting, 'delighted'>, Clip> = {
+export type Pulse = 'yawn' | 'typing' | 'listening' | 'affection' | 'context-menu' | 'bored' | 'stalk' | 'brushed' | 'work'
+/** Everything mascot.ts and winterCatCarry.ts can ask of a pet. */
+export type Moves = {
+  reactions: Reactions
+  greetings: Record<Exclude<Greeting, 'delighted'>, Clip>
+  pulses: Record<Pulse, Clip>
+  /** While a task goes on, see stances.ts. `patience`: how long until it stirs again, if ever. */
+  stance(name: Stance, times?: number, settled?: boolean): Clip
+  recover(): Clip
+  patience(name: Stance, times: number): number
+  party(size?: Size): Party
+  /** What it does before it sleeps. */
+  bed?(): Clip
+}
+export const reactions = table
+export const greetings: Moves['greetings'] = {
   // Eyes on the spot, gather, two quick bats at it, then check the paw.
   playful: { ms: 1050, bat: true, turn: [[40,24],[760,null]],
     head: [[150,-1,4,-3],[300,4,-2,7],[410,2,1,3],[540,5,-2,9],[720,2,4,4,0,-8],[1050,0,0]], ear: [[110,-8],[255,5],[440,-2],[690,0]], otherEar: [[110,-8],[300,4],[690,0]],
@@ -211,7 +230,7 @@ export const greetings: Record<Exclude<Greeting, 'delighted'>, Clip> = {
 }
 
 // Attributes set by mascot.ts for ambient states. Most last as long as here.
-export const pulses: Record<string, Clip> = {
+export const pulses: Moves['pulses'] = {
   yawn: { ms: 1150, own: [0,1000], face: [[0,'droopy'],[190,'rest'],[1150,'rest']], tongue: [[150,-1],[720,0]], head: [[340,0,-6,-6,0,16],[640,0,-5,-5,0,13],[900,0,1,2],[1150,0,0]], ear: [[340,-14],[640,-12],[1000,0]], otherEar: [[340,-14],[640,-12],[1000,0]] },
   typing: { ms: 620, face: [[0,'track'],[560,'track']], head: [[223,0,3.5,-3],[446,0,3.5,-3],[620,0,0]], ear: [[198,-14],[409,3],[620,0]], otherEar: [[198,-14],[409,3],[620,0]] },
   listening: { ms: 1360, head: [[354,2,-2,19],[980,2,-2,19],[1360,0,0]], ear: [[462,-26],[925,-16],[1360,0]], near: [[60,'alert'],[1200,'soft']] },

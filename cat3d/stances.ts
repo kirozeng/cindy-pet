@@ -41,4 +41,4 @@ const done = (): Clip => ({ ms: FOREVER, own: [0,FOREVER], oneWay: true, turn: [
 export const stance = (name: Stance, pats = 0, settled = false): Clip =>
   name === 'running' ? running() : name === 'waiting' ? waiting(pats, settled) : name === 'failed' ? failed(settled) : done()
 /** Until the next single pat: rarer each time, and never on the beat. */
-export const patience = (pats: number) => Math.min(240_000, 40_000*1.5**pats)*(.7+Math.random()*.7)
+export const patience = (name: Stance, pats: number) => name !== 'waiting' ? Infinity : Math.min(240_000, 40_000*1.5**pats)*(.7+Math.random()*.7)

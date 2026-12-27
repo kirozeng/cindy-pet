@@ -1,9 +1,9 @@
 // Dogs on the cat's skeleton, one round head whose muzzle swells out of the face. A breed is one set of measures.
 import { ink } from '../coat.ts'
-import { bed, party, recover, stance } from './dogClips.ts'
+import { moves } from './dogTasks.ts'
 import { lookOf, rgb, type Coat } from './look.ts'
 import { smooth, type V3 } from './math.ts'
-import { PAD, SKULL, cat, pose, shell, type Animal, type Sketch } from './rig.ts'
+import { PAD, SKULL, pose, shell, toppled, type Animal, type Sketch } from './rig.ts'
 
 /** `fold`: how far up the inside shows while the ear is down. */
 type Ear = Animal['ear'] & { fold?: number }
@@ -58,9 +58,13 @@ export const ears = {
 } satisfies Record<string, Ear>
 
 // Out to the side and up, clear of long ears.
-const up: V3[] = [[1,9,-26],[6,9.5,-33],[13,11,-38],[21,14.5,-41],[28.5,20,-42.5],[34.5,27,-43],[38.5,35,-43],[40,43,-42]]
+const up: V3[] = [[1,9,-26],[6,8.5,-33],[14,9,-38],[23,11.5,-41],[31.5,16,-42.5],[38.5,22,-43],[43,29.5,-43],[45.5,37.5,-42]]
 /** Lying on the floor, and pulled in around the side. */
 const flat: V3[] = [[2,9,-30],[7,6.5,-37],[14,5,-42],[22,4.5,-45],[31,4.5,-46],[40,4.5,-45],[48,4.5,-42],[55,4.5,-38]]
+/** On its back, the tail over the edge. */
+const aside: V3[] = [[28,12,-8],[36,11,-7],[44,8,-5],[50,3,-3],[53,-3,0],[52,-8,3],[48,-12,5],[42,-14,7]]
+/** Up along the back, seen from behind. */
+const beside: V3[] = [[2,2,-15],[8,2,-21],[16,4,-24],[24,8,-24],[31,14,-22],[36,21,-19],[39,29,-16],[40,37,-13]]
 const tucked: V3[] = [[2,9,-28],[9,6,-30],[17,4,-27],[23,3.6,-21],[26,3.6,-14],[27,3.6,-7],[26,3.6,0],[24,3.6,6]]
 export const tails = {
   short: { guide: up, long: [30,28], radius: u => 5.6 - 1.4*u },
@@ -82,12 +86,15 @@ export function breed({ head: [w, h, d] = [22.8,21.4,20.8], muzzle: [wide, reach
   }
   const tip = face([0, -.2, .98]), nose = shell(12, 16, ([x, y, z]) => [x*4*(1 + .14*y), tip[1] + 2.4 + y*2.9, tip[2] - .7 + z*1.9])
   /** Stout ones are wider all over, their legs further apart. */
-  const put = (s: Sketch) => {
+  const put = (s: Sketch, build = pose) => {
     const across = <P extends number[]>([x, ...rest]: P) => [x*stout, ...rest] as unknown as P, thick = ([y, z, r]: V3): V3 => [y, z, r*stout]
-    return pose({ ...s, hip: thick(s.hip), mid: thick(s.mid), chest: thick(s.chest), shoulder: across(s.shoulder), paw: across(s.paw), joint: across(s.joint), knee: across(s.knee), foot: across(s.foot) })
+    return build({ ...s, hip: thick(s.hip), mid: thick(s.mid), chest: thick(s.chest), shoulder: across(s.shoulder), paw: across(s.paw), joint: across(s.joint), knee: across(s.knee), foot: across(s.foot) })
   }
   /** The tail as it is worn when sitting, wherever the hips have gone. */
   const behind = (y: number, z: number) => tail.guide.map(([a, b, c]): V3 => [a, b+y-14.5, c+z+15])
+  // On its back, all four paws in the air, bent and limp.
+  const belly = put({ hip: [-5,0,14], mid: [8,-2,14.4], chest: [21,-1,13.8], neck: [31,2,13.4], head: [44,7],
+    shoulder: [9,20,6,6.2], paw: [17,12,23], joint: [8.4,-4,3,10.4], knee: [17.6,-6,11,7.6], foot: [19,-17,18], tail: aside }, toppled)
   return {
     look(coat, dark) {
       const base = lookOf(coat, dark), { uNose: _, uInk: _ink, uEye: _eye, uEyeRim: _rim, uGloss: _gloss, ...rest } = base.coat // its face is drawn differently
@@ -102,13 +109,13 @@ export function breed({ head: [w, h, d] = [22.8,21.4,20.8], muzzle: [wide, reach
       return { ...base, coat: { ...rest, uPal, uMark: mark, uTrim: trim, uRuff: ruff, uIrisRim: rgb(colour.eye ?? '#faf5eb'), uFold: ear.fold ?? -1,
         uLining: (lookOf({ ...coat, fur: colour.ear ?? coat.fur }, dark).coat.uPal as number[]).slice(18, 21) } }
     },
-    shader: '#define DOG\n', arch: 0, paw: 1, size: 1.1, ear, tail,
+    shader: '#define DOG\n', arch: 0, paw: 1, size: 1.1, ear, tail: { ...tail, inward: .3 },
     skull: [{ shell: shell(30, 44, face), mat: SKULL }, { shell: nose, mat: PAD },
       ...curls.map(([x, y, z, r]) => ({ shell: shell(9, 14, p => [x + p[0]*r, y + p[1]*r, z + p[2]*r]), mat: SKULL }))],
     // Small and dark, nearly round.
     eye: ([wide, upper, lower, open, x, y]) => [wide*.52, upper*.49, lower*.48, open, x, y],
-    manners: { stance, recover, party, bed }, rump: tail.long[0] < 15 ? 1.9 : 1,
-    poses: { ...cat.poses,
+    moves, paddle: 1, rump: tail.long[0] < 15 ? 1.9 : 1,
+    poses: {
       // Straight front legs, the back one slope from the ears down to the rump.
       sit: put({ hip: [14.5,-15,15], mid: [23-low*.5,-8.5,14.4], chest: [29-low,0,14.4], neck: [38-low,3.5,14.4], head: [52-low,7],
         shoulder: [7,24-low,7.5,6.4], paw: [7.4,2.6,13], joint: [9.4,16.5-low*.4,-8,11.6], knee: [14.8,10,-2.5,8.2], foot: [14.4,2.8,4], tail: tail.guide }),
@@ -127,6 +134,22 @@ export function breed({ head: [w, h, d] = [22.8,21.4,20.8], muzzle: [wide, reach
         shoulder: [10,9,12,6.2], paw: [9,2.4,43], joint: [11.6,9.6,-19,10.4], knee: [16,5.4,-27,6.8], foot: [16,2.6,-37], tail: flat }),
       // Flat as well, but ready to get up as soon as someone says so.
       mope: put({ hip: [13.5,-17,14.4], mid: [14.5,-5,14], chest: [12.5,8,13], neck: [14.5,15,12.2], head: [23,22],
-        shoulder: [9.6,10,12,6.2], paw: [9.6,2.2,42], joint: [10.8,11.5,-15,10.8], knee: [16,8.8,-6,8.4], foot: [15,2.6,4], tail: tucked }) },
+        shoulder: [9.6,10,12,6.2], paw: [9.6,2.2,42], joint: [10.8,11.5,-15,10.8], knee: [16,8.8,-6,8.4], foot: [15,2.6,4], tail: tucked }),
+      // Up on its haunches, the front paws hanging in front of its chest.
+      ask: put({ hip: [15,-12,15.2], mid: [26-low*.3,-8.5,14.4], chest: [37-low*.8,-4.5,14], neck: [46-low*.9,-2,13.8], head: [60-low,1.5],
+        shoulder: [8,32-low*.8,3,6.2], paw: [7.4,23-low*.7,17], joint: [9.6,16,-7,11.6], knee: [15,9.8,1,8.2], foot: [14.4,2.8,8], tail: tail.guide }),
+      // Landed on its seat, front paws apart.
+      catch: put({ hip: [13.4,-15,15.4], mid: [21-low*.4,-9.5,14.6], chest: [27-low*.8,-2,14.2], neck: [36-low*.9,1,14], head: [49-low,4.5],
+        shoulder: [8.4,22-low*.8,6,6.4], paw: [12.4,2.6,13], joint: [10,14.5,-7,11.6], knee: [17,8.6,2,8.2], foot: [17.6,4,11], tail: behind(13.4,-15) }),
+      belly, hug: belly,
+      // Picked up under the chest: the legs hang from it and run on.
+      held: put({ hip: [14,-14,13.2], mid: [21,-5,13.2], chest: [27,4,13.6], neck: [37,7,13], head: [50,11],
+        shoulder: [7.6,23,6,6.4], paw: [8.4,5+low*.5,10], joint: [8.4,10,-14,10], knee: [10.6,0,-11,7.2], foot: [9.2,-10+low*.6,-13], tail: behind(14,-14) }),
+      // Flies with everything stretched out.
+      fall: put({ hip: [21,-15,13], mid: [27,-5,13], chest: [28.5,6,13.4], neck: [38,10,12.8], head: [51,14],
+        shoulder: [8.4,23,9,6.4], paw: [14.4,8,23], joint: [9,17,-15,9.6], knee: [13.4,9,-20,7], foot: [15,2,-27], tail: behind(21,-15) }),
+      // Belly to the wall, seen from behind. Its arms are too short for this.
+      grip: put({ hip: [6,-4,15.4], mid: [18,-4,15], chest: [31,-1,14.2], neck: [40,2,13], head: [52,3],
+        shoulder: [11,36,4,6.6], paw: [28,60,13], joint: [9,4,-2,10.4], knee: [18,2,5,7.4], foot: [19,-10,12], tail: beside }) },
   }
 }

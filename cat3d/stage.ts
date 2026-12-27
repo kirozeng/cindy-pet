@@ -2,13 +2,13 @@
 // keep deciding what the cat does. This file only decides how the body gets there.
 import { initial, collars } from '../profile.ts'
 import type { Reaction } from '../reactions.ts'
-import { greetings, moods, pulses, reaction, type Beats, type Clip, type Expression, type Greeting, type Mood, type Wave } from './clips.ts'
+import { moods, type Beats, type Clip, type Expression, type Greeting, type Mood, type Pulse, type Wave } from './clips.ts'
 import { createRenderer, type Face, type Fx, type Renderer } from './gl.ts'
 import { rgb, type Coat } from './look.ts'
-import { party, type Size } from './party.ts'
-import { patience, recover, stance, type Stance } from './stances.ts'
+import type { Size } from './party.ts'
+import type { Stance } from './stances.ts'
 import { DEG, clamp, dot, size, smooth, wrap, type V3 } from './math.ts'
-import { C, FP, FS, H, HEAD, HJ, HK, HP, M, N, SIZE, TL, cat as feline, createRig, type PoseName } from './rig.ts'
+import { C, FP, FS, H, HEAD, HJ, HK, HP, M, N, SIZE, TL, cat as feline, createRig, type Animal, type PoseName } from './rig.ts'
 
 const UNIT = 38 / 86                       // CSS px per cat unit
 const ORIGIN_X = 41 * UNIT                 // ledge origin inside the 38 px mascot box
@@ -59,7 +59,7 @@ function current<T>(steps: [number, T][] | undefined, t: number) { return steps?
 function nextChange(c: Clip, e: number) {
   let next = c.ms
   const edge = (ms: number) => { if (ms > e && ms < next) next = ms }
-  for (const beats of [c.head, c.back, c.ear, c.otherEar, c.paw, c.otherPaw, c.pads, c.otherPads, c.tail, c.curl, c.raise, c.eyes, c.worry] as (Beats | undefined)[]) {
+  for (const beats of [c.head, c.back, c.ear, c.otherEar, c.paw, c.otherPaw, c.foot, c.pads, c.otherPads, c.tail, c.curl, c.raise, c.eyes, c.worry] as (Beats | undefined)[]) {
     const [from, to] = beats ? around(beats, e) : []
     if (!to) continue
     if (to.some((v, k) => k && (v ?? 0) !== (from?.[k] ?? (beats === c.back && k > 3 ? 1 : 0)))) return 0
@@ -67,7 +67,7 @@ function nextChange(c: Clip, e: number) {
   }
   for (const steps of [c.face, c.near, c.far, c.pose, c.turn, c.lead, c.tongue] as ([number, unknown][] | undefined)[]) for (const [ms] of steps ?? []) edge(ms)
   c.own?.forEach(edge)
-  for (const [from, ms] of [...[c.shake, c.kick, c.wag, c.swish].map(wave => wave && [wave.at, wave.ms]), ...c.hop ?? [], c.shed && [c.shed[0], 1200*c.shed[2]]].filter(span => !!span)) {
+  for (const [from, ms] of [...[c.shake, c.kick, c.wag, c.swish, c.scratch].map(wave => wave && [wave.at, wave.ms]), ...c.hop ?? [], c.shed && [c.shed[0], 1200*c.shed[2]]].filter(span => !!span)) {
     if (e >= from && e < from+ms) return 0
     edge(from)
   }
@@ -76,17 +76,17 @@ function nextChange(c: Clip, e: number) {
 }
 
 // Gesture offsets, added on top of the sprung skeleton.
-const O = { hx: 0, hy: 1, hr: 2, hyaw: 3, hpitch: 4, bx: 5, broll: 6, bw: 7, bh: 8, earL: 9, foldL: 10, earR: 11, foldR: 12, pawL: 13, pawR: 16, padL: 19, padR: 20, tail: 21, curl: 22, ex: 23, ey: 24, shake: 25, raise: 26, kick: 27, wag: 28, hop: 29, swish: 30, worry: 31, size: 32 }
+const O = { hx: 0, hy: 1, hr: 2, hyaw: 3, hpitch: 4, bx: 5, broll: 6, bw: 7, bh: 8, earL: 9, foldL: 10, earR: 11, foldR: 12, pawL: 13, pawR: 16, padL: 19, padR: 20, tail: 21, curl: 22, ex: 23, ey: 24, shake: 25, raise: 26, kick: 27, wag: 28, hop: 29, swish: 30, worry: 31, footL: 32, footR: 35, size: 38 }
 
 type Slot = 'task' | 'reaction' | 'greeting' | 'ambient' | 'ear' | 'blink'
 type Playing = { clip: Clip, side: number, start: number, from: number, slot: Slot, done?: () => void, reach?: [number, number], rung?: boolean }
 
 export function createStage(el: HTMLElement, animal = feline) {
-  const { poses } = animal, manners = animal.manners ?? { stance, recover, party, bed: null }
+  let { poses, moves } = animal
   let canvas: HTMLCanvasElement | null = null, renderer: Renderer | null = null, absent = false
   const show = 'show' in el.dataset // in the wardrobe
 
-  const rig = createRig(animal)
+  let rig = createRig(animal)
   let look = animal.look(initial, false), collar = collars.indexOf(initial.collar)
   let visible = false, reduced = false, frame = 0, last = 0, dirty = true
   const value = Float64Array.from(poses.sit), speed = new Float64Array(SIZE), goal = new Float64Array(SIZE), out = new Float64Array(SIZE)
@@ -143,12 +143,12 @@ export function createStage(el: HTMLElement, animal = feline) {
     cut = dirty = true
   }
   function celebrate(slot: Slot, done: () => void, size?: Size) {
-    const { clip, side } = manners.party(size)
+    const { clip, side } = moves.party(size)
     return start(clip, side, slot, done)
   }
   /** Two of the big ones in a row, for a task that took its time. */
   function triumph(done: () => void) {
-    return celebrate('reaction', () => { const { clip, side } = manners.party('big'); begin(clip, side, 'reaction', done) }, 'big')
+    return celebrate('reaction', () => { const { clip, side } = moves.party('big'); begin(clip, side, 'reaction', done) }, 'big')
   }
 
   // The posture of an unfinished task. It gives way to everything else the cat
@@ -163,20 +163,24 @@ export function createStage(el: HTMLElement, animal = feline) {
     posture = next
     window.clearTimeout(timers.knock)
     if (!next) {
-      if (was === 'failed' && !away && !reduced) begin(manners.recover(), 1, 'task')
+      if (was === 'failed' && !away && !reduced) begin(moves.recover(), 1, 'task')
       else { playing = playing.filter(p => p.slot !== 'task'); cut = true }
       return
     }
     const fresh = has('knock')
     if (fresh) { el.removeAttribute('data-knock'); pats = 0 }
-    begin(manners.stance(next, fresh ? 2 : 0), 1, 'task')
+    begin(moves.stance(next, fresh ? 2 : 0), 1, 'task')
     if (reduced) playing.at(-1)!.start = t-1e6
-    else if (next === 'waiting') later('knock', patience(pats), knock)
+    else stirs()
+  }
+  function stirs() {
+    const ms = moves.patience(posture!, pats)
+    if (ms < Infinity) later('knock', ms, knock)
   }
   function knock() {
-    if (posture !== 'waiting' || !visible) return
-    start(manners.stance('waiting', 1, true), 1, 'task')
-    later('knock', patience(++pats), knock)
+    if (!posture || !visible) return
+    start(moves.stance(posture, 1, true), 1, 'task')
+    pats++; stirs()
   }
   function stop(slot: Slot) {
     if (!playing.some(p => p.slot === slot)) return
@@ -229,7 +233,7 @@ export function createStage(el: HTMLElement, animal = feline) {
   function work() {
     window.clearTimeout(timers.work)
     if (!visible || reduced || !has('paw-at-status')) return
-    if (!el.matches('[data-play],[data-greeting],[data-carry],[data-napping],[data-reaction],[data-task=waiting],[data-task=failed]')) start(pulses.work, -1, 'ambient')
+    if (!el.matches('[data-play],[data-greeting],[data-carry],[data-napping],[data-reaction],[data-task=waiting],[data-task=failed]')) start(moves.pulses.work, -1, 'ambient')
     later('work', 8200, work)
   }
 
@@ -348,14 +352,15 @@ export function createStage(el: HTMLElement, animal = feline) {
       add[O.bx] += at(c.back,e,1)*m; add[O.broll] -= at(c.back,e,3)*m; add[O.bw] += at(c.back,e,4,1)-1; add[O.bh] += at(c.back,e,5,1)-1
       add[O.tail] += at(c.tail,e,1)*m; add[O.curl] += at(c.curl,e,1); add[O.raise] += at(c.raise,e,1)
       add[O.ex] += at(c.eyes,e,1)*m; add[O.ey] += at(c.eyes,e,2); add[O.worry] += at(c.worry,e,1)
-      for (const [dir, ear, paw, pads] of [[m, c.ear, c.paw, c.pads], [-m, c.otherEar, c.otherPaw, c.otherPads]] as const) {
-        const [lobe, hand, pad] = dir < 0 ? [O.earL, O.pawL, O.padL] : [O.earR, O.pawR, O.padR], up = -at(paw,e,2), [far, high] = p.reach ?? [1, 1]
+      for (const [dir, ear, paw, pads, foot] of [[m, c.ear, c.paw, c.pads, c.foot], [-m, c.otherEar, c.otherPaw, c.otherPads, undefined]] as const) {
+        const [lobe, hand, pad, hind] = dir < 0 ? [O.earL, O.pawL, O.padL, O.footL] : [O.earR, O.pawR, O.padR, O.footR], up = -at(paw,e,2), [far, high] = p.reach ?? [1, 1]
         add[lobe] += at(ear,e,1); add[lobe+1] += at(ear,e,2)
         add[hand] += at(paw,e,1)*dir*far; add[hand+1] += up*high; add[hand+2] += at(paw,e,5) + Math.max(0,up)*.16
         add[pad] += at(pads,e,1)
+        if (foot) { const beat = swing(c.scratch,e,.1,.85); add[hind] += at(foot,e,1)*dir; add[hind+1] += beat-at(foot,e,2); add[hind+2] += at(foot,e,5)+beat*.6 }
       }
       add[O.shake] += swing(c.shake,e,.16,.45); add[O.kick] += swing(c.kick,e,.12,.85); add[O.wag] += swing(c.wag,e,.12,.85)*m
-      if (c.swish) { add[O.swish] += swing(c.swish,e,.16,.72)*m; add[O.tail] -= 10*swing(c.swish,e-50,.16,.72)*m }
+      if (c.swish) { add[O.swish] += swing(c.swish,e,.16,.72)*m; const whip = 10*swing(c.swish,e-50,.16,.72)*m; add[O.tail] -= whip < 0 ? whip*(animal.tail.inward ?? 1) : whip }
       for (const [at, ms, high] of c.hop ?? []) if (e > at && e < at+ms) { const u = (e-at)/ms; add[O.hop] += 4*u*(1-u)*high }
       if (c.charm && e >= c.charm[0] && !p.rung) { p.rung = true; charm.v += 9*c.charm[1]*m }
     }
@@ -398,12 +403,21 @@ export function createStage(el: HTMLElement, animal = feline) {
       out[C+1] += .7*breath; out[HJ+1] += .8*breath; out[HJ+5] += .8*breath
     }
     paws(t, dt, s)
+    for (const [i, foot] of [[0, O.footL], [1, O.footR]]) for (const k of [0, 1, 2]) if (o[foot+k]) { out[HP+i*3+k] += o[foot+k]; out[HK+i*4+k] += o[foot+k]*.55 }
     const push = o[O.kick]
     if (push) for (const [i, k] of [[0, push], [1, -push]]) { out[HP+i*3] += k*7; out[HP+i*3+2] += k*3; out[HK+i*4] += k*3 }
     const swish = o[O.swish]*(animal.rump ?? 1)
     if (swish) {
       for (const [i, k] of [[H,1], [M,.55], [C,-.15], [N,-.25], [HEAD,-.35], [HJ,.9], [HJ+4,.9], [HK,.45], [HK+4,.45]]) out[i] += swish*k
       for (let i = TL; i < SIZE; i += 3) out[i] += swish
+    }
+    if (animal.paddle && s.air && !reduced) {
+      // Each leg against the one beside it, in bouts. On a wall they run in place.
+      const beat = t/1000*Math.PI*2*(s.held ? 2.5 : 4), much = animal.paddle*(s.held ? .35+.65*smooth(-.2,.6,Math.sin(t/780)) : 1)
+      for (const [i, phase] of [[0, 0], [1, Math.PI]]) for (const [at, late] of [[FP+i*3, 0], [HP+i*3, 2]]) {
+        const u = beat+phase+late
+        out[at+1] += Math.max(0,Math.sin(u))*7*much; out[at+2] += s.gripping ? 0 : Math.cos(u)*6*much
+      }
     }
     if (s.held || s.falling) {
       const y = (name: string) => parseFloat(el.style.getPropertyValue(name).split(' ')[1]) || 0
@@ -560,12 +574,12 @@ export function createStage(el: HTMLElement, animal = feline) {
     const gx = lx*amount*3.0 + o[O.ex]*1.1, gy = ly*amount*2.7 - o[O.ey]*1.1
     gaze.x += (gx-gaze.x)*ease(.034); gaze.y += (gy-gaze.y)*ease(.034)
     let energy = Math.max(Math.abs(gx-gaze.x), Math.abs(gy-gaze.y)), tongue = 0
-    if (animal.manners) face.uWorry = clamp(o[O.worry],0,1)
+    if (animal.shader) face.uWorry = clamp(o[O.worry],0,1)
     for (const p of playing) tongue = current(p.clip.tongue, t-p.start) ?? tongue
-    if (tongue < 0 || face.uTongue < 0) {
-      // The jaw takes a moment, the tongue does not.
-      const to = Math.min(0,tongue), d = to-face.uTongue
-      face.uTongue = Math.abs(d) < .02 ? to : face.uTongue + d*(1-Math.exp(-dt/.075))
+    if (animal.shader || tongue < 0 || face.uTongue < 0) {
+      // The jaw takes a moment, the cat's tongue does not.
+      const to = animal.shader ? tongue : Math.min(0,tongue), d = to-face.uTongue
+      face.uTongue = Math.abs(d) < .02 ? to : face.uTongue + d*(1-Math.exp(-dt/(animal.shader ? .045 : .075)))
       energy = Math.max(energy, Math.abs(d))
     } else face.uTongue = tongue
     lids.forEach((lid, i) => {
@@ -595,7 +609,8 @@ export function createStage(el: HTMLElement, animal = feline) {
     }
     if (s.gripping) {
       const claws = (look.edge.uRimB as number[]).map(c => c*.9+.1), alpha = css('--scrape')*1.4
-      for (const m of [-15, 15]) for (const i of [-1, 0, 1]) { const x = root.x+m+i*3.4; over.push(stroke(x, 81, .7, claws, alpha, x, i ? 90 : 94)) }
+      const wide = poses.grip[FP+3], high = poses.grip[FP+1]+11
+      for (const m of [-wide, wide]) for (const i of [-1, 0, 1]) { const x = root.x+m+i*3.4; over.push(stroke(x, high, .7, claws, alpha, x, high+(i ? 9 : 13))) }
     }
     for (const { clip, side, start } of playing) if (clip.shed) {
       const [from, count, much, life] = clip.shed, e = t-start-from
@@ -622,18 +637,18 @@ export function createStage(el: HTMLElement, animal = feline) {
   // Ambient states arrive as attributes from mascot.ts and winterCatCarry.ts.
   const states: Record<string, (on: boolean) => void> = {
     held() {}, falling() {}, grip() {}, carry() {}, task() {},
-    napping(on) { settledAsleep = false; if (on) { asleepAt = now(); if (manners.bed && !reduced) start(manners.bed(), 1, 'ambient') } else stop('ambient') },
+    napping(on) { settledAsleep = false; if (on) { asleepAt = now(); if (moves.bed && !reduced) start(moves.bed(), 1, 'ambient') } else stop('ambient') },
     thinking(on) { thinking = on },
     'paw-at-status': work,
     landed(on) { if (on) squash.v -= 5.5 },
-    play(on) { if (on && !has('feather')) start(pulses.stalk, el.dataset.play === 'left' ? -1 : 1, 'ambient') },
-    brushed(on) { if (on && !has('petted')) start(pulses.brushed, el.dataset.brushed === 'left' ? -1 : 1, 'ear') },
-    bored(on) { if (on) start(pulses.bored, 1, 'ambient'); else stop('ambient') },
-    typing(on) { if (on && !playing.some(p => p.clip === pulses.typing)) start(pulses.typing, 1, 'ambient') },
-    listening(on) { if (on) start(pulses.listening, el.dataset.listen === 'right' ? 1 : -1, 'ambient') },
-    affection(on) { if (on) start(pulses.affection, css('--rub') || 1, 'ambient') },
+    play(on) { if (on && !has('feather')) start(moves.pulses.stalk, el.dataset.play === 'left' ? -1 : 1, 'ambient') },
+    brushed(on) { if (on && !has('petted')) start(moves.pulses.brushed, el.dataset.brushed === 'left' ? -1 : 1, 'ear') },
+    bored(on) { if (on) start(moves.pulses.bored, 1, 'ambient'); else stop('ambient') },
+    typing(on) { if (on && !playing.some(p => p.clip === moves.pulses.typing)) start(moves.pulses.typing, 1, 'ambient') },
+    listening(on) { if (on) start(moves.pulses.listening, el.dataset.listen === 'right' ? 1 : -1, 'ambient') },
+    affection(on) { if (on) start(moves.pulses.affection, css('--rub') || 1, 'ambient') },
   }
-  for (const name of ['yawn', 'context-menu']) states[name] = on => { if (on) start(pulses[name], 1, 'ambient') }
+  for (const name of ['yawn', 'context-menu'] satisfies Pulse[]) states[name] = on => { if (on) start(moves.pulses[name], 1, 'ambient') }
   const observer = new MutationObserver(records => {
     for (const name of new Set(records.map(r => r.attributeName!.slice(5)))) states[name](has(name))
     wake()
@@ -673,6 +688,21 @@ export function createStage(el: HTMLElement, animal = feline) {
   connect() || appear(false)
 
   return {
+    /** Another animal starts afresh, though a nap and the posture of a task go on. A breed only changes its shape. */
+    wear(next: Animal, cat: Coat, dark: boolean) {
+      if (next !== animal) {
+        const other = next.moves !== moves
+        animal = next; ({ poses, moves } = next); rig = createRig(next)
+        if (other) {
+          const over = playing
+          playing = []; posture = null; settledAsleep = false; o.fill(0); rest.fill(0); speed.fill(0); value.set(poses[has('napping') ? 'sleep' : 'sit'])
+          for (const p of over) p.done?.()
+          renderer?.dispose(); renderer = null
+          connect() || appear(false)
+        }
+      }
+      this.coat(cat, dark)
+    },
     coat(cat: Coat, dark: boolean) {
       const next = collars.indexOf(cat.collar)
       if (next !== collar) charm.v += 7 // put on with a swing
@@ -705,15 +735,13 @@ export function createStage(el: HTMLElement, animal = feline) {
       // A stretch goes the way it already faces.
       if (name === 'extend') side = wrap(heading) > 0 ? -1 : 1
       // It sits turned to the left, so a wave only shows on that side.
-      const clip = reaction(name, nap)
-      // Up from a failure the tail has twice as far to go.
-      if (name === 'begin' && posture === 'failed') clip.raise = [[120,0],[620,1],[900,1],[1200,0]]
+      const clip = moves.reactions[name](nap, posture === 'failed')
       return start(clip, name === 'return' ? -1 : side, 'reaction', done)
     },
     act(clip: Clip, side = 1, done?: () => void) { return start(clip, side, 'reaction', done) },
     stopReaction() { stop('reaction') },
     greet(name: Greeting, side: number, done: () => void) {
-      return name === 'delighted' ? celebrate('greeting', done) : start(greetings[name], side, 'greeting', done)
+      return name === 'delighted' ? celebrate('greeting', done) : start(moves.greetings[name], side, 'greeting', done)
     },
     stopGreeting() { stop('greeting') },
     touched(at: Point | null) { touch = at },

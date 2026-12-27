@@ -75,19 +75,27 @@ vec3 dogFace(vec3 p, vec3 base){
   if(uPal[2]!=uPal[0]) base = mix(base, uPal[2], cover(length((vec2(x,p.y)-vec2(9.8,11.5))/vec2(1.35,1.))-1.8)*step(0.,p.z));
   return base;
 }
-// The mouth only shows with the tongue: two small smiles below the nose.
+// The mouth only shows open: a broad laugh with its corners up and the tongue out, or a yawn.
 vec3 mouth(vec3 col, vec3 p){
-  float x = abs(p.x), y = p.y+9.7;
-  vec2 q = vec2(x-3.1, y);
-  float lip = q.y<0. ? abs(length(q/vec2(1.,.8))-3.1)*.85 : length(vec2(abs(q.x)-3.1, q.y)); // half an oval on either side
-  float d = min(lip, length(vec2(x, max(0., max(y-5., -y))))) - .62;
-  if(uTongue<-.02){ // a yawn, tongue at the bottom
+  const vec3 INSIDE = vec3(.36,.12,.15), TONGUE = vec3(.95,.50,.55);
+  if(uTongue<-.02){
     float o = -uTongue; vec2 m = p.xy-vec2(0.,-10.2-2.6*o);
     float hole = cover(length(m/vec2(4.4*(.6+.4*o),4.4*o+.2))*4.-4.);
-    return mix(col, mix(vec3(.36,.12,.15), vec3(.91,.51,.55), cover(length((m+vec2(0.,3.1*o))/vec2(1.25,1.))-2.6*o)), hole);
+    return mix(col, mix(INSIDE, TONGUE, cover(length((m+vec2(0.,3.1*o))/vec2(1.25,1.))-2.6*o)), hole);
   }
-  if(uTongue>.01) col = mix(col, vec3(.91,.51,.55), uTongue*cover(max(length((p.xy-vec2(0.,-12.3))/vec2(1.,1.7))-2.8, y)));
-  return mix(col, line(col), .5*clamp(uTongue,0.,1.)*cover(d));
+  if(uTongue<.02) return col;
+  if(uTongue>1.02){ // up over the nose
+    float up = uTongue-1., d = length((p.xy-vec2(0.,-9.8+3.2*up))/vec2(1.,.7+.75*up))-2.9;
+    col = mix(col, line(col), .6*cover(d-.7));
+    return mix(col, TONGUE, cover(d));
+  }
+  float x = abs(p.x), y = p.y+9.4-.05*x*x, in_ = x/6.4, deep = 5.6*uTongue*sqrt(max(0.,1.-in_*in_)); // y above the upper lip
+  vec3 lip = line(col);
+  col = mix(col, lip, .75*uTongue*cover(length(vec2(max(0.,x-8.1), y))-.75)); // on beyond the opening, up into the cheeks
+  col = mix(col, INSIDE, cover(max(max(y-.3, -y-deep), x-6.4)));
+  float tongue = max(length((p.xy-vec2(0.,-10.6-4.2*uTongue))/vec2(1.,1.45))-3.5*uTongue, y+1.5);
+  col = mix(col, lip, .6*cover(tongue-.7)*step(deep, -y)); // its rim where it hangs over the lip
+  return mix(col, mix(TONGUE, TONGUE*.82, cover(max(x-.45, -y-6.5*uTongue))), cover(tongue));
 }
 vec3 dogBody(vec3 tube, vec3 base){
   float a = abs(atan(tube.y,tube.z)/3.14159); // 0 along the back, 1 under the belly
@@ -257,6 +265,7 @@ void main(){
   if(m<5 && !face) col += uSheen*smoothstep(.70,.86,l);
   float far = vDepth;
 #ifdef DOG
+  if(m==12 && vUv.z>5.) col = mix(col, vec3(.95,.50,.55), cover(vUv.y+5.-5.5*(uTongue-1.))*step(1.,uTongue));
   if(m==12) far -= 5.; // the nose sits on the face without a contour, like the cat's
 #endif
   float d = clamp(far/240.+.5, 0., 1.)*255.;

@@ -8,7 +8,7 @@ const make = (name: string, fur: string, collar: Coat['collar'], shape: Breed, m
 
 export const breeds = [
   make('小黄狗', '#f0c078', 'none', { colour: { ear: '#a9592f', tail: '#a9592f' }, trim: [0,0,0,8.6] }),
-  make('田园犬·黄', '#dfa75f', 'none', { head: [22.8,21,20.8], muzzle: [.62,12], ear: ears.button, tail: tails.curl, colour: { white: '#f8e6c6', muzzle: '#f8e6c6' }, mark: [0,.3,.24,0], trim: [.2,.25,0,0] }),
+  make('田园犬·黄', '#dfa75f', 'none', { head: [22.8,21,20.8], muzzle: [.62,12], ear: ears.button, tail: tails.curl, colour: { white: '#f8e6c6', muzzle: '#f8e6c6' }, mark: [0,.3,.24,0], trim: [.23,.25,0,0] }),
   make('田园犬·黑', '#1c1b21', 'bell', { ear: ears.tipped, tail: tails.brush }),
   make('田园犬·花', '#f9eee0', 'scarf', { ear: ears.tipped, tail: tails.brush }, { pattern: 'bib' }),
   make('柴犬', '#dc8a48', 'scarf', { head: [23.4,21,20.6], ear: ears.small, tail: tails.curl, colour: { white: cream, brow: cream, muzzle: cream }, mark: [0,.74,.24,0], trim: [.34,.3,0,0] }),
