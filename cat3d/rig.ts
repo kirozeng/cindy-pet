@@ -404,14 +404,14 @@ export function createRig(animal: Animal) {
     const swung = folded ? flop(head.yaw, skullAt[1], dt) : 0
     for (const [side, m] of [[0, -1], [1, 1]]) {
       const out = head.ears[side*2], back = head.ears[side*2+1], co = Math.cos(out), so = Math.sin(out), first = verts
-      const ear = folded && (both || !side) ? path.map((p, i) => p.map((v, k) => v + (folded[i][k]-v)*fold.x) as P4) : path
+      const folds = folded && (both || !side), ear = folds ? path.map((p, i) => p.map((v, k) => v + (folded[i][k]-v)*fold.x) as P4) : path
       hose(ear.map(([x, y, z, r]) => {
         const dx = x-rx, h = y-ry, up = h*co - dx*so
         const p: V3 = [m*(rx + dx*co + h*so), ry + up*Math.cos(back), z - up*Math.sin(back)]
         return [...axes.reduce((at, axis, k) => add(at, axis, p[k]), skullAt), r*(animal.size ?? 1)]
-      }), folded ? 20 : 12, 14, EAR, add(add(scale(axes[2], Math.cos(open)), axes[0], m*Math.sin(open)), axes[1], folded ? Math.sin(open) : 0), 0, flat, folded ? rump : dome)
-      // x keeps the patch colour of that side, z runs up the ear, detail tells its front.
-      for (let o = first*STRIDE; o < verts*STRIDE; o += STRIDE) { mesh[o+10] = mesh[o+8]; mesh[o+8] = mesh[o+6]; mesh[o+6] = m }
+      }), folded ? 20 : 12, 14, EAR, add(add(scale(axes[2], Math.cos(open)), axes[0], m*Math.sin(open)), axes[1], folded ? Math.sin(open) : 0), 0, flat, folded || path[3][3] > 2.2 ? rump : dome) // a blunt tip is an outline of its own
+      // x keeps the patch colour of that side, z runs up the ear, detail tells its front. A folded ear counts double.
+      for (let o = first*STRIDE; o < verts*STRIDE; o += STRIDE) { mesh[o+10] = mesh[o+8]; mesh[o+8] = mesh[o+6]; mesh[o+6] = folds ? m*(1+fold.x) : m }
     }
     if (extra.collar) collar(loose > .5 ? -Infinity : root.y, extra.collar, chest, neck, root.chest, head.yaw, root.roll, extra)
 

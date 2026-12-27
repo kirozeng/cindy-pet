@@ -48,7 +48,7 @@ const vec2 EYE = vec2(10.8, 2.0), TILT = vec2(1., 0.);
 // How far each marking reaches, 0 for none.
 uniform vec4 uMark; // blaze (below 0 a dark one), mask, belly, saddle
 uniform vec4 uTrim; // socks, tip of the tail, spots, patch around one eye
-uniform float uLips; // how clearly the mouth is drawn
+uniform vec3 uLining; uniform float uFold; // inside of the ears, how far up it shows where they fold
 float bright(vec3 c){ return dot(c, vec3(.3,.6,.1)); }
 // Lines are drawn darker than what they are on, or lighter where that is black.
 vec3 line(vec3 c){ return bright(c)>.25 ? c*vec3(.34,.27,.27) : vec3(.98,.96,.92); }
@@ -72,14 +72,14 @@ vec3 dogFace(vec3 p, vec3 base){
   if(uPal[2]!=uPal[0]) base = mix(base, uPal[2], cover(length((vec2(x,p.y)-vec2(9.8,11.5))/vec2(1.35,1.))-1.8)*step(0.,p.z));
   return base;
 }
-// Below the nose the lips curl up into two small smiles.
+// The mouth only shows with the tongue: two small smiles below the nose.
 vec3 mouth(vec3 col, vec3 p){
   float x = abs(p.x), y = p.y+9.7;
   vec2 q = vec2(x-3.1, y);
   float lip = q.y<0. ? abs(length(q/vec2(1.,.8))-3.1)*.85 : length(vec2(abs(q.x)-3.1, q.y)); // half an oval on either side
   float d = min(lip, length(vec2(x, max(0., max(y-5., -y))))) - .62;
   if(uTongue>.01) col = mix(col, vec3(.91,.51,.55), uTongue*cover(max(length((p.xy-vec2(0.,-12.3))/vec2(1.,1.7))-2.8, y)));
-  return mix(col, line(col), max(uLips, .5*clamp(uTongue,0.,1.))*cover(d)); // a tongue needs a mouth to come from
+  return mix(col, line(col), .5*clamp(uTongue,0.,1.)*cover(d));
 }
 vec3 dogBody(vec3 tube, vec3 base){
   float a = abs(atan(tube.y,tube.z)/3.14159); // 0 along the back, 1 under the belly
@@ -87,6 +87,13 @@ vec3 dogBody(vec3 tube, vec3 base){
   if(uMark.w>0.) base = mix(base, uPal[4], cover(a-uMark.w+.30*smoothstep(.55,.95,tube.x)));
   if(uMark.z>0.) base = mix(base, uPal[1], cover(1.-uMark.z-a-.16*smoothstep(.4,.7,tube.x)));
   return base;
+}
+// Standing it shows its inside like the cat's. Folded only up to the fold, and the flap curls into the shade next to the face.
+vec3 dogEar(vec3 p, vec3 base, float front){
+  float down = abs(p.x)-1., in_ = max(abs(p.y)-.62*(1.-p.z*.85), p.z-.80);
+  float stem = max(abs(p.y)-.5, p.z-uFold), curl = .10+1.5*(p.z-.62)*(p.z-.62) - p.y*sign(p.x);
+  base *= mix(1., uShade, down*cover(max(curl, uFold-p.z))*step(0.,front));
+  return mix(base, uLining, cover(mix(in_, stem, down))*step(0.,front)*.9);
 }
 #else
 const vec2 EYE = vec2(11.6, 3.2), TILT = vec2(.990, .139); // the ovals lean outwards
@@ -198,7 +205,7 @@ void main(){
 #ifdef DOG
   if(m==0) col = dogBody(vUv, col);
   else if(m==1){ col = dogFace(vUv, faceCoat(vUv, uPal[0])); if(vUv.z>0.) col = mouth(eyes(col, vUv), vUv); }
-  else if(m==2) col = uPal[3];
+  else if(m==2) col = dogEar(vUv, uPal[3], vDetail);
   else if(m==3){
     col = mix(uPal[0], uPal[4], cover(spots(vUv*vec3(3.,1.3,1.3))));
     if(uTrim.x>0.) col = mix(col, uPal[1], cover(vUv.x-uTrim.x*(vDetail<0.?.8:1.)));
@@ -228,7 +235,11 @@ void main(){
   bool face = m==1 && vUv.z>4.;
   col *= mix(face ? mix(1.,uShade,.35) : uShade, 1., lit);
   if(m<5 && !face) col += uSheen*smoothstep(.70,.86,l);
-  float d = clamp(vDepth/240.+.5, 0., 1.)*255.;
+  float far = vDepth;
+#ifdef DOG
+  if(m==12) far -= 5.; // the nose sits on the face without a contour, like the cat's
+#endif
+  float d = clamp(far/240.+.5, 0., 1.)*255.;
   oColor = vec4(col, 1.);
   oData = vec4(floor(d)/255., fract(d), m==1?1.:0., 1.);
 }`

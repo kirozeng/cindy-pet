@@ -5,7 +5,8 @@ import { lookOf, rgb, type Coat } from './look.ts'
 import { smooth, type V3 } from './math.ts'
 import { PAD, SKULL, cat, pose, shell, type Animal } from './rig.ts'
 
-type Ear = Animal['ear']
+/** `fold`: how far up the inside shows while the ear is down. */
+type Ear = Animal['ear'] & { fold?: number }
 type Tail = Animal['tail'] & { guide: V3[] }
 export type Breed = {
   /** Half width, height and depth of the head. */
@@ -24,17 +25,17 @@ export type Breed = {
 }
 
 const ear = (path: Ear['path'], more: Partial<Ear> = {}): Ear => ({ path, root: [15,10], flat: .6, open: [0,50], ...more })
-const upright: Ear['path'] = [[14.5,9,-1,8], [16,18,-1,7.2], [17.2,25.5,-1,5.8], [17.8,31.5,-1,3.8]]
-const tip: Ear['path'] = [[14.5,9,-1,8], [16.5,19,-1,7.4], [23,24.5,0,6.6], [29,17.5,1,4.8]]
+const upright: Ear['path'] = [[13.6,8,-1,9.4], [15.4,17.5,-1.2,7.6], [17.4,25.5,-1,5], [18.6,32,-.6,2.4]]
+const tip: Ear['path'] = [[13.6,9,-1,8.6], [16,19,-1,7.2], [22.5,24,.4,6.4], [28.6,17,1.6,3.4]]
 export const ears = {
-  tipped: ear(upright, { folded: tip }),
-  button: ear(upright, { folded: tip, both: true }),
-  upright: ear(upright),
-  small: ear([[13.5,10,-1,8.4], [15,17,-1,7], [16.4,23,-1,4.6], [17.2,27,-1,2.4]]),
-  tall: ear([[13.5,9,-1,9.6], [16.5,19,-1,9.4], [19.5,28.5,-1,7.4], [21.5,36,-1,3.8]]),
-  bat: ear([[15.5,9,-1,7.6], [17.6,15.5,-1,7.8], [19.4,21.5,-1,7], [20.4,26,-1,5.2]]),
-  hanging: ear(upright, { flat: .5, open: [18,82], folded: [[13,13,-3,6.4], [22,13.5,-3.5,8.4], [28.5,4,-2.5,10.6], [28.5,-7,-1,9.2]], both: true }),
-  short: ear(upright, { folded: [[14.5,12,-1,6], [20.5,15.5,0,6.4], [25,10,1,6], [26,3.5,2,4.4]], both: true }),
+  tipped: ear(upright, { folded: tip, fold: .42 }),
+  button: ear(upright, { folded: tip, both: true, fold: .42 }),
+  small: ear([[13.2,9,-1,9.6], [14.8,16.5,-1.2,7.4], [16.6,23.5,-1,4.4], [17.6,28.4,-.6,2]]),
+  tall: ear([[13.2,8,-1,10.4], [16,18.5,-1.2,9.4], [19.2,28.5,-1,6.4], [21.2,36,-.6,2.6]]),
+  bat: ear([[15,8,-1,8.4], [17.2,15.5,-1.1,8], [19,21.5,-1,6.9], [20.2,26,-.7,5]]),
+  hanging: ear(upright, { flat: .5, open: [18,82], folded: [[13,13,-3,5.8], [21.6,14,-3.5,7.8], [28.2,4.6,-2.5,10], [28,-7,-1,7.6]], both: true }),
+  short: ear(upright, { folded: [[14.5,12,-1,6], [20.5,15.5,0,6.6], [25.4,9.6,1,5.8], [26.6,2.6,2,3]], both: true }),
+  woolly: ear(upright, { root: [17,9], flat: .85, folded: [[17,9,-1,7], [22.5,5,0,8.6], [25,-3,1,9.6], [25,-9,1.5,8.4]], both: true }),
 } satisfies Record<string, Ear>
 
 const up: V3[] = [[1,9,-26],[5,11,-32],[11,14.5,-37],[17,20,-41],[21.5,27,-43.5],[24,35,-44.5],[24.5,43,-44],[23,50,-42]]
@@ -56,7 +57,7 @@ export function breed({ head: [w, h, d] = [22.8,21.4,20.8], muzzle: [wide, reach
       *smooth(.25, .52, Math.hypot(Math.abs(x) - .5, y - .1)) // level around the eyes, or they would stretch
     return [x*w*cheek, y*h, z*d*(1 + .6*(cheek-1)) + reach*swell]
   }
-  const tip = face([0, -.2, .98]), nose = shell(12, 16, ([x, y, z]) => [x*4*(1 + .14*y), tip[1] + 2.4 + y*2.9, tip[2] - .7 + z*2.6])
+  const tip = face([0, -.2, .98]), nose = shell(12, 16, ([x, y, z]) => [x*4*(1 + .14*y), tip[1] + 2.4 + y*2.9, tip[2] - .7 + z*1.9])
   return {
     look(coat, dark) {
       const base = lookOf(coat, dark), { uNose: _, uInk: _ink, uEye: _eye, uEyeRim: _rim, uGloss: _gloss, ...rest } = base.coat // its face is drawn differently
@@ -68,7 +69,8 @@ export function breed({ head: [w, h, d] = [22.8,21.4,20.8], muzzle: [wide, reach
       paint(6, colour.muzzle ?? coat.fur)
       // On a black muzzle the nose is the lighter one.
       paint(PAD, ink(colour.muzzle ?? coat.fur) === '#fbf9f4' ? '#5a5764' : '#2b2326')
-      return { ...base, coat: { ...rest, uPal, uMark: mark, uTrim: trim, uLips: .5 } }
+      return { ...base, coat: { ...rest, uPal, uMark: mark, uTrim: trim, uFold: ear.fold ?? 0,
+        uLining: (lookOf({ ...coat, fur: colour.ear ?? coat.fur }, dark).coat.uPal as number[]).slice(18, 21) } }
     },
     shader: '#define DOG\n', arch: 0, paw: 1, size: 1.1, ear, tail,
     skull: [{ shell: shell(30, 44, face), mat: SKULL }, { shell: nose, mat: PAD },
@@ -78,7 +80,7 @@ export function breed({ head: [w, h, d] = [22.8,21.4,20.8], muzzle: [wide, reach
     poses: { ...cat.poses,
       // Straight front legs, the back one slope from the ears down to the rump.
       sit: pose({ hip: [14.5,-15,15*stout], mid: [23-low*.5,-8.5,14.4*stout], chest: [29-low,0,14.4*stout], neck: [38-low,3.5,14.4], head: [52-low,7],
-        shoulder: [7.6*stout,21.5-low,5.5,6.6], paw: [7.4*stout,2.6,13], joint: [9.4*stout,13,-10,10.8], knee: [14.8*stout,10,-2.5,8.2], foot: [14.4*stout,2.8,4], tail: tail.guide }) },
+        shoulder: [7*stout,24-low,7.5,6.4], paw: [7.4*stout,2.6,13], joint: [9.4*stout,16.5-low*.4,-8,11.6], knee: [14.8*stout,10,-2.5,8.2], foot: [14.4*stout,2.8,4], tail: tail.guide }) },
   }
 }
 
