@@ -19,9 +19,9 @@ export type Breed = {
   /** Curly tufts on the head: x y z radius. */
   curls?: [number, number, number, number][]
   /** Colours of single parts, the fur's own by default. */
-  colour?: { white?: string, brow?: string, ear?: string, back?: string, tail?: string, muzzle?: string }
+  colour?: { white?: string, brow?: string, ear?: string, back?: string, tail?: string, muzzle?: string, eye?: string }
   /** Reach of the markings, see `uMark` and `uTrim` in gl.ts. */
-  mark?: [blaze: number, mask: number, belly: number, saddle: number], trim?: [socks: number, tip: number, spots: number, patch: number]
+  mark?: [blaze: number, mask: number, belly: number, saddle: number], trim?: [socks: number, tip: number, spots: number, patch: number], ruff?: number
 }
 
 const ear = (path: Ear['path'], more: Partial<Ear> = {}): Ear => ({ path, root: [15,10], flat: .6, open: [0,50], ...more })
@@ -33,7 +33,15 @@ export const ears = {
   small: ear([[13.2,9,-1,9.6], [14.8,16.5,-1.2,7.4], [16.6,23.5,-1,4.4], [17.6,28.4,-.6,2]]),
   tall: ear([[13.2,8,-1,10.4], [16,18.5,-1.2,9.4], [19.2,28.5,-1,6.4], [21.2,36,-.6,2.6]]),
   bat: ear([[15,8,-1,8.4], [17.2,15.5,-1.1,8], [19,21.5,-1,6.9], [20.2,26,-.7,5]]),
+  // Only the tips tip over.
+  half: ear(upright, { folded: [[13.6,8,-1,9.4], [15.8,18.5,-1.2,7.6], [20,25.6,0,5.8], [25.8,23,1.6,3.6]], both: true, fold: .55 }),
   hanging: ear(upright, { flat: .5, open: [18,82], folded: [[13,13,-3,5.8], [21.6,14,-3.5,7.8], [28.2,4.6,-2.5,10], [28,-7,-1,7.6]], both: true }),
+  // Long and low, round at the end.
+  long: ear(upright, { flat: .46, open: [18,82], folded: [[15,7,-3,5.4], [22.6,6,-3.5,7.4], [27,-5,-2.5,9.2], [26.2,-17,-1,8.6]], both: true }),
+  // Short, close to the cheek, down to a soft point.
+  close: ear(upright, { flat: .5, open: [18,82], folded: [[13.5,13,-3,6.4], [21,13,-3,8], [25.6,4.5,-2,8], [25.4,-5,-.5,4.4]], both: true }),
+  // High and thin, a narrow leaf.
+  leaf: ear(upright, { flat: .5, open: [14,70], folded: [[11.5,15,-2,5.6], [19.5,17.5,-2,6.8], [25.8,9,-1,7], [27,-2,.5,3.4]], both: true }),
   short: ear(upright, { folded: [[14.5,12,-1,6], [20.5,15.5,0,6.6], [25.4,9.6,1,5.8], [26.6,2.6,2,3]], both: true }),
   woolly: ear(upright, { root: [17,9], flat: .85, folded: [[17,9,-1,7], [22.5,5,0,8.6], [25,-3,1,9.6], [25,-9,1.5,8.4]], both: true }),
 } satisfies Record<string, Ear>
@@ -49,7 +57,7 @@ export const tails = {
   pompon: { guide: up, long: [24,22], radius: u => 2.6 + 6.4*Math.max(0, Math.sin(Math.PI*Math.max(0, u-.42)/.75)) },
 } satisfies Record<string, Tail>
 
-export function breed({ head: [w, h, d] = [22.8,21.4,20.8], muzzle: [wide, reach] = [.68,10], ear = ears.hanging, tail = tails.short, low = 0, stout = 1, curls = [], colour = {}, mark = [0,0,0,0], trim = [0,0,0,0] }: Breed = {}): Animal {
+export function breed({ head: [w, h, d] = [22.8,21.4,20.8], muzzle: [wide, reach] = [.68,10], ear = ears.hanging, tail = tails.short, low = 0, stout = 1, curls = [], colour = {}, mark = [0,0,0,0], trim = [0,0,0,0], ruff = 0 }: Breed = {}): Animal {
   // Narrow on top, full in the cheeks and the chin. The muzzle is part of the same surface, so it holds from every side.
   const face = ([x, y, z]: V3): V3 => {
     const cheek = 1 + .08*smooth(.35, -.45, y) + .15*smooth(-.25, -.85, y), rise = Math.abs(y + .36)/(y > -.36 ? .32 : .64) // a step below the forehead
@@ -69,7 +77,7 @@ export function breed({ head: [w, h, d] = [22.8,21.4,20.8], muzzle: [wide, reach
       paint(6, colour.muzzle ?? coat.fur)
       // On a black muzzle the nose is the lighter one.
       paint(PAD, ink(colour.muzzle ?? coat.fur) === '#fbf9f4' ? '#5a5764' : '#2b2326')
-      return { ...base, coat: { ...rest, uPal, uMark: mark, uTrim: trim, uFold: ear.fold ?? 0,
+      return { ...base, coat: { ...rest, uPal, uMark: mark, uTrim: trim, uRuff: ruff, uIrisRim: rgb(colour.eye ?? '#faf5eb'), uFold: ear.fold ?? -1,
         uLining: (lookOf({ ...coat, fur: colour.ear ?? coat.fur }, dark).coat.uPal as number[]).slice(18, 21) } }
     },
     shader: '#define DOG\n', arch: 0, paw: 1, size: 1.1, ear, tail,

@@ -48,6 +48,7 @@ const vec2 EYE = vec2(10.8, 2.0), TILT = vec2(1., 0.);
 // How far each marking reaches, 0 for none.
 uniform vec4 uMark; // blaze (below 0 a dark one), mask, belly, saddle
 uniform vec4 uTrim; // socks, tip of the tail, spots, patch around one eye
+uniform vec3 uIrisRim; uniform float uRuff; // rim of an eye on black fur, white ring around the neck, down the front legs
 uniform vec3 uLining; uniform float uFold; // inside of the ears, how far up it shows where they fold
 float bright(vec3 c){ return dot(c, vec3(.3,.6,.1)); }
 // Lines are drawn darker than what they are on, or lighter where that is black.
@@ -86,6 +87,7 @@ vec3 dogBody(vec3 tube, vec3 base){
   base = mix(base, uPal[4], cover(spots(tube*vec3(5.,1.5,1.5)+3.)));
   if(uMark.w>0.) base = mix(base, uPal[4], cover(a-uMark.w+.30*smoothstep(.55,.95,tube.x)));
   if(uMark.z>0.) base = mix(base, uPal[1], cover(1.-uMark.z-a-.16*smoothstep(.4,.7,tube.x)));
+  if(uRuff>0.) base = mix(base, uPal[1], cover(1.-uRuff-tube.x+.05*sin(a*19.)));
   return base;
 }
 // Standing it shows its inside like the cat's. Folded only up to the fold, and the flap curls into the shade next to the face.
@@ -164,8 +166,10 @@ vec3 eyes(vec3 col, vec3 p){
       eye = mix(eye, uPupil, cover((length(pq)-1.)*min(k.z,k.w)));
       if(uGloss>.01) eye = mix(eye, vec3(1.,.98,.94), cover(length(q-vec2(-3.2,3.6))-1.2));
 #ifdef DOG
-      eye = mix(uPupil, vec3(1.,.98,.94), cover(length(q-vec2(-.9,1.7))-1.05));
-      if(bright(col)<.25) col = mix(col, line(col), cover(d-1.25)); // on black it needs its white
+      bool lost = bright(col)<.25; // on black fur the eye would not show
+      float wide = lost && bright(uIrisRim)<.8 ? 1.2 : 0.; // a coloured iris lies inside, the white around it
+      eye = mix(mix(uPupil, uIrisRim, cover(-d-wide)*step(.1,wide)*.9), vec3(1.,.98,.94), cover(length(q-vec2(-.9,1.7))-1.05));
+      if(lost && wide==0.) col = mix(col, uIrisRim, cover(d-1.25));
 #endif
       col = mix(col, eye, cover(d));
     } else {
@@ -208,7 +212,7 @@ void main(){
   else if(m==2) col = dogEar(vUv, uPal[3], vDetail);
   else if(m==3){
     col = mix(uPal[0], uPal[4], cover(spots(vUv*vec3(3.,1.3,1.3))));
-    if(uTrim.x>0.) col = mix(col, uPal[1], cover(vUv.x-uTrim.x*(vDetail<0.?.8:1.)));
+    if(uTrim.x>0.) col = mix(col, uPal[1], cover(vUv.x-(vDetail<0. ? .8*uTrim.x : uRuff>0. ? 2. : uTrim.x)));
   }
   else if(m==4){ col = uPal[4]; if(uTrim.y>0.) col = mix(col, uPal[1], cover(1.-uTrim.y-vUv.x)); }
 #endif

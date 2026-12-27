@@ -124,7 +124,7 @@ function encode(name, strip) {
   rmSync(frames, { recursive: true })
 }
 // All the way from one side to the other: the face has to hold from everywhere.
-for (const [name, breed] of [['turn', 0], ['turn-shiba', 3]]) {
+for (const [name, breed] of [['turn', 0], ['turn-shiba', 4]]) {
   const frames = resolve(out, 'frames'); rmSync(frames, { recursive: true, force: true }); mkdirSync(frames)
   const shots = await page.evaluate(breed => Array.from({ length: 120 }, (_, i) => {
     const to = document.createElement('canvas'), pen = to.getContext('2d'), a = 90*Math.cos(i/60*Math.PI)
@@ -139,8 +139,8 @@ for (const dark of [false, true]) {
   await film(dark ? 'wag-dark' : 'wag', 'wag', 8, { dark })
   await film(dark ? 'tilt-dark' : 'tilt', 'tilt', 8, { dark, from: [-60, 10] })
 }
-await film('wag-shiba', 'wag', 8, { breed: 3 })
-await film('tilt-beagle', 'tilt', 8, { breed: 6, from: [-60, 10] })
+await film('wag-shiba', 'wag', 8, { breed: 4 })
+await film('tilt-beagle', 'tilt', 8, { breed: 7, from: [-60, 10] })
 await film('wag-actual-size', 'wag', 2, { w: 120 })
 await film('tilt-actual-size', 'tilt', 2, { w: 120, from: [-60, 10] })
 await browser.close()
