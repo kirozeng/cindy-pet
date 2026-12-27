@@ -51,11 +51,12 @@ export const tails = {
 export function breed({ head: [w, h, d] = [22.8,21.4,20.8], muzzle: [wide, reach] = [.68,10], ear = ears.hanging, tail = tails.short, low = 0, stout = 1, curls = [], colour = {}, mark = [0,0,0,0], trim = [0,0,0,0] }: Breed = {}): Animal {
   // Narrow on top, full in the cheeks. The muzzle is part of the same surface, so it holds from every side.
   const face = ([x, y, z]: V3): V3 => {
-    const cheek = 1 + .08*smooth(.35, -.45, y), rise = Math.abs(y + .42)/(y > -.42 ? .32 : .5) // a step below the forehead
+    const cheek = 1 + .08*smooth(.35, -.45, y), rise = Math.abs(y + .36)/(y > -.36 ? .32 : .5) // a step below the forehead
     const swell = Math.max(0, z)**.6*Math.exp(-((x/wide)**4) - rise**3)
+      *smooth(.22, .5, Math.hypot(Math.abs(x) - .5, y - .1)) // level around the eyes, or they would stretch
     return [x*w*cheek, y*h, z*d*(1 + .05*(cheek-1)) + reach*swell]
   }
-  const tip = face([0, -.2, .98]), nose = shell(12, 16, ([x, y, z]) => [x*4*(1 + .14*y), tip[1] + .9 + y*2.9, tip[2] - .3 + z*2.6])
+  const tip = face([0, -.2, .98]), nose = shell(12, 16, ([x, y, z]) => [x*4*(1 + .14*y), tip[1] + 2.4 + y*2.9, tip[2] - .7 + z*2.6])
   return {
     look(coat, dark) {
       const base = lookOf(coat, dark), { uNose: _, uInk: _ink, uEye: _eye, uEyeRim: _rim, uGloss: _gloss, ...rest } = base.coat // its face is drawn differently

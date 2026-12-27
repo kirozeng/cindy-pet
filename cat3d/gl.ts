@@ -44,7 +44,7 @@ uniform vec3 uEye, uPupil, uInk, uNose; uniform float uEyeRim, uGloss, uShade, u
 uniform vec4 uLid[2]; uniform vec4 uIris[2]; uniform float uArc[2];
 float cover(float d){ return clamp(.5 - d/max(fwidth(d),1e-4), 0., 1.); }
 #ifdef DOG
-const vec2 EYE = vec2(10.8, 4.2), TILT = vec2(1., 0.);
+const vec2 EYE = vec2(10.8, 2.0), TILT = vec2(1., 0.);
 // How far each marking reaches, 0 for none.
 uniform vec4 uMark; // blaze (below 0 a dark one), mask, belly, saddle
 uniform vec4 uTrim; // socks, tip of the tail, spots, patch around one eye
@@ -67,17 +67,17 @@ vec3 dogFace(vec3 p, vec3 base){
   if(uMark.y>0.) base = mix(base, uPal[1], cover(p.y-top-.12*x));
   if(uMark.x>0.) base = mix(base, uPal[1], cover(x-uMark.x*mix(.55, 1.2, smoothstep(2.,20.,p.y)))*step(0.,p.z));
   if(uMark.x<0.) base = mix(base, uPal[0], cover(x+uMark.x*smoothstep(-6.,18.,p.y))*step(0.,p.z));
-  if(uPal[6]!=uPal[0]) base = mix(base, uPal[6], cover(length(vec2(p.x,p.y+10.)/vec2(1.35,1.))-9.4)*step(0.,p.z));
-  if(uPal[2]!=uPal[0]) base = mix(base, uPal[2], cover(length((vec2(x,p.y)-vec2(9.8,13.))/vec2(1.35,1.))-1.8)*step(0.,p.z));
+  if(uPal[6]!=uPal[0]) base = mix(base, uPal[6], cover(length(vec2(p.x,p.y+9.1)/vec2(1.35,1.))-9.4)*step(0.,p.z));
+  if(uPal[2]!=uPal[0]) base = mix(base, uPal[2], cover(length((vec2(x,p.y)-vec2(9.8,11.5))/vec2(1.35,1.))-1.8)*step(0.,p.z));
   return base;
 }
 // Below the nose the lips curl up into two small smiles.
 vec3 mouth(vec3 col, vec3 p){
-  float x = abs(p.x), y = p.y+11.2;
+  float x = abs(p.x), y = p.y+9.7;
   vec2 q = vec2(x-3.1, y);
   float lip = q.y<0. ? abs(length(q/vec2(1.,.8))-3.1)*.85 : length(vec2(abs(q.x)-3.1, q.y)); // half an oval on either side
   float d = min(lip, length(vec2(x, max(0., max(y-5., -y))))) - .62;
-  if(uTongue>.01) col = mix(col, vec3(.91,.51,.55), uTongue*cover(max(length((p.xy-vec2(0.,-13.8))/vec2(1.,1.7))-2.8, y)));
+  if(uTongue>.01) col = mix(col, vec3(.91,.51,.55), uTongue*cover(max(length((p.xy-vec2(0.,-12.3))/vec2(1.,1.7))-2.8, y)));
   return mix(col, line(col), cover(d));
 }
 vec3 dogBody(vec3 tube, vec3 base){
