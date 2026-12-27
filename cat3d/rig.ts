@@ -148,10 +148,8 @@ export type Animal = {
   /** Switches on its own markings and features in the shader. */
   shader?: string
   poses: Record<PoseName, Float64Array>
-  /** In head space. What has a `detail` belongs to the muzzle. */
-  skull: { shell: Shell, mat: number, detail?: number }[]
-  /** Where the muzzle points while the head faces `yaw`. */
-  muzzle?(yaw: number): number
+  /** In head space, all moved as one. */
+  skull: { shell: Shell, mat: number }[]
   /** Right ear from root to tip, turning about `root`. `open`: how far it faces sideways, seen from the front and from the side.
    *  `folded` is the same ear when it is down, on the left side or on `both`. */
   ear: { path: P4[], root: [x: number, y: number], flat: number, open: [number, number], folded?: P4[], both?: boolean }
@@ -395,10 +393,9 @@ export function createRig(animal: Animal) {
     const { energy, points } = tail(guide, root.drift, dt, loose)
 
     // Yaw, then pitch about the ears, then roll in the picture plane.
-    const roll = head.roll + root.roll + root.shake*.05, cz = Math.cos(roll), sz = Math.sin(roll), cp = Math.cos(head.pitch), sp = Math.sin(head.pitch)
-    const towards = (yaw: number) => ([[1, 0, 0], [0, cp, -sp], [0, sp, cp]] as V3[]).map((v): V3 => { const [x, y, z] = facing(yaw)(...v); return [x*cz - y*sz, x*sz + y*cz, z] }) as [V3, V3, V3]
-    const axes = towards(head.yaw), snout = towards(animal.muzzle?.(head.yaw) ?? head.yaw)
-    for (const { shell, mat, detail } of animal.skull) stamp(shell, skullAt, ...detail ? snout : axes, mat, detail)
+    const roll = head.roll + root.roll + root.shake*.05, cz = Math.cos(roll), sz = Math.sin(roll), cp = Math.cos(head.pitch), sp = Math.sin(head.pitch), look = facing(head.yaw)
+    const axes = ([[1, 0, 0], [0, cp, -sp], [0, sp, cp]] as V3[]).map((v): V3 => { const [x, y, z] = look(...v); return [x*cz - y*sz, x*sz + y*cz, z] }) as [V3, V3, V3]
+    for (const { shell, mat } of animal.skull) stamp(shell, skullAt, ...axes, mat)
     // From the side an ear opens outwards. Edge on, the pair would look like horns.
     const { path, root: [rx, ry], flat, open: [ahead, aside], folded, both } = animal.ear, open = (ahead + (aside-ahead) * smooth(.42, .94, Math.abs(Math.sin(head.yaw)))) * DEG
     const swung = folded ? flop(head.yaw, skullAt[1], dt) : 0
@@ -409,7 +406,7 @@ export function createRig(animal: Animal) {
         const dx = x-rx, h = y-ry, up = h*co - dx*so
         const p: V3 = [m*(rx + dx*co + h*so), ry + up*Math.cos(back), z - up*Math.sin(back)]
         return [...axes.reduce((at, axis, k) => add(at, axis, p[k]), skullAt), r]
-      }), folded ? 20 : 12, 14, EAR, add(scale(axes[2], Math.cos(open)), axes[0], m*Math.sin(open)), 0, flat, folded ? rump : dome)
+      }), folded ? 20 : 12, 14, EAR, add(add(scale(axes[2], Math.cos(open)), axes[0], m*Math.sin(open)), axes[1], folded ? Math.sin(open) : 0), 0, flat, folded ? rump : dome)
       // x keeps the patch colour of that side, z runs up the ear, detail tells its front.
       for (let o = first*STRIDE; o < verts*STRIDE; o += STRIDE) { mesh[o+10] = mesh[o+8]; mesh[o+8] = mesh[o+6]; mesh[o+6] = m }
     }

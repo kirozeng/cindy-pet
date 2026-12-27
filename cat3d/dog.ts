@@ -1,8 +1,8 @@
-// Dogs on the cat's skeleton, told by their outline: a blunt muzzle, ears, a tail. A breed is one set of measures.
+// Dogs on the cat's skeleton, one round head whose muzzle swells out of the face. A breed is one set of measures.
 import { ink } from '../coat.ts'
 import type { Clip } from './clips.ts'
 import { lookOf, rgb, type Coat } from './look.ts'
-import type { V3 } from './math.ts'
+import { smooth, type V3 } from './math.ts'
 import { PAD, SKULL, cat, pose, shell, type Animal } from './rig.ts'
 
 type Ear = Animal['ear']
@@ -10,7 +10,7 @@ type Tail = Animal['tail'] & { guide: V3[] }
 export type Breed = {
   /** Half width, height and depth of the head. */
   head?: V3
-  /** Half width of the muzzle and how far its tip lies ahead of the middle of the head. */
+  /** Width of the muzzle as a share of the head's, and how far it swells out. */
   muzzle?: [wide: number, reach: number]
   ear?: Ear, tail?: Tail
   /** Shorter legs carry everything lower. `stout` scales the body. */
@@ -18,9 +18,9 @@ export type Breed = {
   /** Curly tufts on the head: x y z radius. */
   curls?: [number, number, number, number][]
   /** Colours of single parts, the fur's own by default. */
-  colour?: { white?: string, brow?: string, ear?: string, back?: string, muzzle?: string, nose?: string }
+  colour?: { white?: string, brow?: string, ear?: string, back?: string, tail?: string, muzzle?: string }
   /** Reach of the markings, see `uMark` and `uTrim` in gl.ts. */
-  mark?: [blaze: number, mask: number, belly: number, saddle: number], trim?: [socks: number, tip: number, spots: number]
+  mark?: [blaze: number, mask: number, belly: number, saddle: number], trim?: [socks: number, tip: number, spots: number, patch: number]
 }
 
 const ear = (path: Ear['path'], more: Partial<Ear> = {}): Ear => ({ path, root: [15,10], flat: .6, open: [0,50], ...more })
@@ -33,12 +33,13 @@ export const ears = {
   small: ear([[13.5,10,-1,8.4], [15,17,-1,7], [16.4,23,-1,4.6], [17.2,27,-1,2.4]]),
   tall: ear([[13.5,9,-1,9.6], [16.5,19,-1,9.4], [19.5,28.5,-1,7.4], [21.5,36,-1,3.8]]),
   bat: ear([[15.5,9,-1,7.6], [17.6,15.5,-1,7.8], [19.4,21.5,-1,7], [20.4,26,-1,5.2]]),
-  hanging: ear(upright, { folded: [[15.5,11,-1,6], [23.5,11,0,7.4], [28,1,1.5,8.4], [28,-10,2.5,7]], both: true }),
+  hanging: ear(upright, { flat: .5, open: [18,82], folded: [[13,13,-3,6.4], [22,13.5,-3.5,8.4], [28.5,4,-2.5,10.6], [28.5,-7,-1,9.2]], both: true }),
   short: ear(upright, { folded: [[14.5,12,-1,6], [20.5,15.5,0,6.4], [25,10,1,6], [26,3.5,2,4.4]], both: true }),
 } satisfies Record<string, Ear>
 
 const up: V3[] = [[1,9,-26],[5,11,-32],[11,14.5,-37],[17,20,-41],[21.5,27,-43.5],[24,35,-44.5],[24.5,43,-44],[23,50,-42]]
 export const tails = {
+  short: { guide: up, long: [30,28], radius: u => 5.6 - 1.4*u },
   brush: { guide: up, long: [38,34], radius: u => 4 + 3.4*Math.sin(Math.PI*u**1.3) - 3*u**3 },
   plume: { guide: up, long: [46,40], radius: u => 4.4 + 5*Math.sin(Math.PI*u**1.2) - 3.2*u**3 },
   thin: { guide: up, long: [40,36], radius: u => 4.4 - 2.2*u*u },
@@ -47,33 +48,32 @@ export const tails = {
   pompon: { guide: up, long: [24,22], radius: u => 2.6 + 6.4*Math.max(0, Math.sin(Math.PI*Math.max(0, u-.42)/.75)) },
 } satisfies Record<string, Tail>
 
-const boxy = ([x, y, z]: V3, e: number): V3 => { const k = (Math.abs(x)**e + Math.abs(y)**e + Math.abs(z)**e)**(-1/e); return [x*k, y*k, z*k] }
-
-export function breed({ head: [w, h, d] = [22.5,19.5,19], muzzle: [wide, reach] = [9.4,26.2], ear = ears.tipped, tail = tails.brush, low = 0, stout = 1, curls = [], colour = {}, mark = [0,0,0,0], trim = [0,0,0] }: Breed = {}): Animal {
-  const skull = shell(24, 36, p => { const [x, y, z] = boxy(p, 2.6); return [x*w, y*h, z*d] })
-  // Short, and a little turned up.
-  const muzzle = shell(18, 28, p => { const [x, y, z] = boxy(p, 2.5); return [x*wide, -9 + y*(7.8 - .6*z) + 1.2*z, reach-14 + z*14] })
-  const nose = shell(10, 14, ([x, y, z]) => [x*4.8, -4.4 + y*3.7, reach-2 + z*2.9])
+export function breed({ head: [w, h, d] = [22.5,20.5,19.5], muzzle: [wide, reach] = [.68,11], ear = ears.hanging, tail = tails.short, low = 0, stout = 1, curls = [], colour = {}, mark = [0,0,0,0], trim = [0,0,0,0] }: Breed = {}): Animal {
+  // Narrow on top, full in the cheeks. The muzzle is part of the same surface, so it holds from every side.
+  const face = ([x, y, z]: V3): V3 => {
+    const cheek = 1 + .13*smooth(.35, -.45, y), rise = Math.abs(y + .42)/(y > -.42 ? .32 : .5) // a step below the forehead
+    const swell = Math.max(0, z)**.6*Math.exp(-((x/wide)**4) - rise**3)
+    return [x*w*cheek, y*h, z*d*(1 + .05*(cheek-1)) + reach*swell]
+  }
+  const tip = face([0, -.2, .98]), nose = shell(12, 16, ([x, y, z]) => [x*5.4*(1 + .14*y), tip[1] + .6 + y*3.9, tip[2] - .3 + z*3.2])
   return {
     look(coat, dark) {
-      const base = lookOf(coat, dark), { uNose: _, ...rest } = base.coat // a cat paints its nose on
-      const uPal = [...rest.uPal as number[]], paint = (at: number, hex: string) => uPal.splice(at*3, 3, ...rgb(hex)), night = ink(coat.fur) === '#fbf9f4', patched = rest.uPattern as number >= 3
+      const base = lookOf(coat, dark), { uNose: _, uInk: _ink, uEye: _eye, uEyeRim: _rim, uGloss: _gloss, ...rest } = base.coat // its face is drawn differently
+      const uPal = [...rest.uPal as number[]], paint = (at: number, hex: string) => uPal.splice(at*3, 3, ...rgb(hex)), patched = rest.uPattern as number >= 3
       if (colour.white) paint(1, colour.white)
       paint(2, colour.brow ?? coat.fur)
       if (!patched || colour.ear) paint(3, colour.ear ?? coat.fur)
-      if (colour.back) paint(4, colour.back)
+      if (!patched) paint(4, colour.back ?? colour.tail ?? coat.fur)
       paint(6, colour.muzzle ?? coat.fur)
-      // On a black dog the nose is the lighter one.
-      paint(PAD, colour.nose ?? (night && !colour.muzzle ? '#5a5764' : '#2b2326'))
+      // On a black muzzle the nose is the lighter one.
+      paint(PAD, ink(colour.muzzle ?? coat.fur) === '#fbf9f4' ? '#5a5764' : '#2b2326')
       return { ...base, coat: { ...rest, uPal, uMark: mark, uTrim: trim } }
     },
     shader: '#define DOG\n', arch: 0, paw: 1, ear, tail,
-    skull: [{ shell: skull, mat: SKULL }, { shell: muzzle, mat: SKULL, detail: 1 }, { shell: nose, mat: PAD, detail: 1 },
+    skull: [{ shell: shell(30, 44, face), mat: SKULL }, { shell: nose, mat: PAD },
       ...curls.map(([x, y, z, r]) => ({ shell: shell(9, 14, p => [x + p[0]*r, y + p[1]*r, z + p[2]*r]), mat: SKULL }))],
-    // It runs ahead of the face, so the profile shows while both eyes still look at you.
-    muzzle: yaw => yaw + Math.tanh(yaw*8)*Math.cos(yaw),
-    // Round, and so are the pupils.
-    eye: ([wide, upper, lower, open, x, y]) => { const r = 2.1 + (x + y)*.27; return [wide*.86, upper*.84, lower*.84, open, r, r] },
+    // Small dark ovals.
+    eye: ([wide, upper, lower, open, x, y]) => [wide*.44, upper*.56, lower*.54, open, x, y],
     poses: { ...cat.poses,
       // Straight front legs, the back one slope from the ears down to the rump.
       sit: pose({ hip: [14.5,-15,15*stout], mid: [23-low*.5,-8.5,14.4*stout], chest: [29-low,0,14.4*stout], neck: [38-low,3.5,14.4], head: [50-low,7.5],
@@ -84,7 +84,7 @@ export function breed({ head: [w, h, d] = [22.5,19.5,19], muzzle: [wide, reach] 
 /** The rump leads, the tail whips after it, the head sways a little against both. */
 export const wag = (): Clip => ({ ms: 2700, swish: { at: 170, ms: 2450, power: 4, hz: 3.4 }, face: [[0,'track'],[120,'wide'],[2250,'soft'],[2320,'rest'],[2430,'soft']], tongue: [[330,1],[2300,0]],
   back: [[150,0,0,0,1.05,.93],[330,0,0,0,.98,1.03],[2300,0,0,0,.98,1.03],[2650,0,0]], head: [[150,0,2],[340,0,-2,0,0,5],[2200,0,-2,0,0,5],[2650,0,0]], charm: [260,.5] })
-/** Looks at you first, then tips its head over, always a little aside to keep its profile. The folded ear flops after it. */
+/** Looks at you first, then tips its head over. Folded ears flop after it. */
 export const tilt = (side: number): Clip => ({ ms: 3000, own: [0,2700], face: [[0,'track'],[90,'alert'],[620,'wide'],[1480,'rest'],[1590,'wide'],[2350,'soft']], charm: [640,.35],
-  head: [[60,0,0,0,0,0],[300,0,-1.5,0,-4,3],[560,-.5,-1.5,-4,-4,3],[800,1.5,1,27,-4,1],[960,1.5,1,24,-4,1],[2150,1.5,1,24,-4,1],[2420,0,-.5,-3,-4,1],[2620,0,0,0,-3,0],[3000,0,0]],
+  head: [[60,0,0,0,0,0],[300,0,-1.5,0,9*side,3],[560,-.5,-1.5,-4,9*side,3],[800,1.5,1,27,9*side,1],[960,1.5,1,24,9*side,1],[2150,1.5,1,24,9*side,1],[2420,0,-.5,-3,9*side,1],[2620,0,0,0,6*side,0],[3000,0,0]],
   back: [[560,0,0],[820,-1,0,0,.99,1.02],[2150,-1,0,0,.99,1.02],[2500,0,0]] })

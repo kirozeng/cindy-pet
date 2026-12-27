@@ -72,7 +72,7 @@ const { outputFiles: [{ text: studio }] } = await build({ bundle: true, write: f
   }` } })
 await page.addScriptTag({ content: studio })
 const angles = [['四分之三', [-40, -9]], ['正面', [0, 0]], ['侧面', [-85, -80]]]
-const pets = [['cat', 0], ['cat', 2], ['dog', 0], ['dog', 2], ['dog', 4]]
+const pets = [['cat', 0], ['cat', 2], ['dog', 0], ['dog', 1], ['dog', 3]]
 /** Cells: kind, coat, angles, dark, title. `scale` is picture pixels per CSS pixel of the chat. */
 const sheet = async (name, cells, columns, w, h, scale) => save(name, await page.evaluate(([cells, columns, w, h, scale]) => {
   const to = document.createElement('canvas'), pen = to.getContext('2d')
@@ -114,17 +114,33 @@ async function film(name, action, scale, { dark = false, breed = 0, w = 74, h = 
     return list
   }, [action, scale, dark, breed, w, h, MS, from])
   shots.forEach((url, i) => writeFileSync(resolve(frames, String(i).padStart(3, '0')+'.png'), Buffer.from(url.split(',')[1], 'base64')))
+  encode(name, strip)
+}
+function encode(name, strip) {
+  const frames = resolve(out, 'frames')
   const ffmpeg = (...args) => execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', '100/3', '-i', resolve(frames, '%03d.png'), ...args])
   ffmpeg('-vf', 'split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=none', '-loop', '0', resolve(out, name+'.gif'))
   if (strip) ffmpeg('-vf', "select='not(mod(n,3))',scale=260:-1,tile=8x6", '-frames:v', '1', resolve(out, name+'-strip.png'))
   rmSync(frames, { recursive: true })
 }
+// All the way from one side to the other: the face has to hold from everywhere.
+for (const [name, breed] of [['turn', 0], ['turn-shiba', 3]]) {
+  const frames = resolve(out, 'frames'); rmSync(frames, { recursive: true, force: true }); mkdirSync(frames)
+  const shots = await page.evaluate(breed => Array.from({ length: 120 }, (_, i) => {
+    const to = document.createElement('canvas'), pen = to.getContext('2d'), a = 90*Math.cos(i/60*Math.PI)
+    to.width = 592; to.height = 480; ground(pen, false, 0, 0, 592, 480, 8)
+    pen.drawImage(still('dog', breed, [a, a], false, 592, 480, 38/86*8, 296, 480-LEDGE*8), 0, 0)
+    return to.toDataURL()
+  }), breed)
+  shots.forEach((url, i) => writeFileSync(resolve(frames, String(i).padStart(3, '0')+'.png'), Buffer.from(url.split(',')[1], 'base64')))
+  encode(name, strip)
+}
 for (const dark of [false, true]) {
   await film(dark ? 'wag-dark' : 'wag', 'wag', 8, { dark })
   await film(dark ? 'tilt-dark' : 'tilt', 'tilt', 8, { dark, from: [-60, 10] })
 }
-await film('wag-shiba', 'wag', 8, { breed: 2 })
-await film('tilt-beagle', 'tilt', 8, { breed: 5, from: [-60, 10] })
+await film('wag-shiba', 'wag', 8, { breed: 3 })
+await film('tilt-beagle', 'tilt', 8, { breed: 6, from: [-60, 10] })
 await film('wag-actual-size', 'wag', 2, { w: 120 })
 await film('tilt-actual-size', 'tilt', 2, { w: 120, from: [-60, 10] })
 await browser.close()
