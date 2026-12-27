@@ -2,7 +2,8 @@
 // faces, +y up, −x is the paw on the viewer's left while the cat looks at them.
 import { MAX_VERTS, STRIDE, type Look } from './gl.ts'
 import { DEG, add, clamp, cross, dot, mix, scale, size, smooth, unit, type V3 } from './math.ts'
-import { lookOf, type Coat } from './look.ts'
+import type { Profile } from '../profile.ts'
+import { lookOf } from './look.ts'
 import { greetings, pulses, reactions, type Moves } from './clips.ts'
 import { party } from './party.ts'
 import { patience, recover, stance } from './stances.ts'
@@ -147,7 +148,7 @@ const skull = shell(24, 36, p => {
 
 /** Everything one kind of pet does not share with another. */
 export type Animal = {
-  look(coat: Coat, dark: boolean): Look
+  look(profile: Profile, dark: boolean): Look
   /** Switches on its own markings and features in the shader. */
   shader?: string
   poses: Record<PoseName, Float64Array>
@@ -170,13 +171,17 @@ export type Animal = {
   moves: Moves
   /** How hard its legs run in the air. A cat hangs still. */
   paddle?: number
+  /** Whether it may catch hold of a wall on its way down. */
+  climbs?: boolean
+  /** Runs in a circle on quick feet, where a cat turns on the spot. */
+  trots?: boolean
   /** How far the rump goes in a wag, 1 by default. */
   rump?: number
   /** Turns the lids and pupils of a mood into its own. */
   eye(mood: number[]): number[]
 }
 export const cat: Animal = {
-  look: lookOf, poses, skull: [{ shell: skull, mat: SKULL }],
+  look: lookOf, poses, climbs: true, skull: [{ shell: skull, mat: SKULL }],
   // Triangular, rounded tip.
   ear: { path: [[13.2,8,-1,11.4], [15.2,18,-1.4,8.2], [17.4,27.5,-1.2,4.4], [18.6,33.4,-.6,1.9]], root: [13.6,10], flat: .46, open: [0,68],
     hit: (x, y, side, yaw) => y >= 13 && y <= 39 && Math.abs(x - side*(14+(y-14)*.22)*Math.cos(yaw)) < 2.5+9*(1-(y-13)/26)*Math.max(.5, Math.abs(Math.cos(yaw))) },

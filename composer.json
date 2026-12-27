@@ -149,12 +149,46 @@
                 "type": "string",
                 "maxLength": 24
               },
-              "dogBreed": {
+              "dogEars": {
+                "enum": [
+                  "hanging",
+                  "long",
+                  "short",
+                  "woolly",
+                  "button",
+                  "small",
+                  "tall",
+                  "bat"
+                ]
+              },
+              "dogHair": {
+                "enum": [
+                  "none",
+                  "curls",
+                  "fringe",
+                  "tuft"
+                ]
+              },
+              "dogPattern": {
+                "enum": [
+                  "solid",
+                  "patch",
+                  "mask",
+                  "blaze",
+                  "muzzle",
+                  "saddle",
+                  "spots",
+                  "patches"
+                ]
+              },
+              "dogFur": {
                 "type": "string",
+                "description": "Colour as #rrggbb.",
                 "maxLength": 24
               },
-              "dogCoat": {
+              "dogAccent": {
                 "type": "string",
+                "description": "Colour of ears, hair and markings as #rrggbb.",
                 "maxLength": 24
               },
               "dogCollar": {

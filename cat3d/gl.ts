@@ -41,16 +41,21 @@ const sceneFs = `#version 300 es
 precision highp float; precision highp int;
 in vec3 vNor; in vec3 vUv; flat in int vMat; in float vDetail; in float vDepth;
 layout(location=0) out vec4 oColor; layout(location=1) out vec4 oData;
-uniform vec3 uPal[13]; uniform int uPattern;
+#ifdef DOG
+uniform vec3 uPal[14];
+#else
+uniform vec3 uPal[13];
+#endif
+uniform int uPattern;
 uniform vec3 uEye, uPupil, uInk, uNose; uniform float uEyeRim, uGloss, uShade, uSheen, uTongue;
 uniform vec4 uLid[2]; uniform vec4 uIris[2]; uniform float uArc[2];
 float cover(float d){ return clamp(.5 - d/max(fwidth(d),1e-4), 0., 1.); }
 #ifdef DOG
 const vec2 EYE = vec2(10.8, 2.0), TILT = vec2(1., 0.);
 // How far each marking reaches, 0 for none.
-uniform vec4 uMark; // blaze (below 0 a dark one), mask, belly, saddle
+uniform vec4 uMark; // blaze, mask, belly, saddle
 uniform vec4 uTrim; // socks, tip of the tail, spots, patch around one eye
-uniform float uWorry; uniform vec3 uIrisRim; uniform float uRuff; // rim of an eye on black fur, white ring around the neck, down the front legs
+uniform float uWorry; uniform vec3 uIrisRim; // rim of an eye on black fur
 uniform vec3 uLining; uniform float uFold; // inside of the ears, how far up it shows where they fold
 float bright(vec3 c){ return dot(c, vec3(.3,.6,.1)); }
 // Lines are drawn darker than what they are on, or lighter where that is black.
@@ -70,25 +75,28 @@ vec3 dogFace(vec3 p, vec3 base){
   if(uTrim.w>0.) base = mix(base, uPal[3], cover(length((p.xy-EYE-vec2(.8,.6))/vec2(1.,1.1))-uTrim.w)*step(0.,p.z));
   if(uMark.y>0.) base = mix(base, uPal[1], cover(p.y-top-.12*x));
   if(uMark.x>0.) base = mix(base, uPal[1], cover(x-uMark.x*mix(.55, 1.2, smoothstep(2.,20.,p.y)))*step(0.,p.z));
-  if(uMark.x<0.) base = mix(base, uPal[0], cover(x+uMark.x*smoothstep(-6.,18.,p.y))*step(0.,p.z));
-  if(uPal[6]!=uPal[0]) base = mix(base, uPal[6], cover(length(vec2(p.x,p.y+9.1)/vec2(1.35,1.))-9.4)*step(0.,p.z));
+  if(uPal[6]!=uPal[0]) base = mix(base, uPal[6], cover(length(vec2(p.x*(1.+.022*(p.y+9.)),p.y+10.4)/vec2(1.22,1.))-10.2)*step(0.,p.z));
   if(uPal[2]!=uPal[0]) base = mix(base, uPal[2], cover(length((vec2(x,p.y)-vec2(9.8,11.5))/vec2(1.35,1.))-1.8)*step(0.,p.z));
   return base;
 }
+const vec3 TONGUE = vec3(.95,.50,.55);
+// Out between the lips and up over the nose, on the face and on the nose alike.
+vec3 lick(vec3 col, vec2 p){
+  float up = uTongue-2., open = min(1.,up*4.), lip = p.y+11.6-.05*p.x*p.x;
+  float d = max(length(vec2(p.x, p.y-clamp(p.y, -15., mix(-15., -3.4, up))))-2.9, -lip);
+  col = mix(col, line(col), .75*open*cover(length(vec2(max(0.,abs(p.x)-5.*open), lip))-.75));
+  return mix(mix(col, TONGUE*.55, .8*cover(d-.65)), TONGUE, cover(d));
+}
 // The mouth only shows open: a broad laugh with its corners up and the tongue out, or a yawn.
 vec3 mouth(vec3 col, vec3 p){
-  const vec3 INSIDE = vec3(.36,.12,.15), TONGUE = vec3(.95,.50,.55);
+  const vec3 INSIDE = vec3(.36,.12,.15);
   if(uTongue<-.02){
     float o = -uTongue; vec2 m = p.xy-vec2(0.,-10.2-2.6*o);
     float hole = cover(length(m/vec2(4.4*(.6+.4*o),4.4*o+.2))*4.-4.);
     return mix(col, mix(INSIDE, TONGUE, cover(length((m+vec2(0.,3.1*o))/vec2(1.25,1.))-2.6*o)), hole);
   }
   if(uTongue<.02) return col;
-  if(uTongue>1.02){ // up over the nose
-    float up = uTongue-1., d = length((p.xy-vec2(0.,-9.8+3.2*up))/vec2(1.,.7+.75*up))-2.9;
-    col = mix(col, line(col), .6*cover(d-.7));
-    return mix(col, TONGUE, cover(d));
-  }
+  if(uTongue>1.99) return lick(col, p.xy);
   float x = abs(p.x), y = p.y+9.4-.05*x*x, in_ = x/6.4, deep = 5.6*uTongue*sqrt(max(0.,1.-in_*in_)); // y above the upper lip
   vec3 lip = line(col);
   col = mix(col, lip, .75*uTongue*cover(length(vec2(max(0.,x-8.1), y))-.75)); // on beyond the opening, up into the cheeks
@@ -102,7 +110,6 @@ vec3 dogBody(vec3 tube, vec3 base){
   base = mix(base, uPal[4], cover(spots(tube*vec3(5.,1.5,1.5)+3.)));
   if(uMark.w>0.) base = mix(base, uPal[4], cover(a-uMark.w+.30*smoothstep(.55,.95,tube.x)));
   if(uMark.z>0.) base = mix(base, uPal[1], cover(1.-uMark.z-a-.16*smoothstep(.4,.7,tube.x)));
-  if(uRuff>0.) base = mix(base, uPal[1], cover(1.-uRuff-tube.x+.05*sin(a*19.)));
   return base;
 }
 // Standing it shows its inside like the cat's. Folded only up to the fold, and the flap curls into the shade next to the face.
@@ -185,9 +192,8 @@ vec3 eyes(vec3 col, vec3 p){
       if(uGloss>.01) eye = mix(eye, vec3(1.,.98,.94), cover(length(q-vec2(-3.2,3.6))-1.2));
 #ifdef DOG
       bool lost = bright(col)<.25; // on black fur the eye would not show
-      float wide = lost && bright(uIrisRim)<.8 ? 1.2 : 0.; // a coloured iris lies inside, the white around it
-      eye = mix(mix(uPupil, uIrisRim, cover(-d-wide)*step(.1,wide)*.9), vec3(1.,.98,.94), cover(length(q-mix(vec2(-.9,1.7), vec2(-side*.7,1.3), uWorry))-1.05)*smoothstep(2.5,3.3,r.y));
-      if(lost && wide==0.) col = mix(col, uIrisRim, cover(d-1.25));
+      eye = mix(uPupil, vec3(1.,.98,.94), cover(length(q-mix(vec2(-.9,1.7), vec2(-side*.7,1.3), uWorry))-1.05)*smoothstep(2.5,3.3,r.y));
+      if(lost) col = mix(col, uIrisRim, cover(d-1.25));
 #endif
       col = mix(col, eye, cover(d));
 #ifdef DOG
@@ -233,10 +239,10 @@ void main(){
 #ifdef DOG
   if(m==0) col = dogBody(vUv, col);
   else if(m==1){ col = dogFace(vUv, faceCoat(vUv, uPal[0])); if(vUv.z>0.) col = mouth(eyes(col, vUv), vUv); }
-  else if(m==2) col = dogEar(vUv, uPal[3], vDetail);
+  else if(m==2) col = dogEar(vUv, uPal[13], vDetail);
   else if(m==3){
     col = mix(uPal[0], uPal[4], cover(spots(vUv*vec3(3.,1.3,1.3))));
-    if(uTrim.x>0.) col = mix(col, uPal[1], cover(vUv.x-(vDetail<0. ? .8*uTrim.x : uRuff>0. ? 2. : uTrim.x)));
+    if(uTrim.x>0.) col = mix(col, uPal[1], cover(vUv.x-(vDetail<0. ? .8 : 1.)*uTrim.x));
   }
   else if(m==4){ col = uPal[4]; if(uTrim.y>0.) col = mix(col, uPal[1], cover(1.-uTrim.y-vUv.x)); }
 #endif
@@ -265,7 +271,7 @@ void main(){
   if(m<5 && !face) col += uSheen*smoothstep(.70,.86,l);
   float far = vDepth;
 #ifdef DOG
-  if(m==12 && vUv.z>5.) col = mix(col, vec3(.95,.50,.55), cover(vUv.y+5.-5.5*(uTongue-1.))*step(1.,uTongue));
+  if(m==12 && uTongue>1.99) col = lick(col, vUv.xy);
   if(m==12) far -= 5.; // the nose sits on the face without a contour, like the cat's
 #endif
   float d = clamp(far/240.+.5, 0., 1.)*255.;

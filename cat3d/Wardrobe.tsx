@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { ArrowUp, Plus, Shuffle } from 'lucide-react'
-import { breeds, coatOf, collars, furs, initial, irises, patterns, pets, presets, type BreedName, type CatCoat, type Profile } from '../profile.ts'
+import { collars, dogAccents, dogEars, dogFurs, dogHairs, dogPatterns, furs, initial, irises, patterns, pets, presets, type CatCoat, type Profile } from '../profile.ts'
 import { sameAppearance } from '../profileSync.ts'
 import { copyFor } from '../locale.ts'
 import { useDark } from '../useDark.ts'
@@ -28,6 +28,10 @@ export function Wardrobe({ store, locale, visible, preview = false, detail }: Wa
       {picture}<span>{label}</span>
     </button>
   const still = (patch: Partial<Profile>, frame: Frame) => <Portrait pet={{ ...initial, pet: pet.pet, ...patch }} dark={dark} frame={frame}/>
+  // The cards of the dog all show the one that is being put together, each with something else about it.
+  const { nickname: _, dogName: __, ...worn } = pet
+  const choice = <K extends 'dogEars' | 'dogPattern' | 'dogHair'>(key: K, kinds: readonly Profile[K][], names: string[]) =>
+    kinds.map((kind, i) => { const patch = { [key]: kind }; return card(kind, names[i], still({ ...worn, dogCollar: 'none', ...patch }, frames.dog), pet[key] === kind, patch) })
   const shuffle = <button type="button" className="dice" onClick={wardrobe.shuffle}><Shuffle size={13}/>{copy.random}</button>
   return <main lang={locale} className="studio-page">
     <header><h1>{copy.pageTitle}</h1>
@@ -47,15 +51,11 @@ export function Wardrobe({ store, locale, visible, preview = false, detail }: Wa
       </div>
       <fieldset disabled={locked}>
         {dog ? <>
-          <section><header><h2>{copy.breed}</h2>{shuffle}</header><div className="cards breeds" role="group" aria-label={copy.breed}>
-            {(Object.keys(breeds) as BreedName[]).map(dogBreed => {
-              const own = { dogBreed, dogCoat: breeds[dogBreed][0] }
-              return card(dogBreed, copy.breeds[dogBreed], still(own, frames.dog), pet.dogBreed === dogBreed, own)
-            })}
-          </div></section>
-          <section><h2>{copy.fur}</h2><div className="cards" role="group" aria-label={copy.fur}>
-            {breeds[pet.dogBreed].map(dogCoat => card(pet.dogBreed+dogCoat, copy.coats[dogCoat], still({ dogBreed: pet.dogBreed, dogCoat }, frames.dogFace), coatOf(pet) === dogCoat, { dogCoat }))}
-          </div></section>
+          <section><header><h2>{copy.ears}</h2>{shuffle}</header><div className="cards eight" role="group" aria-label={copy.ears}>{choice('dogEars', dogEars, copy.earKinds)}</div></section>
+          <section className="wide"><h2>{copy.pattern}</h2><div className="cards eight" role="group" aria-label={copy.pattern}>{choice('dogPattern', dogPatterns, copy.dogPatterns)}</div></section>
+          <section><h2>{copy.fur}</h2><Palette {...colors} label={copy.fur} values={dogFurs} current={pet.dogFur} select={dogFur => edit({ dogFur })}/></section>
+          <section><h2>{copy.accent}</h2><Palette {...colors} label={copy.accent} values={dogAccents} current={pet.dogAccent} select={dogAccent => edit({ dogAccent })}/></section>
+          <section><h2>{copy.hair}</h2><div className="cards" role="group" aria-label={copy.hair}>{choice('dogHair', dogHairs, copy.hairs)}</div></section>
         </> : <>
           <section><header><h2>{copy.choose}</h2>{shuffle}</header>
             <div className="cards whole" role="group" aria-label={copy.choose}>

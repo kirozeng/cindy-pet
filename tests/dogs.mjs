@@ -1,5 +1,5 @@
 // Every deed of the dog at 60 Hz on a canvas of the chat's size: nothing pops for a single frame, leaves the picture,
-// or fails to settle. node tests/dogs.mjs [breed ...], after a build.
+// or fails to settle. node tests/dogs.mjs [ears ...], after a build.
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
@@ -21,14 +21,15 @@ await page.addInitScript(() => {
   }
 })
 await page.goto(pathToFileURL(resolve(import.meta.dirname, '../dist/cat3d/pets.html')).href)
-const breeds = kinds.length ? kinds : [0, 3, 6, 9, 14, 19, 29] // in the order of the buttons
+const all = await page.evaluate(() => ({ ears: parts.dogEars[0], hair: parts.dogHair[0] }))
 let failed = 0
-for (const breed of breeds) {
-  const report = await page.evaluate(async breed => {
+for (const [i, dogEars] of (kinds.length ? kinds : all.ears).entries()) {
+  const dog = { dogEars, dogHair: all.hair[i%4] }
+  const report = await page.evaluate(async dog => {
     const size = document.createElement('style'); document.head.append(size)
     size.textContent = '.row{height:60px}.row .pet{flex:none;width:88px}.row .winter-mascot{left:25px;margin:0}'
     // Only the one at its real size is watched. The large ones would cost time.
-    show('dog'); pets.filter(p => p.el.closest('#big')).forEach(p => p.stage.visible(false)); look({ breed, dark: false })
+    show('dog'); pets.filter(p => p.el.closest('#big')).forEach(p => p.stage.visible(false)); look({ dog, dark: false })
     dispatchEvent(new Event('resize'))
     const { el, stage } = pets.find(p => p.kind === 'dog' && p.el.closest('#row')), from = el.parentElement.querySelector('canvas')
     const to = document.createElement('canvas'), pen = to.getContext('2d', { willReadFrequently: true }); to.width = from.clientWidth*2; to.height = from.clientHeight*2
@@ -59,9 +60,9 @@ for (const breed of breeds) {
     }
     size.remove()
     return { size: [W, H], scenes: scenes.length, wrong }
-  }, breed)
+  }, dog)
   failed += report.wrong.length
-  console.log(breed, JSON.stringify(report))
+  console.log(dogEars, JSON.stringify(report))
 }
 await browser.close()
 if (errors.length) throw new Error(errors.join('\n'))

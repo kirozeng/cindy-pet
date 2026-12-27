@@ -69,7 +69,7 @@ await scene('miss', ['spring', 'miss'], () => path(...chase, [19, 4, 270], [-5, 
 await scene('feint', ['spring', 'brake'], () => path(...chase, [19, 4, 120], [-5, 4]))
 await scene('drop low', ['lift', 'held', 'soft', 'landed'], async () => { await lift(); await drop(130, 6) })
 await scene('drop high', ['lift', 'brace', 'falling', 'firm'], async () => { await lift(); await drop(130, 90) })
-await scene('wall', ['grip', 'brace'], async () => { await lift(); await inside(0, () => { Math.random = () => 0 }); await drop(130, 90) })
+await scene('wall', [dog ? 'falling' : 'grip', 'brace'], async () => { await lift(); await inside(0, () => { Math.random = () => 0 }); await drop(130, 90) })
 await scene('typing', ['typing', 'keys', 'pause', 'ponder'], async () => { for (let i = 0; i < 9; i++) { await key(); await pass(90) } await pass(8500) })
 const work = async (ms, end = 'idle') => { await send(0, { kind: 'activity', state: 'running' }); await pass(2000); await page.clock.fastForward(ms); await pass(60); await send(0, { kind: 'activity', state: end }); await pass(1500) }
 await scene('task', ['begin', 'task-start', 'done', 'task-done', 'wake-stretch'], () => work(20_000))
@@ -87,7 +87,7 @@ const press = (x, y) => at('down', x, y), release = async (x, y) => { await at('
 await scene('own tail', ['chase', 'groom'], async () => { for (const kind of ['tap', 'doubletap', 'tap']) { await (dog ? at(kind, 32, 30) : at(kind, 27, 33)); await pass(150) } await pass(dog ? 2200 : 1700) })
 await scene('belly', ['belly', 'hug', 'laze', 'upright'], async () => { await press(19, 22); await pass(11500); await release(19, 22) })
 const all = 'ponder chase belly hug laze upright stand extend rouse shake nest nod groom dream lean peek trust flinch cheek back tail startle return search pass hesitate spring caught miss brake lift grip brace soft firm keyWake keys pause begin wait noted done triumph lick farewell curious playful nuzzle sniff knead delighted'.split(' ')
-assert.deepEqual(all.filter(name => !done.has(name)), [])
+assert.deepEqual(all.filter(name => !done.has(name)), dog ? ['grip'] : []) // a dog never climbs
 assert.deepEqual([l.errors, l.noise], [[], []])
 await l.browser.close()
 console.log('PASS', pet, done.size, 'actions', JSON.stringify(Object.fromEntries(done)))

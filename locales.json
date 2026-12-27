@@ -57,37 +57,40 @@
         "小狗"
       ],
       "dog": "小狗互动预览",
-      "breed": "品种",
-      "breeds": {
-        "puppy": "小黄狗",
-        "village": "田园犬",
-        "shiba": "柴犬",
-        "corgi": "柯基",
-        "golden": "金毛",
-        "beagle": "比格",
-        "husky": "哈士奇",
-        "frenchie": "法斗",
-        "pug": "巴哥",
-        "dalmatian": "斑点狗",
-        "border": "边牧",
-        "poodle": "贵宾"
-      },
-      "coats": {
-        "yellow": "黄色",
-        "red": "赤色",
-        "black": "黑色",
-        "white": "白色",
-        "cream": "奶油",
-        "brown": "棕色",
-        "gray": "灰色",
-        "tricolor": "三色",
-        "patched": "花斑"
-      }
+      "ears": "耳朵",
+      "earKinds": [
+        "大垂耳",
+        "长垂耳",
+        "小折耳",
+        "卷毛耳",
+        "半折耳",
+        "小立耳",
+        "大立耳",
+        "圆立耳"
+      ],
+      "dogPatterns": [
+        "纯色",
+        "眼圈",
+        "白脸",
+        "白鼻梁",
+        "花嘴",
+        "花背",
+        "斑点",
+        "大花"
+      ],
+      "hair": "头发",
+      "hairs": [
+        "短毛",
+        "蓬蓬头",
+        "刘海",
+        "小揪揪"
+      ],
+      "accent": "耳朵和花斑的颜色"
     },
     "manifest": {
       "name": "Cindy Pet",
       "description": "在插件详情里挑小猫或小狗，装扮和取名，并在支持的聊天输入框上陪伴。",
-      "whenToUse": "当用户想把聊天宠物换成小猫或小狗，或给它换毛色、品种、花纹、眼睛、项圈、名字时使用。",
+      "whenToUse": "当用户想把聊天宠物换成小猫或小狗，或给它换毛色、耳朵、头发、花纹、眼睛、项圈、名字时使用。",
       "tools": {
         "pet_profile": {
           "description": "读取或保存本实例的宠物（小猫或小狗）、装扮、名字、落点，以及上次早安伸懒腰的日期，供宠物及装扮页面使用。"
@@ -153,37 +156,40 @@
         "小狗"
       ],
       "dog": "小狗互動預覽",
-      "breed": "品種",
-      "breeds": {
-        "puppy": "小黃狗",
-        "village": "米克斯",
-        "shiba": "柴犬",
-        "corgi": "柯基",
-        "golden": "黃金獵犬",
-        "beagle": "米格魯",
-        "husky": "哈士奇",
-        "frenchie": "法鬥",
-        "pug": "巴哥",
-        "dalmatian": "大麥町",
-        "border": "邊牧",
-        "poodle": "貴賓"
-      },
-      "coats": {
-        "yellow": "黃色",
-        "red": "赤色",
-        "black": "黑色",
-        "white": "白色",
-        "cream": "奶油",
-        "brown": "棕色",
-        "gray": "灰色",
-        "tricolor": "三色",
-        "patched": "花斑"
-      }
+      "ears": "耳朵",
+      "earKinds": [
+        "大垂耳",
+        "長垂耳",
+        "小摺耳",
+        "捲毛耳",
+        "半摺耳",
+        "小立耳",
+        "大立耳",
+        "圓立耳"
+      ],
+      "dogPatterns": [
+        "純色",
+        "眼圈",
+        "白臉",
+        "白鼻梁",
+        "花嘴",
+        "花背",
+        "斑點",
+        "大花"
+      ],
+      "hair": "頭髮",
+      "hairs": [
+        "短毛",
+        "蓬蓬頭",
+        "瀏海",
+        "小揪揪"
+      ],
+      "accent": "耳朵和花斑的顏色"
     },
     "manifest": {
       "name": "Cindy Pet",
       "description": "在插件詳情裡挑小貓或小狗，裝扮和取名，並在支援的聊天輸入框上陪伴。",
-      "whenToUse": "當使用者想把聊天寵物換成小貓或小狗，或替牠更換毛色、品種、花紋、眼睛、項圈、名字時使用。",
+      "whenToUse": "當使用者想把聊天寵物換成小貓或小狗，或替牠更換毛色、耳朵、頭髮、花紋、眼睛、項圈、名字時使用。",
       "tools": {
         "pet_profile": {
           "description": "讀取或儲存此實例的寵物（小貓或小狗）、裝扮、名字、落點，以及上次早安伸懶腰的日期，供寵物及裝扮頁面使用。"
@@ -249,37 +255,40 @@
         "Dog"
       ],
       "dog": "Interactive dog preview",
-      "breed": "Breed",
-      "breeds": {
-        "puppy": "Puppy",
-        "village": "Village",
-        "shiba": "Shiba",
-        "corgi": "Corgi",
-        "golden": "Golden",
-        "beagle": "Beagle",
-        "husky": "Husky",
-        "frenchie": "Frenchie",
-        "pug": "Pug",
-        "dalmatian": "Dalmatian",
-        "border": "Border",
-        "poodle": "Poodle"
-      },
-      "coats": {
-        "yellow": "Yellow",
-        "red": "Red",
-        "black": "Black",
-        "white": "White",
-        "cream": "Cream",
-        "brown": "Brown",
-        "gray": "Gray",
-        "tricolor": "Tricolor",
-        "patched": "Patched"
-      }
+      "ears": "Ears",
+      "earKinds": [
+        "Floppy",
+        "Long",
+        "Small fold",
+        "Curly",
+        "Tipped",
+        "Pointy",
+        "Tall",
+        "Round"
+      ],
+      "dogPatterns": [
+        "Solid",
+        "Eye patch",
+        "White face",
+        "Blaze",
+        "Muzzle",
+        "Saddle",
+        "Spots",
+        "Patches"
+      ],
+      "hair": "Hair",
+      "hairs": [
+        "Short",
+        "Curls",
+        "Fringe",
+        "Tuft"
+      ],
+      "accent": "Ears and markings"
     },
     "manifest": {
       "name": "Cindy Pet",
       "description": "Pick a cat or a dog, customize and name it in the plugin details, then keep it beside supported chat composers.",
-      "whenToUse": "Use when a user wants to switch the chat pet between cat and dog, or change its coat, breed, pattern, eyes, collar, or name.",
+      "whenToUse": "Use when a user wants to switch the chat pet between cat and dog, or change its coat, ears, hair, pattern, eyes, collar, or name.",
       "tools": {
         "pet_profile": {
           "description": "Read or save this instance’s pet (cat or dog), its appearance, name, perch position, and the date of its last morning stretch for the pet and wardrobe pages."
@@ -345,37 +354,40 @@
         "犬"
       ],
       "dog": "犬のインタラクティブプレビュー",
-      "breed": "犬種",
-      "breeds": {
-        "puppy": "こいぬ",
-        "village": "雑種",
-        "shiba": "柴犬",
-        "corgi": "コーギー",
-        "golden": "ゴールデン",
-        "beagle": "ビーグル",
-        "husky": "ハスキー",
-        "frenchie": "フレブル",
-        "pug": "パグ",
-        "dalmatian": "ダルメシアン",
-        "border": "ボーダー",
-        "poodle": "プードル"
-      },
-      "coats": {
-        "yellow": "黄色",
-        "red": "赤",
-        "black": "黒",
-        "white": "白",
-        "cream": "クリーム",
-        "brown": "茶色",
-        "gray": "グレー",
-        "tricolor": "三色",
-        "patched": "ぶち"
-      }
+      "ears": "耳",
+      "earKinds": [
+        "たれ耳",
+        "長いたれ耳",
+        "折れ耳",
+        "巻き毛耳",
+        "半折れ耳",
+        "立ち耳",
+        "大立ち耳",
+        "丸い立ち耳"
+      ],
+      "dogPatterns": [
+        "単色",
+        "目のまわり",
+        "白い顔",
+        "白い鼻筋",
+        "口もと",
+        "背中",
+        "水玉",
+        "ぶち"
+      ],
+      "hair": "髪型",
+      "hairs": [
+        "短毛",
+        "くるくる",
+        "前髪",
+        "ちょんまげ"
+      ],
+      "accent": "耳と模様の色"
     },
     "manifest": {
       "name": "Cindy Pet",
       "description": "プラグイン詳細で猫か犬を選んで着せ替えや名前付けをし、対応するチャット入力欄に表示します。",
-      "whenToUse": "チャットのペットを猫と犬で切り替えたり、毛色、犬種、模様、目、首輪、名前を変更したいときに使います。",
+      "whenToUse": "チャットのペットを猫と犬で切り替えたり、毛色、耳、髪型、模様、目、首輪、名前を変更したいときに使います。",
       "tools": {
         "pet_profile": {
           "description": "このインスタンスのペット（猫または犬）の外見、名前、配置位置、最後に朝の伸びをした日付を、ペットと着せ替えページ用に読み取り・保存します。"
@@ -441,37 +453,40 @@
         "강아지"
       ],
       "dog": "강아지 인터랙티브 미리보기",
-      "breed": "견종",
-      "breeds": {
-        "puppy": "누렁이",
-        "village": "믹스견",
-        "shiba": "시바견",
-        "corgi": "코기",
-        "golden": "골든",
-        "beagle": "비글",
-        "husky": "허스키",
-        "frenchie": "프렌치불독",
-        "pug": "퍼그",
-        "dalmatian": "달마시안",
-        "border": "보더콜리",
-        "poodle": "푸들"
-      },
-      "coats": {
-        "yellow": "노란색",
-        "red": "적색",
-        "black": "검은색",
-        "white": "흰색",
-        "cream": "크림색",
-        "brown": "갈색",
-        "gray": "회색",
-        "tricolor": "세 가지 색",
-        "patched": "얼룩"
-      }
+      "ears": "귀",
+      "earKinds": [
+        "늘어진 귀",
+        "긴 귀",
+        "작게 접힌 귀",
+        "곱슬 귀",
+        "반 접힌 귀",
+        "작은 선 귀",
+        "큰 선 귀",
+        "둥근 선 귀"
+      ],
+      "dogPatterns": [
+        "단색",
+        "눈 얼룩",
+        "흰 얼굴",
+        "흰 콧등",
+        "입 주변",
+        "등 무늬",
+        "점박이",
+        "큰 얼룩"
+      ],
+      "hair": "머리털",
+      "hairs": [
+        "짧은 털",
+        "곱슬",
+        "앞머리",
+        "꼭지머리"
+      ],
+      "accent": "귀와 무늬 색"
     },
     "manifest": {
       "name": "Cindy Pet",
       "description": "플러그인 상세에서 고양이나 강아지를 골라 꾸미고 이름을 정한 뒤 지원되는 채팅 입력창에 곁에 둘 수 있습니다.",
-      "whenToUse": "채팅 펫을 고양이나 강아지로 바꾸거나 털 색, 견종, 무늬, 눈, 목걸이, 이름을 바꾸고 싶을 때 사용합니다.",
+      "whenToUse": "채팅 펫을 고양이나 강아지로 바꾸거나 털 색, 귀, 머리털, 무늬, 눈, 목걸이, 이름을 바꾸고 싶을 때 사용합니다.",
       "tools": {
         "pet_profile": {
           "description": "이 인스턴스의 펫(고양이 또는 강아지) 외형, 이름, 위치와 마지막 아침 기지개 날짜를 펫과 꾸미기 페이지용으로 읽고 저장합니다."
@@ -537,37 +552,40 @@
         "Perro"
       ],
       "dog": "Vista previa interactiva del perro",
-      "breed": "Raza",
-      "breeds": {
-        "puppy": "Cachorro",
-        "village": "Mestizo",
-        "shiba": "Shiba",
-        "corgi": "Corgi",
-        "golden": "Golden",
-        "beagle": "Beagle",
-        "husky": "Husky",
-        "frenchie": "Bulldog",
-        "pug": "Carlino",
-        "dalmatian": "Dálmata",
-        "border": "Border",
-        "poodle": "Caniche"
-      },
-      "coats": {
-        "yellow": "Amarillo",
-        "red": "Rojo",
-        "black": "Negro",
-        "white": "Blanco",
-        "cream": "Crema",
-        "brown": "Marrón",
-        "gray": "Gris",
-        "tricolor": "Tricolor",
-        "patched": "Manchado"
-      }
+      "ears": "Orejas",
+      "earKinds": [
+        "Caídas",
+        "Largas",
+        "Dobladas",
+        "Rizadas",
+        "Semicaídas",
+        "En punta",
+        "Altas",
+        "Redondas"
+      ],
+      "dogPatterns": [
+        "Sólido",
+        "Parche",
+        "Cara blanca",
+        "Lucero",
+        "Hocico",
+        "Lomo",
+        "Lunares",
+        "Manchas"
+      ],
+      "hair": "Pelo",
+      "hairs": [
+        "Corto",
+        "Rizos",
+        "Flequillo",
+        "Copete"
+      ],
+      "accent": "Orejas y manchas"
     },
     "manifest": {
       "name": "Cindy Pet",
       "description": "Elige un gato o un perro, personalízalo y ponle nombre desde los detalles del complemento, y mantenlo junto a los compositores de chat compatibles.",
-      "whenToUse": "Úsalo cuando alguien quiera cambiar la mascota del chat entre gato y perro, o su pelaje, raza, patrón, ojos, collar o nombre.",
+      "whenToUse": "Úsalo cuando alguien quiera cambiar la mascota del chat entre gato y perro, o su pelaje, orejas, pelo, patrón, ojos, collar o nombre.",
       "tools": {
         "pet_profile": {
           "description": "Lee o guarda la mascota (gato o perro) de esta instancia, su aspecto, nombre y posición, y la fecha de su último estiramiento matutino para la mascota y el vestidor."
@@ -633,37 +651,40 @@
         "Chien"
       ],
       "dog": "Aperçu interactif du chien",
-      "breed": "Race",
-      "breeds": {
-        "puppy": "Chiot",
-        "village": "Bâtard",
-        "shiba": "Shiba",
-        "corgi": "Corgi",
-        "golden": "Golden",
-        "beagle": "Beagle",
-        "husky": "Husky",
-        "frenchie": "Bouledogue",
-        "pug": "Carlin",
-        "dalmatian": "Dalmatien",
-        "border": "Border",
-        "poodle": "Caniche"
-      },
-      "coats": {
-        "yellow": "Jaune",
-        "red": "Roux",
-        "black": "Noir",
-        "white": "Blanc",
-        "cream": "Crème",
-        "brown": "Marron",
-        "gray": "Gris",
-        "tricolor": "Tricolore",
-        "patched": "Tacheté"
-      }
+      "ears": "Oreilles",
+      "earKinds": [
+        "Tombantes",
+        "Longues",
+        "Courtes",
+        "Bouclées",
+        "Pliées",
+        "Pointues",
+        "Hautes",
+        "Rondes"
+      ],
+      "dogPatterns": [
+        "Uni",
+        "Œil taché",
+        "Masque",
+        "Liste",
+        "Museau",
+        "Selle",
+        "Pois",
+        "Taches"
+      ],
+      "hair": "Poils",
+      "hairs": [
+        "Courts",
+        "Boucles",
+        "Frange",
+        "Houppette"
+      ],
+      "accent": "Oreilles et taches"
     },
     "manifest": {
       "name": "Cindy Pet",
       "description": "Choisissez un chat ou un chien, personnalisez-le et nommez-le dans les détails du plugin, puis gardez-le près des compositeurs de chat compatibles.",
-      "whenToUse": "À utiliser pour passer du chat au chien, ou modifier le pelage, la race, le motif, les yeux, le collier ou le nom de l’animal.",
+      "whenToUse": "À utiliser pour passer du chat au chien, ou modifier le pelage, les oreilles, les poils, le motif, les yeux, le collier ou le nom de l’animal.",
       "tools": {
         "pet_profile": {
           "description": "Lire ou enregistrer l’animal (chat ou chien) de cette instance, son apparence, son nom, sa position et la date de son dernier étirement matinal pour l’animal et la garde-robe."
@@ -729,37 +750,40 @@
         "Hund"
       ],
       "dog": "Interaktive Hundevorschau",
-      "breed": "Rasse",
-      "breeds": {
-        "puppy": "Welpe",
-        "village": "Mischling",
-        "shiba": "Shiba",
-        "corgi": "Corgi",
-        "golden": "Golden",
-        "beagle": "Beagle",
-        "husky": "Husky",
-        "frenchie": "Bulldogge",
-        "pug": "Mops",
-        "dalmatian": "Dalmatiner",
-        "border": "Border",
-        "poodle": "Pudel"
-      },
-      "coats": {
-        "yellow": "Gelb",
-        "red": "Rot",
-        "black": "Schwarz",
-        "white": "Weiß",
-        "cream": "Creme",
-        "brown": "Braun",
-        "gray": "Grau",
-        "tricolor": "Dreifarbig",
-        "patched": "Gefleckt"
-      }
+      "ears": "Ohren",
+      "earKinds": [
+        "Schlapp",
+        "Lang",
+        "Geknickt",
+        "Lockig",
+        "Halb",
+        "Spitz",
+        "Hoch",
+        "Rund"
+      ],
+      "dogPatterns": [
+        "Einfarbig",
+        "Augenfleck",
+        "Weiß",
+        "Blesse",
+        "Schnauze",
+        "Sattel",
+        "Punkte",
+        "Flecken"
+      ],
+      "hair": "Haare",
+      "hairs": [
+        "Kurz",
+        "Locken",
+        "Pony",
+        "Schopf"
+      ],
+      "accent": "Ohren und Zeichnung"
     },
     "manifest": {
       "name": "Cindy Pet",
       "description": "Wähle Katze oder Hund, gestalte und benenne dein Haustier in den Plugin-Details und zeige es in unterstützten Chat-Eingabefeldern.",
-      "whenToUse": "Verwende es, wenn das Chat-Haustier zwischen Katze und Hund gewechselt oder Fellfarbe, Rasse, Muster, Augen, Halsband oder Name geändert werden sollen.",
+      "whenToUse": "Verwende es, wenn das Chat-Haustier zwischen Katze und Hund gewechselt oder Fellfarbe, Ohren, Haare, Muster, Augen, Halsband oder Name geändert werden sollen.",
       "tools": {
         "pet_profile": {
           "description": "Liest oder speichert das Haustier (Katze oder Hund) dieser Instanz, sein Aussehen, seinen Namen und seine Position sowie das Datum seines letzten morgendlichen Streckens für Haustier und Garderobe."
@@ -825,37 +849,40 @@
         "Cão"
       ],
       "dog": "Pré-visualização interativa do cão",
-      "breed": "Raça",
-      "breeds": {
-        "puppy": "Cachorro",
-        "village": "Rafeiro",
-        "shiba": "Shiba",
-        "corgi": "Corgi",
-        "golden": "Golden",
-        "beagle": "Beagle",
-        "husky": "Husky",
-        "frenchie": "Buldogue",
-        "pug": "Pug",
-        "dalmatian": "Dálmata",
-        "border": "Border",
-        "poodle": "Caniche"
-      },
-      "coats": {
-        "yellow": "Amarelo",
-        "red": "Ruivo",
-        "black": "Preto",
-        "white": "Branco",
-        "cream": "Creme",
-        "brown": "Castanho",
-        "gray": "Cinzento",
-        "tricolor": "Tricolor",
-        "patched": "Malhado"
-      }
+      "ears": "Orelhas",
+      "earKinds": [
+        "Caídas",
+        "Longas",
+        "Dobradas",
+        "Frisadas",
+        "Semicaídas",
+        "Pontudas",
+        "Altas",
+        "Redondas"
+      ],
+      "dogPatterns": [
+        "Sólido",
+        "Olho",
+        "Cara branca",
+        "Risca",
+        "Focinho",
+        "Dorso",
+        "Pintas",
+        "Manchas"
+      ],
+      "hair": "Pelo",
+      "hairs": [
+        "Curto",
+        "Caracóis",
+        "Franja",
+        "Poupa"
+      ],
+      "accent": "Orelhas e manchas"
     },
     "manifest": {
       "name": "Cindy Pet",
       "description": "Escolha um gato ou um cão, personalize-o e dê-lhe um nome nos detalhes do plugin e mantenha-o junto aos compositores de chat compatíveis.",
-      "whenToUse": "Use quando quiser trocar o animal do chat entre gato e cão, ou alterar a pelagem, a raça, o padrão, os olhos, a coleira ou o nome.",
+      "whenToUse": "Use quando quiser trocar o animal do chat entre gato e cão, ou alterar a pelagem, as orelhas, o pelo, o padrão, os olhos, a coleira ou o nome.",
       "tools": {
         "pet_profile": {
           "description": "Lê ou guarda o animal (gato ou cão) desta instância, o aspeto, o nome, a posição e a data do último espreguiçar matinal para o animal e o guarda-roupa."
@@ -921,37 +948,40 @@
         "Cachorro"
       ],
       "dog": "Prévia interativa do cachorro",
-      "breed": "Raça",
-      "breeds": {
-        "puppy": "Filhote",
-        "village": "Vira-lata",
-        "shiba": "Shiba",
-        "corgi": "Corgi",
-        "golden": "Golden",
-        "beagle": "Beagle",
-        "husky": "Husky",
-        "frenchie": "Buldogue",
-        "pug": "Pug",
-        "dalmatian": "Dálmata",
-        "border": "Border",
-        "poodle": "Poodle"
-      },
-      "coats": {
-        "yellow": "Amarelo",
-        "red": "Ruivo",
-        "black": "Preto",
-        "white": "Branco",
-        "cream": "Creme",
-        "brown": "Marrom",
-        "gray": "Cinza",
-        "tricolor": "Tricolor",
-        "patched": "Malhado"
-      }
+      "ears": "Orelhas",
+      "earKinds": [
+        "Caídas",
+        "Longas",
+        "Dobradas",
+        "Cacheadas",
+        "Semicaídas",
+        "Pontudas",
+        "Altas",
+        "Redondas"
+      ],
+      "dogPatterns": [
+        "Sólido",
+        "Olho",
+        "Cara branca",
+        "Listra",
+        "Focinho",
+        "Dorso",
+        "Pintas",
+        "Manchas"
+      ],
+      "hair": "Pelo",
+      "hairs": [
+        "Curto",
+        "Cachos",
+        "Franja",
+        "Topete"
+      ],
+      "accent": "Orelhas e manchas"
     },
     "manifest": {
       "name": "Cindy Pet",
       "description": "Escolha um gato ou um cachorro, personalize e dê um nome a ele nos detalhes do plugin e mantenha-o junto aos compositores de chat compatíveis.",
-      "whenToUse": "Use quando quiser trocar o pet do chat entre gato e cachorro, ou mudar a pelagem, a raça, o padrão, os olhos, a coleira ou o nome.",
+      "whenToUse": "Use quando quiser trocar o pet do chat entre gato e cachorro, ou mudar a pelagem, as orelhas, o pelo, o padrão, os olhos, a coleira ou o nome.",
       "tools": {
         "pet_profile": {
           "description": "Lê ou salva o pet (gato ou cachorro) desta instância, a aparência, o nome, a posição e a data da última espreguiçada matinal para o pet e o guarda-roupa."
@@ -1017,37 +1047,40 @@
         "Anjing"
       ],
       "dog": "Pratinjau anjing interaktif",
-      "breed": "Ras",
-      "breeds": {
-        "puppy": "Anak anjing",
-        "village": "Kampung",
-        "shiba": "Shiba",
-        "corgi": "Corgi",
-        "golden": "Golden",
-        "beagle": "Beagle",
-        "husky": "Husky",
-        "frenchie": "Bulldog",
-        "pug": "Pug",
-        "dalmatian": "Dalmatian",
-        "border": "Border",
-        "poodle": "Poodle"
-      },
-      "coats": {
-        "yellow": "Kuning",
-        "red": "Merah",
-        "black": "Hitam",
-        "white": "Putih",
-        "cream": "Krem",
-        "brown": "Cokelat",
-        "gray": "Abu-abu",
-        "tricolor": "Tiga warna",
-        "patched": "Belang"
-      }
+      "ears": "Telinga",
+      "earKinds": [
+        "Terkulai",
+        "Panjang",
+        "Terlipat",
+        "Keriting",
+        "Setengah",
+        "Runcing",
+        "Tinggi",
+        "Bulat"
+      ],
+      "dogPatterns": [
+        "Polos",
+        "Mata",
+        "Muka putih",
+        "Garis",
+        "Moncong",
+        "Punggung",
+        "Bintik",
+        "Belang"
+      ],
+      "hair": "Rambut",
+      "hairs": [
+        "Pendek",
+        "Keriting",
+        "Poni",
+        "Jambul"
+      ],
+      "accent": "Telinga dan corak"
     },
     "manifest": {
       "name": "Cindy Pet",
       "description": "Pilih kucing atau anjing, sesuaikan dan beri nama di detail plugin, lalu tampilkan di kolom chat yang didukung.",
-      "whenToUse": "Gunakan saat pengguna ingin mengganti peliharaan chat antara kucing dan anjing, atau mengubah bulu, ras, pola, mata, kalung, atau nama.",
+      "whenToUse": "Gunakan saat pengguna ingin mengganti peliharaan chat antara kucing dan anjing, atau mengubah bulu, telinga, rambut, pola, mata, kalung, atau nama.",
       "tools": {
         "pet_profile": {
           "description": "Baca atau simpan peliharaan (kucing atau anjing) pada instans ini, tampilan, nama, posisi, dan tanggal peregangan pagi terakhirnya untuk peliharaan dan halaman pakaian."

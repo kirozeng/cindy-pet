@@ -3,11 +3,10 @@ import { ginger, charcoal, contrast, ink } from '../coat.ts'
 import { patterns, type CatCoat } from '../profile.ts'
 import type { Look } from './gl.ts'
 
-export type Coat = CatCoat
 export const rgb = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
 const blend = (a: number[], b: number[], t: number) => a.map((v, i) => v + (b[i] - v) * t)
 
-export function lookOf(cat: Coat, dark: boolean): Look {
+export function lookOf(cat: CatCoat, dark: boolean): Look {
   const fur = rgb(cat.fur), line = rgb(ink(cat.fur))
   const luminous = ink(cat.fur) === '#fbf9f4', calico = cat.pattern === 'calico'
   // White on white would not show. A white cow cat wears black patches instead, pattern 4 of the shader.

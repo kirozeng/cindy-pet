@@ -1,10 +1,10 @@
 // Owns the canvas, the clock and every spring. mascot.ts and winterCatCarry.ts
 // keep deciding what the cat does. This file only decides how the body gets there.
-import { initial, collars } from '../profile.ts'
+import { collarOf, collars, initial, type Profile } from '../profile.ts'
 import type { Reaction } from '../reactions.ts'
 import { moods, type Beats, type Clip, type Expression, type Greeting, type Mood, type Pulse, type Wave } from './clips.ts'
 import { createRenderer, type Face, type Fx, type Renderer } from './gl.ts'
-import { rgb, type Coat } from './look.ts'
+import { rgb } from './look.ts'
 import type { Size } from './party.ts'
 import type { Stance } from './stances.ts'
 import { DEG, clamp, dot, size, smooth, wrap, type V3 } from './math.ts'
@@ -87,7 +87,7 @@ export function createStage(el: HTMLElement, animal = feline) {
   const show = 'show' in el.dataset // in the wardrobe
 
   let rig = createRig(animal)
-  let look = animal.look(initial, false), collar = collars.indexOf(initial.collar)
+  let look = animal.look(initial, false), collar = collars.indexOf(collarOf(initial))
   let visible = false, reduced = false, frame = 0, last = 0, dirty = true
   const value = Float64Array.from(poses.sit), speed = new Float64Array(SIZE), goal = new Float64Array(SIZE), out = new Float64Array(SIZE)
   // Shoulders lead, hips follow, limbs in between.
@@ -524,13 +524,19 @@ export function createStage(el: HTMLElement, animal = feline) {
   // Feet stay where they are until the body has turned away from them, then step
   // in diagonal pairs. Key presses borrow the two front ones.
   function paws(t: number, dt: number, s: State) {
-    const lift = [0, 0, 0, 0]
+    const lift = [0, 0, 0, 0], circling = playing.some(p => p.clip.spin && t-p.start < p.clip.turn!.at(-1)![0])
     for (let i = 0; i < 4; i++) {
       const above = i < 2 ? chest.x : hip.x
       // In a stretch the front paws slide out side by side.
       const slides = s.name === 'bow' && i < 2
       if (s.air || s.sleeping || s.lying || slides || reduced) { feet[i] += (above-feet[i])*(reduced ? 1 : 1-Math.exp(-dt*(s.air ? 22 : slides ? 12 : 6))); steps[i] = null; continue }
       const to = above*.7+heading*.3, turning = Math.abs(heading-hip.x) > .12
+      if (animal.trots && circling) {
+        // In step with the body, one diagonal pair at a time.
+        feet[i] += (above-feet[i])*(1-Math.exp(-dt*34)); steps[i] = null
+        lift[i] = Math.max(0, Math.sin(t/62 + (i === 0 || i === 3 ? 0 : Math.PI)))*6
+        continue
+      }
       if (!steps[i] && Math.abs(to-feet[i]) > (turning ? .36 : .07) && !steps.some((step, j) => step && j !== i && j !== 3-i)) steps[i] = { from: feet[i], to, at: t }
       const step = steps[i]
       if (!step) continue
@@ -578,6 +584,10 @@ export function createStage(el: HTMLElement, animal = feline) {
     for (const p of playing) tongue = current(p.clip.tongue, t-p.start) ?? tongue
     if (animal.shader || tongue < 0 || face.uTongue < 0) {
       // The jaw takes a moment, the cat's tongue does not.
+      // A lick, from 2 to 3, starts and ends with the mouth shut and never passes through a laugh.
+      if (tongue >= 2 && face.uTongue < 2) face.uTongue = 2
+      else if (tongue < 2 && face.uTongue > 2.04) tongue = 2
+      else if (face.uTongue >= 2 && tongue < 2) face.uTongue = 0
       const to = animal.shader ? tongue : Math.min(0,tongue), d = to-face.uTongue
       face.uTongue = Math.abs(d) < .02 ? to : face.uTongue + d*ease(animal.shader ? .045 : .075)
       energy = Math.max(energy, Math.abs(d))
@@ -688,8 +698,8 @@ export function createStage(el: HTMLElement, animal = feline) {
   connect() || appear(false)
 
   return {
-    /** Another animal starts afresh, though a nap and the posture of a task go on. A breed only changes its shape. */
-    wear(next: Animal, cat: Coat, dark: boolean) {
+    /** Another animal starts afresh, though a nap and the posture of a task go on. Other ears only change its shape. */
+    wear(next: Animal, profile: Profile, dark: boolean) {
       if (next !== animal) {
         const other = next.moves !== moves
         animal = next; ({ poses, moves } = next); rig = createRig(next)
@@ -702,12 +712,9 @@ export function createStage(el: HTMLElement, animal = feline) {
           connect() || appear(false)
         }
       }
-      this.coat(cat, dark)
-    },
-    coat(cat: Coat, dark: boolean) {
-      const next = collars.indexOf(cat.collar)
-      if (next !== collar) charm.v += 7 // put on with a swing
-      look = animal.look(cat, dark); collar = next; wake()
+      const ring = collars.indexOf(collarOf(profile))
+      if (ring !== collar) charm.v += 7 // put on with a swing
+      look = animal.look(profile, dark); collar = ring; wake()
     },
     front() { homing = true; wake() },
     /** Turns the seat by hand, in radians. Without an angle it is let go. */
@@ -752,6 +759,7 @@ export function createStage(el: HTMLElement, animal = feline) {
       return (['left', 'right'] as const).find((_, i) => animal.ear.hit(x-headBox.x, y-headBox.y, i ? 1 : -1, skull.yaw.x)) ?? null
     },
     hangs: () => !!animal.ear.folded,
+    climbs: () => !!animal.climbs,
     /** Within 4 px of the tail, wherever that is by now. */
     tailAt(at: number, down: number) {
       const { x, y } = toCat({ x: at, y: down })

@@ -32,8 +32,8 @@ await page.evaluate(() => {
   const LEDGE = 17 // CSS pixels of the chat below the ledge
   window.shades = dark => dark ? ['#1f2028', '#282931', '#3b3c46', '#a5a3ae'] : ['#f6f5f2', '#ebeae6', '#deddd8', '#6b6972']
   /** One pet alone, at exactly `scale` device pixels per CSS pixel of the chat. */
-  window.pose = (kind, scale, breed, dark) => {
-    show(kind); look({ breed, dark }); const w = 38*scale/devicePixelRatio
+  window.pose = (kind, scale, dog, dark) => {
+    show(kind); look({ dog, dark }); const w = 38*scale/devicePixelRatio
     size.textContent = `.big{--size:${w}px !important;width:${w*2.9}px;height:${w*3}px}`; dispatchEvent(new Event('resize'))
   }
   /** Quiet again after whatever it did last, then `deed`, a deed of the page or `task-` and the state of a task. */
@@ -56,15 +56,15 @@ await page.evaluate(() => {
 })
 const save = (name, url) => writeFileSync(resolve(out, name+'.png'), Buffer.from(url.split(',')[1], 'base64'))
 
-/** Cells: { kind, breed, dark, title, deed, at }. Without `at` it is the moment that looks least like sitting still. */
+/** Cells: { kind, dog, dark, title, deed, at }. Without `at` it is the moment that looks least like sitting still. */
 async function sheet(name, cells, { columns = 4, w = 270, h = 280, scale = 4 } = {}) {
   if (!wanted(name)) return
   save(name, await page.evaluate(async ([cells, columns, w, h, scale]) => {
     const canvas = () => { const it = document.createElement('canvas'); it.width = w; it.height = h; return it.getContext('2d', { willReadFrequently: true }) }
     const to = document.createElement('canvas'), pen = to.getContext('2d'); to.width = columns*w; to.height = Math.ceil(cells.length/columns)*h
-    for (const [i, { kind = 'dog', breed = 0, dark = false, title, deed, at }] of cells.entries()) {
+    for (const [i, { kind = 'dog', dog = {}, dark = false, title, deed, at }] of cells.entries()) {
       const x = i%columns*w, y = Math.floor(i/columns)*h
-      pose(kind, scale, breed, dark)
+      pose(kind, scale, dog, dark)
       if (!deed) { await play('noted'); for (let n = 0; n < 240; n++) await step(16); photo(pen, dark, x, y, w, h, scale, title); continue }
       const probe = canvas(), rest = (photo(probe, dark, 0, 0, w, h, scale), probe.getImageData(0, 0, w, h).data)
       await play(deed); let most = -1
@@ -80,7 +80,6 @@ async function sheet(name, cells, { columns = 4, w = 270, h = 280, scale = 4 } =
     return to.toDataURL()
   }, [cells, columns, w, h, scale]))
 }
-const looks = await page.evaluate(() => [...document.querySelectorAll('#breeds button')].map(b => b.textContent)), at = name => looks.findIndex(look => look.startsWith(name))
 // Where the biggest change is not the telling one.
 const telling = { 舔鼻子: 850, 哈欠: 600, 追尾巴: 900, 落下: 500 }
 const all = (await page.evaluate(() => groups)).map(([, deeds]) => deeds.map(([title, deed]) => ({ title, deed, at: telling[title] })))
@@ -89,19 +88,30 @@ await sheet('actions-1', [...all[0], ...all[1]])
 await sheet('actions-2', all[2])
 await sheet('actions-3', [...all[3], { title: '睡着', deed: 'sleep', at: 1500 }, ...all[4], ...all[5], ...states.map(([title, deed, at]) => ({ title, deed, at }))])
 for (const dark of [false, true]) await sheet(dark ? 'states-dark' : 'states', ['cat', 'dog'].flatMap(kind => states.map(([title, deed, at]) => ({ kind, dark, title: kind === 'cat' ? title : '', deed, at }))))
-await sheet('breeds', looks.map((title, breed) => ({ title, breed })))
+const parts = await page.evaluate(() => Object.entries(parts).map(([key, [kinds, names]]) => kinds.map((kind, i) => ({ title: names[i], dog: { [key]: kind } }))))
+await sheet('parts', parts.flat())
+// What comes out of putting them together.
+const mixed = [
+  ['大垂耳 + 眼圈', {}], ['小立耳 + 白脸', { dogEars: 'small', dogPattern: 'mask', dogFur: '#dc8a48', dogAccent: '#dc8a48' }],
+  ['卷毛耳 + 蓬蓬头', { dogEars: 'woolly', dogHair: 'curls', dogPattern: 'solid', dogFur: '#f9eee0', dogAccent: '#fdf4e6' }], ['大垂耳 + 斑点', { dogPattern: 'spots', dogFur: '#f9eee0', dogAccent: '#2f2a30' }],
+  ['半折耳 + 花嘴', { dogEars: 'button', dogPattern: 'muzzle', dogFur: '#e3c79c', dogAccent: '#2f2a30' }], ['长垂耳 + 刘海 + 花背', { dogEars: 'long', dogHair: 'fringe', dogPattern: 'saddle', dogFur: '#dc8a48', dogAccent: '#2f2a30' }],
+  ['小立耳 + 小揪揪 + 白脸', { dogEars: 'small', dogHair: 'tuft', dogPattern: 'mask', dogFur: '#2f2a30', dogAccent: '#d9995a' }], ['大立耳 + 大花', { dogEars: 'tall', dogPattern: 'patches', dogFur: '#fdf4e6', dogAccent: '#5d6675' }],
+  ['圆立耳 + 白鼻梁', { dogEars: 'bat', dogPattern: 'blaze', dogFur: '#8a8f9d', dogAccent: '#5d6675' }], ['小折耳 + 刘海 + 白鼻梁', { dogEars: 'short', dogHair: 'fringe', dogPattern: 'blaze', dogFur: '#a9714a', dogAccent: '#64402e' }],
+  ['大垂耳 + 蓬蓬头', { dogHair: 'curls', dogPattern: 'solid', dogFur: '#d9995a', dogAccent: '#a9592f' }], ['半折耳 + 小揪揪 + 大花', { dogEars: 'button', dogHair: 'tuft', dogPattern: 'patches', dogFur: '#fdf4e6', dogAccent: '#a9592f' }],
+].map(([title, dog]) => ({ title, dog }))
+for (const dark of [false, true]) await sheet(dark ? 'mixed-dark' : 'mixed', mixed.map(cell => ({ ...cell, dark })))
 
 // ————— Moving pictures —————
 const MS = 30
-async function film(name, deed, ms, { dark = false, breed = 0, scale = 8, w = 74, h = 66 } = {}) {
+async function film(name, deed, ms, { dark = false, dog = {}, scale = 8, w = 74, h = 66 } = {}) {
   if (!wanted(name)) return
   const frames = resolve(out, 'frames'); rmSync(frames, { recursive: true, force: true }); mkdirSync(frames)
-  const shots = await page.evaluate(async ([deed, ms, dark, breed, scale, w, h, MS]) => {
+  const shots = await page.evaluate(async ([deed, ms, dark, dog, scale, w, h, MS]) => {
     const list = [], to = document.createElement('canvas'), pen = to.getContext('2d'); to.width = w*scale; to.height = h*scale
-    pose('dog', scale, breed, dark); await play(deed)
+    pose('dog', scale, dog, dark); await play(deed)
     for (let t = 0; t < ms; t += MS) { await step(MS); photo(pen, dark, 0, 0, to.width, to.height, scale); list.push(to.toDataURL()) }
     return list
-  }, [deed, ms, dark, breed, scale, w, h, MS])
+  }, [deed, ms, dark, dog, scale, w, h, MS])
   shots.forEach((url, i) => writeFileSync(resolve(frames, String(i).padStart(3, '0')+'.png'), Buffer.from(url.split(',')[1], 'base64')))
   execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', '100/3', '-i', resolve(frames, '%03d.png'), '-vf', 'split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=none', '-loop', '0', resolve(out, name+'.gif')])
   rmSync(frames, { recursive: true })
@@ -113,7 +123,9 @@ await film('running', 'task-running', 9000)
 await film('waiting', 'task-waiting', 4200)
 await film('failed', 'task-failed', 4200)
 await film('party', 'triumph', 5600)
-await film('party-corgi', 'triumph', 5600, { breed: at('柯基'), dark: true })
+await film('party-dark', 'triumph', 5600, { dog: mixed[6].dog, dark: true })
+await film('chase', 'chase', 2700)
+await film('lick', 'lick', 1800)
 await film('belly', belly.deed, 11500)
 await film('held', held.deed, 5600, { h: 76 })
 await browser.close()

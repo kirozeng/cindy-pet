@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { coatOf, initial, presets, profile } from '../profile.ts'
+import { dogEars, dogHairs, dogPatterns, initial, presets, profile } from '../profile.ts'
 import { canReload, createProfileReader, sameAppearance, sameProfile } from '../profileSync.ts'
 
 test('a rename needs no SVG update, but each visual field does', () => {
@@ -67,9 +68,9 @@ test('background sync only runs for clean drafts, preserving pending saves and r
 test('the pet and the dog', () => {
   assert.deepEqual(profile({}), initial)
   assert.equal(profile({}).pet, 'cat')
-  assert(sameProfile(initial, { ...initial })); for (const [key, value] of [['nickname', 'x'], ['pet', 'dog'], ['dogName', 'x'], ['dogBreed', 'pug'], ['dogCollar', 'bow']]) assert(!sameProfile(initial, { ...initial, [key]: value }), key)
-  const odd = profile({ pet: 'bird', dogBreed: 'toString', dogCoat: 'plaid', dogCollar: 1, dogName: ' a\nb ' })
+  assert(sameProfile(initial, { ...initial })); for (const [key, value] of [['nickname', 'x'], ['pet', 'dog'], ['dogName', 'x'], ['dogEars', 'bat'], ['dogFur', '#000000'], ['dogCollar', 'bow']]) assert(!sameProfile(initial, { ...initial, [key]: value }), key)
+  const odd = profile({ pet: 'bird', dogEars: 'toString', dogHair: 'none ', dogPattern: 'plaid', dogFur: 'red', dogAccent: 7, dogCollar: 1, dogName: ' a\nb ' })
   assert.deepEqual(odd, { ...initial, dogName: 'a b' })
-  // A coat the breed does not come in falls back to its usual one.
-  assert.equal(coatOf(profile({ dogBreed: 'beagle', dogCoat: 'black' })), 'tricolor'); assert.equal(coatOf(profile({ dogBreed: 'pug', dogCoat: 'black' })), 'black')
+  const { dogEars: ears, dogHair: hair, dogPattern: pattern } = JSON.parse(readFileSync(new URL('../composer.json', import.meta.url))).tools[0].parameters.properties.patch.properties
+  assert.deepEqual([ears.enum, hair.enum, pattern.enum], [dogEars, dogHairs, dogPatterns])
 })

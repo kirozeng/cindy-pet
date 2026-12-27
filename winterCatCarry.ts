@@ -62,6 +62,8 @@ interface CarryHooks {
   deferredPosition?:boolean;
   position(x: number, y: number, falling: boolean): void;
   onSettle(completed:boolean): void;
+  /** Whether it may catch hold of the wall on its way down. */
+  climbs?(): boolean;
   gesture?(phase:'lift'|'grip'|'brace'|'soft'|'firm'):void;
   look(turn: number, x: number, y: number): void;
 }
@@ -347,7 +349,7 @@ export function winterCatCarry(el: HTMLElement, hooks: CarryHooks) {
       const drift = direction*vx>0 ? vx*THROW_KEEP*duration/1000 : 0;
       const projected = Math.max(left-WIDTH,Math.min(left+WIDTH,tx+drift));
       const target = hooks.land(left);
-      const eligible = -top >= MIN_GRIP_HEIGHT && -ty >= MIN_GRIP_HEIGHT &&
+      const eligible = (hooks.climbs?.() ?? true) && -top >= MIN_GRIP_HEIGHT && -ty >= MIN_GRIP_HEIGHT &&
         (!hooks.inBounds || (hooks.inBounds(left) && hooks.inBounds(projected)));
       const catchAt = eligible && (roll ?? Math.random()) < GRIP_CHANCE ? Math.min(95,duration*.44) : 0;
       tx -= target;

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { collars, type Profile } from '../profile.ts'
-import { bodyOf } from './breeds.ts'
+import { collarOf, collars, type Profile } from '../profile.ts'
+import { bodyOf } from './dog.ts'
 import { moods } from './clips.ts'
 import { createRenderer } from './gl.ts'
 import { DEG } from './math.ts'
@@ -15,15 +15,15 @@ function createStudio(shader: Animal['shader']) {
     shader, close() { renderer.dispose() },
     get lost() { return canvas.getContext('webgl2')!.isContextLost() },
     /** Frames the picture around x, y with room for so many cat units each way. */
-    draw(to: HTMLCanvasElement, { animal, coat }: ReturnType<typeof bodyOf>, dark: boolean, [x, y, across, tall]: Frame) {
+    draw(to: HTMLCanvasElement, animal: Animal, pet: Profile, dark: boolean, [x, y, across, tall]: Frame) {
       const { width: w, height: h } = to, unit = Math.min(w/across, h/tall)
       const [wide, upper, lower, open, irisX, irisY] = animal.eye(moods.open), eye = [wide*1.12, upper*1.12, lower*1.12, open], iris = [0, 0, irisX*1.14, irisY*1.14]
       const face = { uLid: Float32Array.from([...eye, ...eye]), uIris: Float32Array.from([...iris, ...iris]), uArc: new Float32Array(2), uTongue: 0 }
       const rig = rigs.get(animal) ?? createRig(animal)
       rigs.set(animal, rig)
-      const head = { yaw: -9*DEG, pitch: 0, roll: 0, ears: [0, 0, 0, 0] }, extra = { collar: collars.indexOf(coat.collar), bell: 0, bow: 0, scarf: 0, pads: [0, 0, 0, 0] }
+      const head = { yaw: -9*DEG, pitch: 0, roll: 0, ears: [0, 0, 0, 0] }, extra = { collar: collars.indexOf(collarOf(pet)), bell: 0, bow: 0, scarf: 0, pads: [0, 0, 0, 0] }
       const { mesh, verts, indices } = rig.build(animal.poses.sit, root, head, extra, 0, 0)
-      renderer.draw(mesh, verts, indices, animal.look(coat, dark), face, w, h, 1, unit, w/2-x*unit, h/2-y*unit, [], [])
+      renderer.draw(mesh, verts, indices, animal.look(pet, dark), face, w, h, 1, unit, w/2-x*unit, h/2-y*unit, [], [])
       const pen = to.getContext('2d')!
       pen.clearRect(0, 0, w, h); pen.drawImage(canvas, 0, 0)
     },
@@ -40,23 +40,23 @@ function open(shader: Animal['shader']) {
 }
 
 export type Frame = [x: number, y: number, across: number, tall: number]
-export const frames = { whole: [6, 34, 104, 100], face: [1, 50, 84, 80], dog: [4, 42, 112, 100], dogFace: [0, 54, 92, 80] } satisfies Record<string, Frame>
+export const frames = { whole: [6, 34, 104, 100], face: [1, 50, 84, 80], dog: [0, 56, 94, 84] } satisfies Record<string, Frame>
 
 /** A still of the cat or of a dog. */
 export function Portrait({ pet, dark, frame }: { pet: Profile, dark: boolean, frame: Frame }) {
-  const ref = useRef<HTMLCanvasElement>(null), { animal, coat: { fur, eyes, pattern, collar } } = bodyOf(pet)
+  const ref = useRef<HTMLCanvasElement>(null), animal = bodyOf(pet), worn = JSON.stringify(pet)
   useEffect(() => {
     const canvas = ref.current!
     const draw = () => {
       const dpr = window.devicePixelRatio || 1, w = Math.round(canvas.clientWidth*dpr), h = Math.round(canvas.clientHeight*dpr)
       if (!w || !h) return
       canvas.width = w; canvas.height = h
-      open(animal.shader)?.draw(canvas, { animal, coat: { fur, eyes, pattern, collar } }, dark, frame)
+      open(animal.shader)?.draw(canvas, animal, pet, dark, frame)
     }
     const observer = new ResizeObserver(draw) // also reports once at the start
     observer.observe(canvas)
     canvas.addEventListener('contextrestored', draw)
     return () => { observer.disconnect(); canvas.removeEventListener('contextrestored', draw) }
-  }, [animal, fur, eyes, pattern, collar, dark, frame])
+  }, [worn, dark, frame])
   return <canvas className="still" ref={ref} aria-hidden="true"/>
 }

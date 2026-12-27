@@ -101,18 +101,18 @@ try {
   // The dog has its own cards and its own name. Going back and forth loses nothing and leaves no pictures or contexts behind.
   const both = await open(), pick = name => both.page.getByRole('button', { name, exact: true }).click()
   await both.page.fill('#nickname', 'Mai')
-  for (const [breed, coats] of [['柴犬', 3], ['柯基', 2]]) {
-    await pick('小狗'); assert.equal(await both.page.inputValue('#nickname'), breed === '柴犬' ? '' : '豆豆')
-    assert.equal(await both.page.locator('.swatch').count(), 0)
-    await pick(breed); await both.page.waitForTimeout(150)
-    assert.equal(await both.page.locator('.breeds canvas').count(), 12); assert.equal(await both.page.locator('canvas.still').count(), 12+coats)
+  for (const [ears, name] of [['小立耳', ''], ['长垂耳', '豆豆']]) {
+    await pick('小狗'); assert.equal(await both.page.inputValue('#nickname'), name)
+    for (const part of [ears, '白鼻梁', '刘海']) await pick(part)
+    await both.page.waitForTimeout(150); assert.equal(await both.page.locator('canvas.still').count(), 20)
+    assert.deepEqual(await both.page.locator('.card[aria-pressed=true]').allTextContents(), [ears, '白鼻梁', '刘海', '不戴'])
     await both.page.fill('#nickname', '豆豆'); await both.page.screenshot({ path: resolve(root, 'dist/cat3d/wardrobe-dog.png') })
     await pick('小猫'); assert.equal(await both.page.inputValue('#nickname'), 'Mai'); assert.equal(await both.page.locator('canvas.still').count(), 9)
   }
   assert.equal(await both.page.locator('canvas.cat3d').count(), 1); assert.equal(await both.page.locator('[data-absent]').count(), 0)
   await pick('小狗'); assert.equal(both.state.writes, 0); await both.page.locator('[type=submit]').click(); await both.page.waitForTimeout(300)
-  assert.deepEqual([both.state.data.pet, both.state.data.nickname, both.state.data.dogName, both.state.data.dogBreed], ['dog', 'Mai', '豆豆', 'corgi'])
-  await both.page.reload(); await both.page.waitForSelector('.breeds'); assert.equal(await both.page.inputValue('#nickname'), '豆豆')
+  assert.deepEqual([both.state.data.pet, both.state.data.nickname, both.state.data.dogName, both.state.data.dogEars, both.state.data.dogPattern, both.state.data.dogHair], ['dog', 'Mai', '豆豆', 'long', 'blaze', 'fringe'])
+  await both.page.reload(); await both.page.waitForSelector('.eight'); assert.equal(await both.page.inputValue('#nickname'), '豆豆')
   await both.page.close(); console.log('dog OK')
 
   // The graphics process restarts: the cat comes back in the coat of the draft, and new pictures can be drawn.
@@ -164,12 +164,12 @@ try {
   await host.screenshot({ path: resolve(root, 'dist/cat3d/wardrobe-view.png') }); await host.close()
 
   for (const locale of Object.keys(locales)) for (const [width, height, pet] of [[656, 620, 'cat'], [320, 900, 'cat'], [656, 620, 'dog'], [320, 900, 'dog']]) {
-    const { page } = await open({ locale, width, height, data: { pet, dogBreed: 'beagle' } })
+    const { page } = await open({ locale, width, height, data: { pet } })
     assert.equal(await page.locator('h1').textContent(), locales[locale].ui.pageTitle)
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), locale+' overflows')
     const cut = await page.evaluate(() => [...document.querySelectorAll('.card > span:last-child, .studio-page h2')].filter(e => e.scrollWidth > e.clientWidth).map(e => e.textContent))
     if (cut.length) console.log(locale, width, pet, 'shortened:', cut.join(' | '))
-    if (locale === 'de') await page.screenshot({ path: resolve(root, `dist/cat3d/wardrobe-de-${width}.png`) })
+    if (locale === 'de') await page.screenshot({ path: resolve(root, `dist/cat3d/wardrobe-de-${pet}-${width}.png`) })
     await page.close()
   }
   assert.deepEqual(errors, [])
