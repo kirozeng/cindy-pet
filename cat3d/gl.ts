@@ -45,6 +45,34 @@ uniform vec4 uLid[2]; uniform vec4 uIris[2]; uniform float uArc[2];
 float cover(float d){ return clamp(.5 - d/max(fwidth(d),1e-4), 0., 1.); }
 #ifdef DOG
 const vec2 EYE = vec2(9.4, 6.6), TILT = vec2(1., 0.);
+// How far each marking reaches, 0 for none.
+uniform vec4 uMark; // blaze (below 0 a dark one), mask, belly, saddle
+uniform vec3 uTrim; // socks, tip of the tail, spots
+float spots(vec3 q){
+  float d = 9.;
+  for(int i=0;i<8;i++){
+    vec3 c = floor(q-.5) + vec3(i&1, (i>>1)&1, i>>2), h = fract(sin(vec3(dot(c,vec3(12.9,78.2,37.7)), dot(c,vec3(39.3,11.1,83.1)), dot(c,vec3(73.1,52.2,9.1))))*4375.5);
+    d = min(d, length(q-c-.25-.5*h) - uTrim.z*(.45+.75*h.x));
+  }
+  return uTrim.z>0. ? d : 9.;
+}
+// Palette: 1 white parts, 2 brows, 3 ears, 4 saddle and spots, 6 muzzle.
+vec3 dogFace(vec3 p, vec3 base){
+  float x = abs(p.x), top = mix(-22., -1., uMark.y) - .5*max(0., 9.-p.z);
+  base = mix(base, uPal[4], cover(max(spots(p/9.5), p.z>0. ? 9.6-length(vec2(x,p.y)-EYE) : -9.)));
+  if(uMark.y>0.) base = mix(base, uPal[1], cover(p.y-top-.12*x));
+  if(uMark.x>0.) base = mix(base, uPal[1], cover(x-uMark.x*mix(.55, 1.2, smoothstep(2.,20.,p.y)))*step(0.,p.z));
+  if(uMark.x<0.) base = mix(base, uPal[0], cover(x+uMark.x*smoothstep(-6.,18.,p.y))*step(0.,p.z));
+  if(uPal[2]!=uPal[0]) base = mix(base, uPal[2], cover(length((vec2(x,p.y)-vec2(8.6,16.2))/vec2(1.35,1.))-1.7)*step(0.,p.z));
+  return base;
+}
+vec3 dogBody(vec3 tube, vec3 base){
+  float a = abs(atan(tube.y,tube.z)/3.14159); // 0 along the back, 1 under the belly
+  base = mix(base, uPal[4], cover(spots(tube*vec3(5.,1.5,1.5)+3.)));
+  if(uMark.w>0.) base = mix(base, uPal[4], cover(a-uMark.w+.30*smoothstep(.55,.95,tube.x)));
+  if(uMark.z>0.) base = mix(base, uPal[1], cover(1.-uMark.z-a-.16*smoothstep(.4,.7,tube.x)));
+  return base;
+}
 #else
 const vec2 EYE = vec2(11.6, 3.2), TILT = vec2(.990, .139); // the ovals lean outwards
 #endif
@@ -139,9 +167,16 @@ void main(){
   int m = vMat;
   if(m==0) col = bodyCoat(vUv, uPal[0]);
 #ifdef DOG
+  if(m==0) col = dogBody(vUv, col);
   // The muzzle is bare, but for a tongue that lolls out below the nose.
-  else if(m==1 && vDetail>.5) col = mix(uPal[0], vec3(.91,.51,.55), clamp(uTongue,0.,1.)*cover(length(vUv.zy-vec2(20.5,-15.6))-4.4));
-  else if(m==2) col = uPattern>=3 ? (vUv.x<0.?uPal[3]:uPal[4]) : uPal[0];
+  else if(m==1 && vDetail>.5) col = mix(uPal[6], vec3(.91,.51,.55), clamp(uTongue,0.,1.)*cover(length(vUv.zy-vec2(20.5,-15.6))-4.4));
+  else if(m==1){ col = dogFace(vUv, faceCoat(vUv, uPal[0])); if(vUv.z>0.) col = eyes(col, vUv); }
+  else if(m==2) col = uPal[3];
+  else if(m==3){
+    col = mix(uPal[0], uPal[4], cover(spots(vUv*vec3(3.,1.3,1.3))));
+    if(uTrim.x>0.) col = mix(col, uPal[1], cover(vUv.x-uTrim.x*(vDetail<0.?.8:1.)));
+  }
+  else if(m==4){ col = uMark.w>0. || uPattern==4 ? uPal[4] : uPal[0]; if(uTrim.y>0.) col = mix(col, uPal[1], cover(1.-uTrim.y-vUv.x)); }
 #endif
   else if(m==1){ col = faceCoat(vUv, uPal[0]); if(vUv.z>0.) col = eyes(col, vUv); }
   else if(m==2){ // ears, inner surface slightly warmer

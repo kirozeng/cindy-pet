@@ -51,26 +51,28 @@ const save = (name, url) => writeFileSync(resolve(out, name), Buffer.from(url.sp
 const { outputFiles: [{ text: studio }] } = await build({ bundle: true, write: false, format: 'iife', stdin: { resolveDir: resolve(import.meta.dirname, '../cat3d'), loader: 'ts', contents: `
   import { createRenderer } from './gl.ts'
   import { createRig, cat } from './rig.ts'
-  import { coats, dog } from './dog.ts'
+  import { breeds } from './breeds.ts'
   import { moods } from './clips.ts'
   import { DEG } from './math.ts'
   import { collars, presets } from '../profile.ts'
-  const studios = Object.fromEntries(Object.entries({ cat: [cat, presets], dog: [dog, coats] }).map(([kind, [animal, all]]) => {
+  const all = { cat: presets.map(coat => ({ animal: cat, coat })), dog: breeds }
+  const studios = Object.fromEntries(Object.entries(all).map(([kind, [{ animal }]]) => {
     const canvas = document.createElement('canvas')
-    return [kind, { animal, all, canvas, renderer: createRenderer(canvas, animal.shader), rig: createRig(animal) }]
+    return [kind, { canvas, renderer: createRenderer(canvas, animal.shader) }]
   }))
-  /** One pet sitting still: angles of the body and of the head in degrees, unit in pixels per cat unit. */
-  window.still = (kind, coat, [body, yaw], dark, w, h, unit, x, y) => {
-    const { animal, all, canvas, renderer, rig } = studios[kind], [wide, upper, lower, open, irisX, irisY] = animal.eye(moods.open)
+  window.names = breeds.map(breed => breed.name)
+  /** One pet sitting still, by its place in the list: angles of the body and of the head in degrees, unit in pixels per cat unit. */
+  window.still = (kind, index, [body, yaw], dark, w, h, unit, x, y) => {
+    const { animal, coat } = all[kind][index], { canvas, renderer } = studios[kind], rig = createRig(animal), [wide, upper, lower, open, irisX, irisY] = animal.eye(moods.open)
     const eye = [wide*1.12, upper*1.12, lower*1.12, open], iris = [0, 0, irisX*1.14, irisY*1.14]
     const root = { chest: body*DEG, hip: body*DEG, feet: new Float64Array(4).fill(body*DEG), x: 0, y: 0, roll: 0, px: 0, py: 0, sway: 0, shake: 0, tail: 0, curl: 0, raise: 0, drift: { x: 0, y: 0 } }
-    const { mesh, verts, indices } = rig.build(animal.poses.sit, root, { yaw: yaw*DEG, pitch: 0, roll: 0, ears: [0, 0, 0, 0] }, { collar: collars.indexOf(all[coat].collar), bell: 0, bow: 0, scarf: 0, pads: [0, 0, 0, 0] }, 0, 0)
-    renderer.draw(mesh, verts, indices, animal.look(all[coat], dark), { uLid: Float32Array.from([...eye, ...eye]), uIris: Float32Array.from([...iris, ...iris]), uArc: new Float32Array(2), uTongue: 0 }, w, h, 1, unit, x, h-y, [], [])
+    const { mesh, verts, indices } = rig.build(animal.poses.sit, root, { yaw: yaw*DEG, pitch: 0, roll: 0, ears: [0, 0, 0, 0] }, { collar: collars.indexOf(coat.collar), bell: 0, bow: 0, scarf: 0, pads: [0, 0, 0, 0] }, 0, 0)
+    renderer.draw(mesh, verts, indices, animal.look(coat, dark), { uLid: Float32Array.from([...eye, ...eye]), uIris: Float32Array.from([...iris, ...iris]), uArc: new Float32Array(2), uTongue: 0 }, w, h, 1, unit, x, h-y, [], [])
     return canvas
   }` } })
 await page.addScriptTag({ content: studio })
 const angles = [['四分之三', [-40, -9]], ['正面', [0, 0]], ['侧面', [-85, -80]]]
-const pets = [['cat', 0], ['cat', 2], ['dog', 0], ['dog', 1], ['dog', 2]]
+const pets = [['cat', 0], ['cat', 2], ['dog', 0], ['dog', 2], ['dog', 4]]
 /** Cells: kind, coat, angles, dark, title. `scale` is picture pixels per CSS pixel of the chat. */
 const sheet = async (name, cells, columns, w, h, scale) => save(name, await page.evaluate(([cells, columns, w, h, scale]) => {
   const to = document.createElement('canvas'), pen = to.getContext('2d')
@@ -85,15 +87,22 @@ const sheet = async (name, cells, columns, w, h, scale) => save(name, await page
 }, [cells, columns, w, h, scale]))
 for (const dark of [false, true])
   await sheet('large-'+(dark ? 'dark' : 'light')+'.png', pets.flatMap(([kind, coat], i) => angles.map(([title, angle]) => [kind, coat, angle, dark, i ? '' : title])), 3, 360, 320, 5)
+// Every breed, large and at its real size.
+const names = await page.evaluate(() => names)
+for (const dark of [false, true]) {
+  const all = names.map((name, i) => ['dog', i, angles[0][1], dark, name])
+  await sheet('breeds-'+(dark ? 'dark' : 'light')+'.png', all, 3, 360, 320, 5)
+}
+await sheet('breeds-actual-size.png', [false, true].flatMap(dark => names.map((_, i) => ['dog', i, angles[0][1], dark])), 6, 120, 112, 2)
 // Two pixels here are one of the chat, as on any sharp screen.
 await sheet('actual-size.png', [false, true].flatMap(dark => angles.flatMap(([, angle]) => pets.map(([kind, coat]) => [kind, coat, angle, dark]))), 5, 144, 124, 2)
 
 // ————— Moving pictures —————
 const MS = 30
-async function film(name, action, scale, { dark = false, coat = 0, w = 74, h = 60, from = null } = {}) {
+async function film(name, action, scale, { dark = false, breed = 0, w = 74, h = 60, from = null } = {}) {
   const frames = resolve(out, 'frames'); rmSync(frames, { recursive: true, force: true }); mkdirSync(frames)
-  const shots = await page.evaluate(([action, scale, dark, coat, w, h, MS, from]) => {
-    zoom(scale); look({ coat, dark })
+  const shots = await page.evaluate(([action, scale, dark, breed, w, h, MS, from]) => {
+    zoom(scale); look({ breed, dark })
     const { stage } = pets.find(p => p.kind === 'dog'), list = [], to = document.createElement('canvas'), pen = to.getContext('2d')
     to.width = w*scale; to.height = h*scale
     if (from) stage.point(...from); else stage.leave()
@@ -103,7 +112,7 @@ async function film(name, action, scale, { dark = false, coat = 0, w = 74, h = 6
     act(action)
     for (let n = 0; n < 116; n++) shoot()
     return list
-  }, [action, scale, dark, coat, w, h, MS, from])
+  }, [action, scale, dark, breed, w, h, MS, from])
   shots.forEach((url, i) => writeFileSync(resolve(frames, String(i).padStart(3, '0')+'.png'), Buffer.from(url.split(',')[1], 'base64')))
   const ffmpeg = (...args) => execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', '100/3', '-i', resolve(frames, '%03d.png'), ...args])
   ffmpeg('-vf', 'split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=none', '-loop', '0', resolve(out, name+'.gif'))
@@ -114,6 +123,8 @@ for (const dark of [false, true]) {
   await film(dark ? 'wag-dark' : 'wag', 'wag', 8, { dark })
   await film(dark ? 'tilt-dark' : 'tilt', 'tilt', 8, { dark, from: [-60, 10] })
 }
+await film('wag-shiba', 'wag', 8, { breed: 2 })
+await film('tilt-beagle', 'tilt', 8, { breed: 5, from: [-60, 10] })
 await film('wag-actual-size', 'wag', 2, { w: 120 })
 await film('tilt-actual-size', 'tilt', 2, { w: 120, from: [-60, 10] })
 await browser.close()

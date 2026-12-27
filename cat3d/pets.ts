@@ -1,21 +1,22 @@
 // Development page: the cat and the dog side by side, enlarged and at their real size.
 import { collars, presets } from '../profile.ts'
-import { coats, dog as breed, ears, tilt, wag } from './dog.ts'
+import { breeds } from './breeds.ts'
+import { tilt, wag } from './dog.ts'
 import type { Coat } from './look.ts'
 import { cat } from './rig.ts'
 import { createStage } from './stage.ts'
 
 const $ = (q: string) => document.querySelector<HTMLElement>(q)!
-const dog = { ...breed } // the ears change under the running stage
-const kinds = { dog: { animal: dog, coats }, cat: { animal: cat, coats: presets } }
+// One dog that turns into another while its stage keeps running.
+const dog = { ...breeds[0].animal }, kinds = { dog, cat }
 type Kind = keyof typeof kinds
-let shown: Kind | 'both' = 'both', dark = matchMedia('(prefers-color-scheme: dark)').matches, coat = 0, collar: Coat['collar'] | null = null, side = 1
+let shown: Kind | 'both' = 'both', dark = matchMedia('(prefers-color-scheme: dark)').matches, breed = 0, collar: Coat['collar'] | null = null, side = 1
 
 const pets = (['cat', 'dog'] as const).flatMap(kind => [$('#big'), $('#row')].map(room => {
   const box = document.createElement('div'), el = document.createElement('span')
   box.className = 'pet'; el.className = 'winter-mascot'; el.dataset.show = ''
   box.append(el); room.append(box)
-  const stage = createStage(el, kinds[kind].animal)
+  const stage = createStage(el, kinds[kind])
   let from: number | null = null, moved = false, tapped = 0
   box.onpointerdown = event => { from = event.clientX; moved = false; box.setPointerCapture(event.pointerId) }
   box.onpointermove = event => {
@@ -38,7 +39,10 @@ function act(name: 'wag' | 'tilt') {
 function dress() {
   document.documentElement.dataset.theme = dark ? 'dark' : 'light'
   $('#theme').textContent = dark ? '浅色' : '深色'
-  for (const { kind, stage } of pets) { const all = kinds[kind].coats, own = all[coat % all.length]; stage.coat({ ...own, collar: collar ?? own.collar }, dark) }
+  const { animal, coat } = breeds[breed]
+  Object.assign(dog, animal, { poses: Object.assign(dog.poses, animal.poses) })
+  for (const { kind, stage } of pets) { const own = kind === 'dog' ? coat : presets[0]; stage.coat({ ...own, collar: collar ?? own.collar }, dark) }
+  document.querySelectorAll('#breeds button').forEach((button, i) => button.setAttribute('aria-pressed', String(i === breed)))
 }
 function show(next: typeof shown) {
   shown = next
@@ -53,9 +57,8 @@ function fit() {
 $('#kind').onclick = event => { const next = (event.target as HTMLElement).dataset.v; if (next) show(next as typeof shown) }
 $('#wag').onclick = () => act('wag')
 $('#tilt').onclick = () => act('tilt')
-$('#coat').onclick = () => { coat++; collar = null; dress() }
-$('#collar').onclick = () => { collar = collars[(collars.indexOf(collar ?? kinds.dog.coats[coat % coats.length].collar)+1) % collars.length]; dress() }
-$('#ear').onclick = () => { const all = Object.values(ears); dog.ear = all[(all.findIndex(ear => ear === dog.ear)+1) % all.length]; dress() }
+$('#breeds').append(...breeds.map(({ name }, i) => { const button = document.createElement('button'); button.textContent = name; button.onclick = () => { breed = i; collar = null; if (shown === 'cat') show('dog'); dress() }; return button }))
+$('#collar').onclick = () => { collar = collars[(collars.indexOf(collar ?? breeds[breed].coat.collar)+1) % collars.length]; dress() }
 $('#theme').onclick = () => { dark = !dark; dress() }
 // Everyone keeps an eye on the mouse. A finger is only there while it touches.
 addEventListener('pointermove', event => {
@@ -68,4 +71,4 @@ addEventListener('resize', fit)
 const still = matchMedia('(prefers-reduced-motion: reduce)'), calm = () => pets.forEach(pet => pet.stage.motion(still.matches))
 still.addEventListener('change', calm); calm()
 dress(); show('both')
-Object.assign(window, { act, pets, show, look: (next: { coat?: number, dark?: boolean }) => { coat = next.coat ?? coat; dark = next.dark ?? dark; dress() } }) // for the recording script
+Object.assign(window, { act, pets, show, look: (next: { breed?: number, dark?: boolean }) => { breed = next.breed ?? breed; dark = next.dark ?? dark; dress() } }) // for the recording script
