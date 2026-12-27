@@ -148,6 +148,8 @@ export type Animal = {
   /** Switches on its own markings and features in the shader. */
   shader?: string
   poses: Record<PoseName, Float64Array>
+  /** Scale of the head with all that is on it. */
+  size?: number
   /** In head space, all moved as one. */
   skull: { shell: Shell, mat: number }[]
   /** Right ear from root to tip, turning about `root`. `open`: how far it faces sideways, seen from the front and from the side.
@@ -395,6 +397,7 @@ export function createRig(animal: Animal) {
     // Yaw, then pitch about the ears, then roll in the picture plane.
     const roll = head.roll + root.roll + root.shake*.05, cz = Math.cos(roll), sz = Math.sin(roll), cp = Math.cos(head.pitch), sp = Math.sin(head.pitch), look = facing(head.yaw)
     const axes = ([[1, 0, 0], [0, cp, -sp], [0, sp, cp]] as V3[]).map((v): V3 => { const [x, y, z] = look(...v); return [x*cz - y*sz, x*sz + y*cz, z] }) as [V3, V3, V3]
+    if (animal.size) for (const axis of axes) for (const k of [0, 1, 2]) axis[k] *= animal.size
     for (const { shell, mat } of animal.skull) stamp(shell, skullAt, ...axes, mat)
     // From the side an ear opens outwards. Edge on, the pair would look like horns.
     const { path, root: [rx, ry], flat, open: [ahead, aside], folded, both } = animal.ear, open = (ahead + (aside-ahead) * smooth(.42, .94, Math.abs(Math.sin(head.yaw)))) * DEG
@@ -405,7 +408,7 @@ export function createRig(animal: Animal) {
       hose(ear.map(([x, y, z, r]) => {
         const dx = x-rx, h = y-ry, up = h*co - dx*so
         const p: V3 = [m*(rx + dx*co + h*so), ry + up*Math.cos(back), z - up*Math.sin(back)]
-        return [...axes.reduce((at, axis, k) => add(at, axis, p[k]), skullAt), r]
+        return [...axes.reduce((at, axis, k) => add(at, axis, p[k]), skullAt), r*(animal.size ?? 1)]
       }), folded ? 20 : 12, 14, EAR, add(add(scale(axes[2], Math.cos(open)), axes[0], m*Math.sin(open)), axes[1], folded ? Math.sin(open) : 0), 0, flat, folded ? rump : dome)
       // x keeps the patch colour of that side, z runs up the ear, detail tells its front.
       for (let o = first*STRIDE; o < verts*STRIDE; o += STRIDE) { mesh[o+10] = mesh[o+8]; mesh[o+8] = mesh[o+6]; mesh[o+6] = m }

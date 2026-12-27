@@ -73,11 +73,11 @@ vec3 dogFace(vec3 p, vec3 base){
 }
 // Below the nose the lips curl up into two small smiles.
 vec3 mouth(vec3 col, vec3 p){
-  float x = abs(p.x), y = p.y+12.;
+  float x = abs(p.x), y = p.y+11.2;
   vec2 q = vec2(x-3.1, y);
   float lip = q.y<0. ? abs(length(q/vec2(1.,.8))-3.1)*.85 : length(vec2(abs(q.x)-3.1, q.y)); // half an oval on either side
   float d = min(lip, length(vec2(x, max(0., max(y-5., -y))))) - .62;
-  if(uTongue>.01) col = mix(col, vec3(.91,.51,.55), uTongue*cover(max(length((p.xy-vec2(0.,-14.6))/vec2(1.,1.7))-2.8, y)));
+  if(uTongue>.01) col = mix(col, vec3(.91,.51,.55), uTongue*cover(max(length((p.xy-vec2(0.,-13.8))/vec2(1.,1.7))-2.8, y)));
   return mix(col, line(col), cover(d));
 }
 vec3 dogBody(vec3 tube, vec3 base){
@@ -157,7 +157,7 @@ vec3 eyes(vec3 col, vec3 p){
       if(uGloss>.01) eye = mix(eye, vec3(1.,.98,.94), cover(length(q-vec2(-3.2,3.6))-1.2));
 #ifdef DOG
       eye = mix(uPupil, vec3(1.,.98,.94), cover(length(q-vec2(-.9,1.7))-1.05));
-      if(bright(col)<.25) col = mix(col, line(col), cover(d-1.7)); // on black it needs its white
+      if(bright(col)<.25) col = mix(col, line(col), cover(d-1.25)); // on black it needs its white
 #endif
       col = mix(col, eye, cover(d));
     } else {

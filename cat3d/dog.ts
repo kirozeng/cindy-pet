@@ -48,14 +48,14 @@ export const tails = {
   pompon: { guide: up, long: [24,22], radius: u => 2.6 + 6.4*Math.max(0, Math.sin(Math.PI*Math.max(0, u-.42)/.75)) },
 } satisfies Record<string, Tail>
 
-export function breed({ head: [w, h, d] = [22.5,20.5,19.5], muzzle: [wide, reach] = [.68,11], ear = ears.hanging, tail = tails.short, low = 0, stout = 1, curls = [], colour = {}, mark = [0,0,0,0], trim = [0,0,0,0] }: Breed = {}): Animal {
+export function breed({ head: [w, h, d] = [22.8,21.4,20.8], muzzle: [wide, reach] = [.68,10], ear = ears.hanging, tail = tails.short, low = 0, stout = 1, curls = [], colour = {}, mark = [0,0,0,0], trim = [0,0,0,0] }: Breed = {}): Animal {
   // Narrow on top, full in the cheeks. The muzzle is part of the same surface, so it holds from every side.
   const face = ([x, y, z]: V3): V3 => {
-    const cheek = 1 + .13*smooth(.35, -.45, y), rise = Math.abs(y + .42)/(y > -.42 ? .32 : .5) // a step below the forehead
+    const cheek = 1 + .08*smooth(.35, -.45, y), rise = Math.abs(y + .42)/(y > -.42 ? .32 : .5) // a step below the forehead
     const swell = Math.max(0, z)**.6*Math.exp(-((x/wide)**4) - rise**3)
     return [x*w*cheek, y*h, z*d*(1 + .05*(cheek-1)) + reach*swell]
   }
-  const tip = face([0, -.2, .98]), nose = shell(12, 16, ([x, y, z]) => [x*5.4*(1 + .14*y), tip[1] + .6 + y*3.9, tip[2] - .3 + z*3.2])
+  const tip = face([0, -.2, .98]), nose = shell(12, 16, ([x, y, z]) => [x*4*(1 + .14*y), tip[1] + .9 + y*2.9, tip[2] - .3 + z*2.6])
   return {
     look(coat, dark) {
       const base = lookOf(coat, dark), { uNose: _, uInk: _ink, uEye: _eye, uEyeRim: _rim, uGloss: _gloss, ...rest } = base.coat // its face is drawn differently
@@ -69,14 +69,14 @@ export function breed({ head: [w, h, d] = [22.5,20.5,19.5], muzzle: [wide, reach
       paint(PAD, ink(colour.muzzle ?? coat.fur) === '#fbf9f4' ? '#5a5764' : '#2b2326')
       return { ...base, coat: { ...rest, uPal, uMark: mark, uTrim: trim } }
     },
-    shader: '#define DOG\n', arch: 0, paw: 1, ear, tail,
+    shader: '#define DOG\n', arch: 0, paw: 1, size: 1.1, ear, tail,
     skull: [{ shell: shell(30, 44, face), mat: SKULL }, { shell: nose, mat: PAD },
       ...curls.map(([x, y, z, r]) => ({ shell: shell(9, 14, p => [x + p[0]*r, y + p[1]*r, z + p[2]*r]), mat: SKULL }))],
     // Small dark ovals.
     eye: ([wide, upper, lower, open, x, y]) => [wide*.44, upper*.56, lower*.54, open, x, y],
     poses: { ...cat.poses,
       // Straight front legs, the back one slope from the ears down to the rump.
-      sit: pose({ hip: [14.5,-15,15*stout], mid: [23-low*.5,-8.5,14.4*stout], chest: [29-low,0,14.4*stout], neck: [38-low,3.5,14.4], head: [50-low,7.5],
+      sit: pose({ hip: [14.5,-15,15*stout], mid: [23-low*.5,-8.5,14.4*stout], chest: [29-low,0,14.4*stout], neck: [38-low,3.5,14.4], head: [52-low,7],
         shoulder: [7.6*stout,21.5-low,5.5,6.6], paw: [7.4*stout,2.6,13], joint: [9.4*stout,13,-10,10.8], knee: [14.8*stout,10,-2.5,8.2], foot: [14.4*stout,2.8,4], tail: tail.guide }) },
   }
 }
