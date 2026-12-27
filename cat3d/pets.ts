@@ -39,7 +39,7 @@ const groups: [string, [label: string, deed: string][]][] = [
   ['你逗它', [['摸头', 'affection:2700'], ['摇尾巴', 'cheek!'], ['歪头', 'curious'], ['邀你玩', 'playful!'], ['搭爪', 'knead!'], ['闻一闻', 'sniff!'], ['揉耳朵', 'nuzzle!'], ['靠过来', 'cheek'], ['挠后背', 'back'], ['碰尾巴', 'tail'], ['双击', 'delighted!'], ['戳太多', 'flinch'], ['长按翻肚皮', 'belly=3200>hug=2100>laze=3600>hug=1800>upright'], ['追尾巴', 'chase=2700>groom']]],
   ['拎起来', [['抱起', 'lift+held=3600>soft'], ['落下', 'brace+falling:900>firm'], ['扒墙', 'grip+grip:2600>soft'], ['轻落', 'soft'], ['重落', 'firm']]],
   ['逗弄和路过', [['扑到', 'spring=380>caught'], ['扑空', 'spring=380>miss'], ['刹车', 'spring=200>brake'], ['吓一跳', 'startle'], ['一闪而过', 'pass'], ['找人', 'search'], ['目送', 'farewell'], ['你回来了', 'return'], ['犹豫', 'hesitate'], ['站起来看', 'stand'], ['靠着手', 'lean'], ['怎么停了', 'peek'], ['又来了', 'trust'], ['竖耳听', 'listening:1700'], ['盯玩具', 'play:900'], ['碰到耳朵', 'brushed:430'], ['右键', 'context-menu:520']]],
-  ['自己待着', [['挠痒', 'groom'], ['舔鼻子', 'lick'], ['打瞌睡', 'nod'], ['无聊', 'bored:6400'], ['哈欠', 'yawn:1250'], ['刨窝', 'nest'], ['早晨伸懒腰', 'extend'], ['做梦', 'dream'], ['浅睡叫醒', 'rouse'], ['熟睡叫醒', 'shake']]],
+  ['自己待着', [['挠痒或抖毛', 'groom'], ['舔鼻子', 'lick'], ['打瞌睡', 'nod'], ['无聊', 'bored:6400'], ['哈欠', 'yawn:1250'], ['刨窝', 'nest'], ['早晨伸懒腰', 'extend'], ['做梦', 'dream'], ['浅睡叫醒', 'rouse'], ['熟睡叫醒', 'shake']]],
   ['打字', [['跟着打字', 'typing:620'], ['打得飞快', 'keys'], ['停下来', 'pause'], ['一起想', 'ponder'], ['被打字吵醒', 'keyWake']]],
   ['任务里', [['开工', 'begin'], ['看卡片', 'wait'], ['拍拍卡片', 'paw-at-status:1500'], ['点点头', 'noted'], ['小庆祝', 'done'], ['大庆祝', 'triumph']]],
 ]
@@ -112,7 +112,7 @@ function show(next: typeof shown) {
 }
 function fit() {
   const room = $('#big'), wide = room.clientWidth/(shown === 'both' ? 2 : 1)
-  room.style.setProperty('--size', Math.min(wide*.6, room.clientHeight*.6)+'px')
+  room.style.setProperty('--size', Math.min(wide*.6, room.clientHeight*.54)+'px')
 }
 const button = (label: string, run: () => void) => { const it = document.createElement('button'); it.textContent = label; it.onclick = run; return it }
 $('#kind').onclick = event => { const next = (event.target as HTMLElement).dataset.v; if (next) show(next as typeof shown) }

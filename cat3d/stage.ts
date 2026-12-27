@@ -579,7 +579,7 @@ export function createStage(el: HTMLElement, animal = feline) {
     if (animal.shader || tongue < 0 || face.uTongue < 0) {
       // The jaw takes a moment, the cat's tongue does not.
       const to = animal.shader ? tongue : Math.min(0,tongue), d = to-face.uTongue
-      face.uTongue = Math.abs(d) < .02 ? to : face.uTongue + d*(1-Math.exp(-dt/(animal.shader ? .045 : .075)))
+      face.uTongue = Math.abs(d) < .02 ? to : face.uTongue + d*ease(animal.shader ? .045 : .075)
       energy = Math.max(energy, Math.abs(d))
     } else face.uTongue = tongue
     lids.forEach((lid, i) => {

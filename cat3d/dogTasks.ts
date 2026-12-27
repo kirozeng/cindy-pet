@@ -86,5 +86,5 @@ export function party(size: Size = 'any', wish?: Idea): Party {
 export const moves: Moves = {
   reactions, greetings, pulses, stance, recover, party, bed,
   // While it works along, a few beats of the tail every now and then. A question is repeated ever more rarely, like the cat's.
-  patience: (name, times) => name === 'running' ? between(6500, 11_000) : patience(name, times),
+  patience: (name, times) => name === 'running' ? between(8000, 13_000) : patience(name, times),
 }
