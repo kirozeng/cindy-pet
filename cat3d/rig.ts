@@ -3,6 +3,9 @@
 import { MAX_VERTS, STRIDE, type Look } from './gl.ts'
 import { DEG, add, clamp, cross, dot, mix, scale, size, smooth, unit, type V3 } from './math.ts'
 import { lookOf, type Coat } from './look.ts'
+import type { Clip } from './clips.ts'
+import type { Size } from './party.ts'
+import type { Stance } from './stances.ts'
 
 export const TAIL = 8
 // The pose names eight guide points. The tail itself is a chain of short equal
@@ -17,7 +20,7 @@ export const TL = 55                                          // tail points x y
 export const SIZE = TL + TAIL * 3
 
 type P4 = [number, number, number, number]
-type Sketch = { hip: V3, mid: V3, chest: V3, neck: V3, head: [number, number], shoulder: P4, paw: V3, joint: P4, knee: P4, foot: V3, tail: V3[] }
+export type Sketch = { hip: V3, mid: V3, chest: V3, neck: V3, head: [number, number], shoulder: P4, paw: V3, joint: P4, knee: P4, foot: V3, tail: V3[] }
 // Body points are y z r, limbs are given for the right side and mirrored.
 export function pose(s: Sketch): Float64Array {
   const out = new Float64Array(SIZE)
@@ -154,12 +157,18 @@ export type Animal = {
   skull: { shell: Shell, mat: number }[]
   /** Right ear from root to tip, turning about `root`. `open`: how far it faces sideways, seen from the front and from the side.
    *  `folded` is the same ear when it is down, on the left side or on `both`. */
-  ear: { path: P4[], root: [x: number, y: number], flat: number, open: [number, number], folded?: P4[], both?: boolean }
+  ear: { path: P4[], root: [x: number, y: number], flat: number, open: [number, number], folded?: P4[], both?: boolean,
+    /** How much of a gesture reaches it, 1 by default. */
+    swing?: number }
   /** Length on the ground and in the air, radius along it. */
   tail: { long: [number, number], radius(u: number): number }
   paw: number
   /** How far the back rounds, seen from the side. */
   arch: number
+  /** Its own ways where it does not behave like the cat. `bed`: what it does before it sleeps. */
+  manners?: { stance(name: Stance, pats?: number, settled?: boolean): Clip, recover(): Clip, party(size?: Size): { clip: Clip, side: number }, bed(): Clip }
+  /** How far the rump goes in a wag, 1 by default. */
+  rump?: number
   /** Turns the lids and pupils of a mood into its own. */
   eye(mood: number[]): number[]
 }
@@ -205,7 +214,7 @@ export function createRig(animal: Animal) {
   const mesh = new Float32Array(MAX_VERTS * STRIDE)
   let verts = 0, grids: number[][] = [], shape = '', indices = new Uint16Array(0)
   let links: V3[] = [], spins: V3[] = [], long = 0
-  let fold = { x: 1, v: 0 }, was: { yaw: number, y: number } | null = null
+  let fold = { x: 1, v: 0 }, was: { yaw: number, y: number, roll: number } | null = null
 
   function vertex(x: number, y: number, z: number, nx: number, ny: number, nz: number, a: number, b: number, c: number, mat: number, detail: number) {
     const o = verts++ * STRIDE
@@ -311,14 +320,14 @@ export function createRig(animal: Animal) {
   }
 
   /** A folded tip is loose: a quick turn or a drop throws it up, then it flops back. */
-  function flop(yaw: number, y: number, dt: number) {
+  function flop(yaw: number, y: number, roll: number, dt: number) {
     if (!was || dt <= 0) fold = { x: 1, v: 0 }
     else {
-      fold.v -= Math.abs(yaw-was.yaw)*5 + Math.max(0, was.y-y)*.5
+      fold.v -= Math.abs(yaw-was.yaw)*5 + Math.abs(roll-was.roll)*3 + Math.max(0, was.y-y)*.5
       const steps = Math.max(1, Math.ceil(dt/.008)), h = dt/steps
       for (let n = 0; n < steps; n++) { fold.v += ((1-fold.x)*190 - fold.v*9)*h; fold.x = clamp(fold.x + fold.v*h, 0, 1.2) }
     }
-    was = { yaw, y }
+    was = { yaw, y, roll }
     return Math.max(Math.abs(fold.v)*3, Math.abs(1-fold.x)*20)
   }
 
@@ -401,7 +410,7 @@ export function createRig(animal: Animal) {
     for (const { shell, mat } of animal.skull) stamp(shell, skullAt, ...axes, mat)
     // From the side an ear opens outwards. Edge on, the pair would look like horns.
     const { path, root: [rx, ry], flat, open: [ahead, aside], folded, both } = animal.ear, open = (ahead + (aside-ahead) * smooth(.42, .94, Math.abs(Math.sin(head.yaw)))) * DEG
-    const swung = folded ? flop(head.yaw, skullAt[1], dt) : 0
+    const swung = folded ? flop(head.yaw, skullAt[1], roll, dt) : 0
     for (const [side, m] of [[0, -1], [1, 1]]) {
       const out = head.ears[side*2], back = head.ears[side*2+1], co = Math.cos(out), so = Math.sin(out), first = verts
       const folds = folded && (both || !side), ear = folds ? path.map((p, i) => p.map((v, k) => v + (folded[i][k]-v)*fold.x) as P4) : path

@@ -18,6 +18,8 @@ export type Face = {
   uArc: Float32Array
   /** 1 shows the tongue, below 0 the mouth opens for a yawn */
   uTongue: number
+  /** 1 raises the brows in the middle. Only for an animal that has them. */
+  uWorry?: number
 }
 /** A round-ended stroke next to the cat, a dot when both ends meet. */
 export type Fx = { uSeg: number[], uR: number, uSoft: number, uTint: number[] }
@@ -48,7 +50,7 @@ const vec2 EYE = vec2(10.8, 2.0), TILT = vec2(1., 0.);
 // How far each marking reaches, 0 for none.
 uniform vec4 uMark; // blaze (below 0 a dark one), mask, belly, saddle
 uniform vec4 uTrim; // socks, tip of the tail, spots, patch around one eye
-uniform vec3 uIrisRim; uniform float uRuff; // rim of an eye on black fur, white ring around the neck, down the front legs
+uniform float uWorry; uniform vec3 uIrisRim; uniform float uRuff; // rim of an eye on black fur, white ring around the neck, down the front legs
 uniform vec3 uLining; uniform float uFold; // inside of the ears, how far up it shows where they fold
 float bright(vec3 c){ return dot(c, vec3(.3,.6,.1)); }
 // Lines are drawn darker than what they are on, or lighter where that is black.
@@ -79,6 +81,11 @@ vec3 mouth(vec3 col, vec3 p){
   vec2 q = vec2(x-3.1, y);
   float lip = q.y<0. ? abs(length(q/vec2(1.,.8))-3.1)*.85 : length(vec2(abs(q.x)-3.1, q.y)); // half an oval on either side
   float d = min(lip, length(vec2(x, max(0., max(y-5., -y))))) - .62;
+  if(uTongue<-.02){ // a yawn, tongue at the bottom
+    float o = -uTongue; vec2 m = p.xy-vec2(0.,-10.2-2.6*o);
+    float hole = cover(length(m/vec2(4.4*(.6+.4*o),4.4*o+.2))*4.-4.);
+    return mix(col, mix(vec3(.36,.12,.15), vec3(.91,.51,.55), cover(length((m+vec2(0.,3.1*o))/vec2(1.25,1.))-2.6*o)), hole);
+  }
   if(uTongue>.01) col = mix(col, vec3(.91,.51,.55), uTongue*cover(max(length((p.xy-vec2(0.,-12.3))/vec2(1.,1.7))-2.8, y)));
   return mix(col, line(col), .5*clamp(uTongue,0.,1.)*cover(d));
 }
@@ -159,6 +166,9 @@ vec3 eyes(vec3 col, vec3 p){
       // Two half ovals that share a width: upper and lower lid.
       vec2 r = vec2(lid.x, max(.4,(q.y>0.?lid.y:lid.z)*lid.w));
       float k0 = length(q/r), d = k0*(k0-1.)/max(length(q/(r*r)),1e-3);
+#ifdef DOG
+      d = max(d, (q.y + .42*q.x*side - mix(12., .74*r.y, uWorry))*.92); // the lid slants down on the outside
+#endif
       if(uEyeRim>.01) col = mix(col, uInk, uEyeRim*cover(d-1.15));
       vec3 eye = mix(uEye, vec3(1.,.97,.91), uGloss*smoothstep(2.,-8.,q.y)*.6);
       vec4 k = uIris[i];
@@ -168,10 +178,16 @@ vec3 eyes(vec3 col, vec3 p){
 #ifdef DOG
       bool lost = bright(col)<.25; // on black fur the eye would not show
       float wide = lost && bright(uIrisRim)<.8 ? 1.2 : 0.; // a coloured iris lies inside, the white around it
-      eye = mix(mix(uPupil, uIrisRim, cover(-d-wide)*step(.1,wide)*.9), vec3(1.,.98,.94), cover(length(q-vec2(-.9,1.7))-1.05));
+      eye = mix(mix(uPupil, uIrisRim, cover(-d-wide)*step(.1,wide)*.9), vec3(1.,.98,.94), cover(length(q-mix(vec2(-.9,1.7), vec2(-side*.7,1.3), uWorry))-1.05)*smoothstep(2.5,3.3,r.y));
       if(lost && wide==0.) col = mix(col, uIrisRim, cover(d-1.25));
 #endif
       col = mix(col, eye, cover(d));
+#ifdef DOG
+      if(uWorry>.01){ // a short brow, up in the middle
+        vec2 b = vec2(q.x*side+.6, q.y-lid.y-2.6); float bx = clamp(b.x,-2.3,2.3);
+        col = mix(col, line(col), .7*uWorry*cover(length(vec2(b.x-bx, (b.y+.6*bx)*.86))-.8));
+      }
+#endif
     } else {
       // Closed: one round-ended stroke. Exact distance to a shallow arc.
 #ifdef DOG

@@ -11,6 +11,7 @@
 body{margin:0;background:var(--page);color:var(--text);font:15px/1.5 -apple-system,"PingFang SC",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 main{max-width:720px;margin:0 auto;padding:16px 16px 40px}
 h1{font-size:20px;font-weight:600;margin:0 0 12px}
+h2{font-size:13px;font-weight:500;color:var(--soft);margin:16px 0 -4px}
 p{margin:8px 0 0;color:var(--soft);font-size:13px}
 .big,.row{display:flex;border:1px solid var(--line);background:linear-gradient(var(--card) calc(100% - var(--floor)),var(--line) 0 calc(100% - var(--floor) + 1px),var(--ledge) 0)}
 .big{--floor:calc(var(--size)*.34);height:min(62vw,380px);border-radius:16px;overflow:hidden}
@@ -26,7 +27,11 @@ textarea{display:block;width:100%;height:72px;resize:none;font:inherit;color:inh
 textarea::placeholder{color:var(--soft)}
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0;align-items:center}
 button{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 16px;min-height:44px;cursor:pointer}
-#acts button{flex:1 0 auto;padding:0 8px}
+#acts,#tasks{display:grid;grid-template-columns:repeat(3,1fr)}
+#tasks{grid-template-columns:repeat(5,1fr);gap:6px}
+#acts button,#tasks button{padding:0}
+#tasks button{font-size:14px}
+#more button{flex:1}
 #breeds{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}
 #breeds button{padding:0}
 button:active{transform:translateY(1px)}
@@ -39,9 +44,14 @@ button:focus-visible,textarea:focus-visible{outline:2px solid #5b8def;outline-of
 <h1>小猫和小狗</h1>
 <div class="big" id="big"></div>
 <div class="bar" id="kind"><button data-v="both">一起看</button><button data-v="dog">小狗</button><button data-v="cat">小猫</button></div>
+<h2>小狗的动作</h2>
+<div class="bar" id="acts"><button data-v="pat">摸头</button><button data-v="play">逗它</button><button data-v="shake">抖毛</button><button data-v="wag">摇尾巴</button><button data-v="tilt">歪头</button><button data-v="sleep" id="sleep">睡觉</button></div>
+<h2>任务进行到哪了</h2>
+<div class="bar" id="tasks"><button data-v="idle">平时</button><button data-v="running">干活中</button><button data-v="waiting">等你确认</button><button data-v="failed">失败</button><button data-v="done">完成</button></div>
+<h2>品种</h2>
 <div class="bar" id="breeds"></div>
-<div class="bar" id="acts"><button id="wag">摇尾巴</button><button id="tilt">歪头</button><button id="collar">换项圈</button><button id="theme">深色</button></div>
-<p>左右拖动大图可以转身。点小狗会摇尾巴，双击会歪头。小猫只作对照。</p>
+<div class="bar" id="more"><button id="collar">换项圈</button><button id="theme">深色</button></div>
+<p>左右拖动大图可以转身。点小狗会摇尾巴，双击会歪头。睡觉和任务状态，小猫会一起做，方便对照。</p>
 <div class="row" id="row"></div>
 <textarea placeholder="输入框上是实际大小" aria-label="输入框"></textarea>
 </main>

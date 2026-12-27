@@ -99,20 +99,26 @@ await sheet('actual-size.png', [false, true].flatMap(dark => angles.flatMap(([, 
 
 // ————— Moving pictures —————
 const MS = 30
-async function film(name, action, scale, { dark = false, breed = 0, w = 74, h = 60, from = null } = {}) {
+/** `action` is a deed of the page, or a list of [ms, deed] with `task:` before the state of a task. */
+async function film(name, action, scale, { dark = false, breed = 0, w = 74, h = 60, from = null, ms = 3480 } = {}) {
   const frames = resolve(out, 'frames'); rmSync(frames, { recursive: true, force: true }); mkdirSync(frames)
-  const shots = await page.evaluate(([action, scale, dark, breed, w, h, MS, from]) => {
+  const shots = await page.evaluate(async ([cues, scale, dark, breed, w, h, MS, from, ms]) => {
     zoom(scale); look({ breed, dark })
     const { stage } = pets.find(p => p.kind === 'dog'), list = [], to = document.createElement('canvas'), pen = to.getContext('2d')
     to.width = w*scale; to.height = h*scale
     if (from) stage.point(...from); else stage.leave()
-    for (let n = 0; n < 60; n++) step(MS)
+    // The stage hears of tasks and naps from an observer, which needs a moment of its own.
+    const settle = () => new Promise(done => queueMicrotask(done)), cue = name => name.startsWith('task:') ? work(name.slice(5)) : act(name)
+    work('idle'); await settle()
+    for (let n = 0; n < 100; n++) step(MS)
     const shoot = () => { step(MS); photo(pen, dark, to.width, to.height, scale); list.push(to.toDataURL()) }
     for (let n = 0; n < 12; n++) shoot()
-    act(action)
-    for (let n = 0; n < 116; n++) shoot()
+    for (let t = 0; t < ms; t += MS) {
+      while (cues.length && cues[0][0] <= t) { cue(cues.shift()[1]); await settle() }
+      shoot()
+    }
     return list
-  }, [action, scale, dark, breed, w, h, MS, from])
+  }, [typeof action === 'string' ? [[0, action]] : action, scale, dark, breed, w, h, MS, from, ms])
   shots.forEach((url, i) => writeFileSync(resolve(frames, String(i).padStart(3, '0')+'.png'), Buffer.from(url.split(',')[1], 'base64')))
   encode(name, strip)
 }
@@ -143,6 +149,17 @@ await film('wag-shiba', 'wag', 8, { breed: 4 })
 await film('tilt-beagle', 'tilt', 8, { breed: 7, from: [-60, 10] })
 await film('wag-actual-size', 'wag', 2, { w: 120 })
 await film('tilt-actual-size', 'tilt', 2, { w: 120, from: [-60, 10] })
+// What it does with you, what it does alone, and what it makes of a task.
+await film('pat', 'pat', 8, { ms: 2400 })
+await film('play', 'play', 8, { ms: 3600 })
+await film('shake', 'shake', 8, { ms: 2700 })
+await film('shake-corgi', 'shake', 8, { breed: 5, ms: 2700 })
+await film('sleep', [[0, 'sleep'], [4300, 'dream'], [7600, 'sleep']], 6, { ms: 11400, w: 84 })
+const day = [[0, 'task:running'], [2700, 'task:waiting'], [6000, 'task:failed'], [9000, 'task:done']]
+await film('task', day, 6, { ms: 12600, w: 84, h: 64 })
+await film('task-corgi', day, 6, { ms: 12600, w: 84, h: 64, breed: 5, dark: true })
+await film('task-actual-size', day, 2, { ms: 12600, w: 120 })
+for (const [name, breed] of [['wriggle', 0], ['leap', 4], ['whirl', 7]]) await film(name, name, 8, { breed, ms: 2700, w: 84, h: 64 })
 await browser.close()
 if (errors.length) throw new Error(errors.join('\n'))
 console.log('PASS', out)

@@ -3,7 +3,7 @@
 import { initial, collars } from '../profile.ts'
 import type { Reaction } from '../reactions.ts'
 import { greetings, moods, pulses, reaction, type Beats, type Clip, type Expression, type Greeting, type Mood, type Wave } from './clips.ts'
-import { createRenderer, type Fx, type Renderer } from './gl.ts'
+import { createRenderer, type Face, type Fx, type Renderer } from './gl.ts'
 import { rgb, type Coat } from './look.ts'
 import { party, type Size } from './party.ts'
 import { patience, recover, stance, type Stance } from './stances.ts'
@@ -59,7 +59,7 @@ function current<T>(steps: [number, T][] | undefined, t: number) { return steps?
 function nextChange(c: Clip, e: number) {
   let next = c.ms
   const edge = (ms: number) => { if (ms > e && ms < next) next = ms }
-  for (const beats of [c.head, c.back, c.ear, c.otherEar, c.paw, c.otherPaw, c.pads, c.otherPads, c.tail, c.curl, c.raise, c.eyes] as (Beats | undefined)[]) {
+  for (const beats of [c.head, c.back, c.ear, c.otherEar, c.paw, c.otherPaw, c.pads, c.otherPads, c.tail, c.curl, c.raise, c.eyes, c.worry] as (Beats | undefined)[]) {
     const [from, to] = beats ? around(beats, e) : []
     if (!to) continue
     if (to.some((v, k) => k && (v ?? 0) !== (from?.[k] ?? (beats === c.back && k > 3 ? 1 : 0)))) return 0
@@ -76,13 +76,13 @@ function nextChange(c: Clip, e: number) {
 }
 
 // Gesture offsets, added on top of the sprung skeleton.
-const O = { hx: 0, hy: 1, hr: 2, hyaw: 3, hpitch: 4, bx: 5, broll: 6, bw: 7, bh: 8, earL: 9, foldL: 10, earR: 11, foldR: 12, pawL: 13, pawR: 16, padL: 19, padR: 20, tail: 21, curl: 22, ex: 23, ey: 24, shake: 25, raise: 26, kick: 27, wag: 28, hop: 29, swish: 30, size: 31 }
+const O = { hx: 0, hy: 1, hr: 2, hyaw: 3, hpitch: 4, bx: 5, broll: 6, bw: 7, bh: 8, earL: 9, foldL: 10, earR: 11, foldR: 12, pawL: 13, pawR: 16, padL: 19, padR: 20, tail: 21, curl: 22, ex: 23, ey: 24, shake: 25, raise: 26, kick: 27, wag: 28, hop: 29, swish: 30, worry: 31, size: 32 }
 
 type Slot = 'task' | 'reaction' | 'greeting' | 'ambient' | 'ear' | 'blink'
 type Playing = { clip: Clip, side: number, start: number, from: number, slot: Slot, done?: () => void, reach?: [number, number], rung?: boolean }
 
 export function createStage(el: HTMLElement, animal = feline) {
-  const { poses } = animal
+  const { poses } = animal, manners = animal.manners ?? { stance, recover, party, bed: null }
   let canvas: HTMLCanvasElement | null = null, renderer: Renderer | null = null, absent = false
   const show = 'show' in el.dataset // in the wardrobe
 
@@ -106,7 +106,7 @@ export function createStage(el: HTMLElement, animal = feline) {
   let turning = false, homing = false, turnedAt = 0
   const charm = spring(), squash = spring(), sway = spring(), spin = spring(), tilt = spring()
   const lids = [moods.open.slice(), moods.open.slice()], gaze = { x: 0, y: 0 }
-  const face = { uLid: new Float32Array(8), uIris: new Float32Array(8), uArc: new Float32Array(2), uTongue: 0 }
+  const face: Face = { uLid: new Float32Array(8), uIris: new Float32Array(8), uArc: new Float32Array(2), uTongue: 0 }
   let pointer: Point | null = null, caret: Point | null = null, caretUntil = 0
   let behind = false, wantTurn = 0, movedAt = 0, peekSide = 1, looksAt = 0
   let carryLook = { x: 0, y: 0 }, carrying = false, carryQueued = false
@@ -143,12 +143,12 @@ export function createStage(el: HTMLElement, animal = feline) {
     cut = dirty = true
   }
   function celebrate(slot: Slot, done: () => void, size?: Size) {
-    const { clip, side } = party(size)
+    const { clip, side } = manners.party(size)
     return start(clip, side, slot, done)
   }
   /** Two of the big ones in a row, for a task that took its time. */
   function triumph(done: () => void) {
-    return celebrate('reaction', () => { const { clip, side } = party('big'); begin(clip, side, 'reaction', done) }, 'big')
+    return celebrate('reaction', () => { const { clip, side } = manners.party('big'); begin(clip, side, 'reaction', done) }, 'big')
   }
 
   // The posture of an unfinished task. It gives way to everything else the cat
@@ -163,19 +163,19 @@ export function createStage(el: HTMLElement, animal = feline) {
     posture = next
     window.clearTimeout(timers.knock)
     if (!next) {
-      if (was === 'failed' && !away && !reduced) begin(recover(), 1, 'task')
+      if (was === 'failed' && !away && !reduced) begin(manners.recover(), 1, 'task')
       else { playing = playing.filter(p => p.slot !== 'task'); cut = true }
       return
     }
     const fresh = has('knock')
     if (fresh) { el.removeAttribute('data-knock'); pats = 0 }
-    begin(stance(next, fresh ? 2 : 0), 1, 'task')
+    begin(manners.stance(next, fresh ? 2 : 0), 1, 'task')
     if (reduced) playing.at(-1)!.start = t-1e6
     else if (next === 'waiting') later('knock', patience(pats), knock)
   }
   function knock() {
     if (posture !== 'waiting' || !visible) return
-    start(stance('waiting', 1, true), 1, 'task')
+    start(manners.stance('waiting', 1, true), 1, 'task')
     later('knock', patience(++pats), knock)
   }
   function stop(slot: Slot) {
@@ -270,7 +270,7 @@ export function createStage(el: HTMLElement, animal = feline) {
     const [tx, ty = 0] = (el.style.translate || '0px 0px').split(' ').map(n => parseFloat(n) || 0)
     const [px, py = .5] = air && el.style.transformOrigin ? el.style.transformOrigin.split(' ').map(n => parseFloat(n)/100) : [.5, .5]
     const root = {
-      chest: view.x + chest.x + spin.x + o[O.hyaw]*DEG*.16, hip: view.x + hip.x + spin.x*.8 - o[O.swish]*1.6*DEG, feet: feet.map(yaw => view.x + yaw),
+      chest: view.x + chest.x + spin.x + o[O.hyaw]*DEG*.16, hip: view.x + hip.x + spin.x*.8 - o[O.swish]*1.6*DEG*(animal.rump ?? 1), feet: feet.map(yaw => view.x + yaw),
       x: tx/UNIT, y: (lifted()/(page?.k ?? 1)-ty)/UNIT + Math.max(0, o[O.hop]), roll: -angle, px: px*86-41, py: 84-py*84,
       sway: sway.x + o[O.wag], shake: o[O.shake], tail: (o[O.tail]*1.15 - (air ? css('--tail-swish') : 0))*DEG, curl: o[O.curl], raise: clamp(o[O.raise],0,1),
       drift: reduced ? { x: 0, y: 0 } : drift,
@@ -280,10 +280,12 @@ export function createStage(el: HTMLElement, animal = feline) {
     const turned = Math.max(35*DEG, Math.abs(skull.yaw.x))
     // Ears sit a touch lower on a sleeping or falling cat.
     const droop = (s.napping ? .10 : has('falling') ? .22 : 0) + Math.abs(o[O.shake])*.012
+    // Soft ears are flung the way the head goes.
+    const { swing = 1 } = animal.ear, flap = animal.ear.folded ? o[O.shake]*.028 : 0
     const head = {
       yaw: view.x + clamp(skull.yaw.x + (o[O.hx]*1.7+o[O.hyaw])*DEG, -turned, turned) + spin.x*.6, pitch: skull.pitch.x + (-o[O.hy]*.7+o[O.hpitch])*DEG,
       roll: tilt.x - (o[O.hr] + o[O.shake]*1.15 + o[O.swish]*.9)*DEG,
-      ears: [o[O.earL]*DEG + droop, o[O.foldL], o[O.earR]*DEG + droop, o[O.foldR]],
+      ears: [o[O.earL]*DEG*swing + droop + flap, o[O.foldL]*swing, o[O.earR]*DEG*swing + droop - flap, o[O.foldR]*swing],
     }
     const hind = s.held ? .35 : 0
     const cat = rig.build(out, root, head, {
@@ -345,7 +347,7 @@ export function createStage(el: HTMLElement, animal = feline) {
       add[O.hx] += at(c.head,e,1)*m; add[O.hy] += at(c.head,e,2); add[O.hr] += at(c.head,e,3)*m; add[O.hyaw] += at(c.head,e,4)*m; add[O.hpitch] += at(c.head,e,5)
       add[O.bx] += at(c.back,e,1)*m; add[O.broll] -= at(c.back,e,3)*m; add[O.bw] += at(c.back,e,4,1)-1; add[O.bh] += at(c.back,e,5,1)-1
       add[O.tail] += at(c.tail,e,1)*m; add[O.curl] += at(c.curl,e,1); add[O.raise] += at(c.raise,e,1)
-      add[O.ex] += at(c.eyes,e,1)*m; add[O.ey] += at(c.eyes,e,2)
+      add[O.ex] += at(c.eyes,e,1)*m; add[O.ey] += at(c.eyes,e,2); add[O.worry] += at(c.worry,e,1)
       for (const [dir, ear, paw, pads] of [[m, c.ear, c.paw, c.pads], [-m, c.otherEar, c.otherPaw, c.otherPads]] as const) {
         const [lobe, hand, pad] = dir < 0 ? [O.earL, O.pawL, O.padL] : [O.earR, O.pawR, O.padR], up = -at(paw,e,2), [far, high] = p.reach ?? [1, 1]
         add[lobe] += at(ear,e,1); add[lobe+1] += at(ear,e,2)
@@ -398,7 +400,7 @@ export function createStage(el: HTMLElement, animal = feline) {
     paws(t, dt, s)
     const push = o[O.kick]
     if (push) for (const [i, k] of [[0, push], [1, -push]]) { out[HP+i*3] += k*7; out[HP+i*3+2] += k*3; out[HK+i*4] += k*3 }
-    const swish = o[O.swish]
+    const swish = o[O.swish]*(animal.rump ?? 1)
     if (swish) {
       for (const [i, k] of [[H,1], [M,.55], [C,-.15], [N,-.25], [HEAD,-.35], [HJ,.9], [HJ+4,.9], [HK,.45], [HK+4,.45]]) out[i] += swish*k
       for (let i = TL; i < SIZE; i += 3) out[i] += swish
@@ -558,6 +560,7 @@ export function createStage(el: HTMLElement, animal = feline) {
     const gx = lx*amount*3.0 + o[O.ex]*1.1, gy = ly*amount*2.7 - o[O.ey]*1.1
     gaze.x += (gx-gaze.x)*ease(.034); gaze.y += (gy-gaze.y)*ease(.034)
     let energy = Math.max(Math.abs(gx-gaze.x), Math.abs(gy-gaze.y)), tongue = 0
+    if (animal.manners) face.uWorry = clamp(o[O.worry],0,1)
     for (const p of playing) tongue = current(p.clip.tongue, t-p.start) ?? tongue
     if (tongue < 0 || face.uTongue < 0) {
       // The jaw takes a moment, the tongue does not.
@@ -619,7 +622,7 @@ export function createStage(el: HTMLElement, animal = feline) {
   // Ambient states arrive as attributes from mascot.ts and winterCatCarry.ts.
   const states: Record<string, (on: boolean) => void> = {
     held() {}, falling() {}, grip() {}, carry() {}, task() {},
-    napping(on) { settledAsleep = false; if (on) asleepAt = now(); else stop('ambient') },
+    napping(on) { settledAsleep = false; if (on) { asleepAt = now(); if (manners.bed && !reduced) start(manners.bed(), 1, 'ambient') } else stop('ambient') },
     thinking(on) { thinking = on },
     'paw-at-status': work,
     landed(on) { if (on) squash.v -= 5.5 },
@@ -707,7 +710,7 @@ export function createStage(el: HTMLElement, animal = feline) {
       if (name === 'begin' && posture === 'failed') clip.raise = [[120,0],[620,1],[900,1],[1200,0]]
       return start(clip, name === 'return' ? -1 : side, 'reaction', done)
     },
-    act(clip: Clip, side = 1) { return start(clip, side, 'reaction') },
+    act(clip: Clip, side = 1, done?: () => void) { return start(clip, side, 'reaction', done) },
     stopReaction() { stop('reaction') },
     greet(name: Greeting, side: number, done: () => void) {
       return name === 'delighted' ? celebrate('greeting', done) : start(greetings[name], side, 'greeting', done)

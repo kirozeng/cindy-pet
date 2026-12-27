@@ -35,6 +35,8 @@ export type Clip = {
   charm?: [number, number]                   // time and strength of the push on bell, bow or scarf
   /** 1 shows the tongue, -1 opens the mouth wide. */
   tongue?: [number, number][]
+  /** 1 draws the brows of an animal that has any up in the middle. */
+  worry?: [number, number][]
   /** The paw goes for the spot that was touched. Beats are written for 20 out, 34 up. */
   bat?: boolean
   /** Turn the same way whichever side was touched. */
