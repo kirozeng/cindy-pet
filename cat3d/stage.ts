@@ -4,11 +4,11 @@ import { initial, collars } from '../profile.ts'
 import type { Reaction } from '../reactions.ts'
 import { greetings, moods, pulses, reaction, type Beats, type Clip, type Expression, type Greeting, type Mood, type Wave } from './clips.ts'
 import { createRenderer, type Fx, type Renderer } from './gl.ts'
-import { lookOf, rgb, type Coat } from './look.ts'
+import { rgb, type Coat } from './look.ts'
 import { party, type Size } from './party.ts'
 import { patience, recover, stance, type Stance } from './stances.ts'
 import { DEG, clamp, dot, size, smooth, wrap, type V3 } from './math.ts'
-import { C, FP, FS, H, HEAD, HJ, HK, HP, M, N, SIZE, TL, createRig, poses, type PoseName } from './rig.ts'
+import { C, FP, FS, H, HEAD, HJ, HK, HP, M, N, SIZE, TL, cat as feline, createRig, type PoseName } from './rig.ts'
 
 const UNIT = 38 / 86                       // CSS px per cat unit
 const ORIGIN_X = 41 * UNIT                 // ledge origin inside the 38 px mascot box
@@ -67,7 +67,7 @@ function nextChange(c: Clip, e: number) {
   }
   for (const steps of [c.face, c.near, c.far, c.pose, c.turn, c.lead, c.tongue] as ([number, unknown][] | undefined)[]) for (const [ms] of steps ?? []) edge(ms)
   c.own?.forEach(edge)
-  for (const [from, ms] of [...[c.shake, c.kick, c.wag].map(wave => wave && [wave.at, wave.ms]), ...c.hop ?? [], c.shed && [c.shed[0], 1200*c.shed[2]]].filter(span => !!span)) {
+  for (const [from, ms] of [...[c.shake, c.kick, c.wag, c.swish].map(wave => wave && [wave.at, wave.ms]), ...c.hop ?? [], c.shed && [c.shed[0], 1200*c.shed[2]]].filter(span => !!span)) {
     if (e >= from && e < from+ms) return 0
     edge(from)
   }
@@ -76,17 +76,18 @@ function nextChange(c: Clip, e: number) {
 }
 
 // Gesture offsets, added on top of the sprung skeleton.
-const O = { hx: 0, hy: 1, hr: 2, hyaw: 3, hpitch: 4, bx: 5, broll: 6, bw: 7, bh: 8, earL: 9, foldL: 10, earR: 11, foldR: 12, pawL: 13, pawR: 16, padL: 19, padR: 20, tail: 21, curl: 22, ex: 23, ey: 24, shake: 25, raise: 26, kick: 27, wag: 28, hop: 29, size: 30 }
+const O = { hx: 0, hy: 1, hr: 2, hyaw: 3, hpitch: 4, bx: 5, broll: 6, bw: 7, bh: 8, earL: 9, foldL: 10, earR: 11, foldR: 12, pawL: 13, pawR: 16, padL: 19, padR: 20, tail: 21, curl: 22, ex: 23, ey: 24, shake: 25, raise: 26, kick: 27, wag: 28, hop: 29, swish: 30, size: 31 }
 
 type Slot = 'task' | 'reaction' | 'greeting' | 'ambient' | 'ear' | 'blink'
 type Playing = { clip: Clip, side: number, start: number, from: number, slot: Slot, done?: () => void, reach?: [number, number], rung?: boolean }
 
-export function createStage(el: HTMLElement) {
+export function createStage(el: HTMLElement, animal = feline) {
+  const { poses } = animal
   let canvas: HTMLCanvasElement | null = null, renderer: Renderer | null = null, absent = false
   const show = 'show' in el.dataset // in the wardrobe
 
-  const rig = createRig()
-  let look = lookOf(initial, false), collar = collars.indexOf(initial.collar)
+  const rig = createRig(animal)
+  let look = animal.look(initial, false), collar = collars.indexOf(initial.collar)
   let visible = false, reduced = false, frame = 0, last = 0, dirty = true
   const value = Float64Array.from(poses.sit), speed = new Float64Array(SIZE), goal = new Float64Array(SIZE), out = new Float64Array(SIZE)
   // Shoulders lead, hips follow, limbs in between.
@@ -269,7 +270,7 @@ export function createStage(el: HTMLElement) {
     const [tx, ty = 0] = (el.style.translate || '0px 0px').split(' ').map(n => parseFloat(n) || 0)
     const [px, py = .5] = air && el.style.transformOrigin ? el.style.transformOrigin.split(' ').map(n => parseFloat(n)/100) : [.5, .5]
     const root = {
-      chest: view.x + chest.x + spin.x + o[O.hyaw]*DEG*.16, hip: view.x + hip.x + spin.x*.8, feet: feet.map(yaw => view.x + yaw),
+      chest: view.x + chest.x + spin.x + o[O.hyaw]*DEG*.16, hip: view.x + hip.x + spin.x*.8 - o[O.swish]*1.6*DEG, feet: feet.map(yaw => view.x + yaw),
       x: tx/UNIT, y: (lifted()/(page?.k ?? 1)-ty)/UNIT + Math.max(0, o[O.hop]), roll: -angle, px: px*86-41, py: 84-py*84,
       sway: sway.x + o[O.wag], shake: o[O.shake], tail: (o[O.tail]*1.15 - (air ? css('--tail-swish') : 0))*DEG, curl: o[O.curl], raise: clamp(o[O.raise],0,1),
       drift: reduced ? { x: 0, y: 0 } : drift,
@@ -281,7 +282,7 @@ export function createStage(el: HTMLElement) {
     const droop = (s.napping ? .10 : has('falling') ? .22 : 0) + Math.abs(o[O.shake])*.012
     const head = {
       yaw: view.x + clamp(skull.yaw.x + (o[O.hx]*1.7+o[O.hyaw])*DEG, -turned, turned) + spin.x*.6, pitch: skull.pitch.x + (-o[O.hy]*.7+o[O.hpitch])*DEG,
-      roll: tilt.x - (o[O.hr] + o[O.shake]*1.15)*DEG,
+      roll: tilt.x - (o[O.hr] + o[O.shake]*1.15 + o[O.swish]*.9)*DEG,
       ears: [o[O.earL]*DEG + droop, o[O.foldL], o[O.earR]*DEG + droop, o[O.foldR]],
     }
     const hind = s.held ? .35 : 0
@@ -312,7 +313,7 @@ export function createStage(el: HTMLElement) {
     if (s.name === 'sit') {
       // Seen from the side the back is one round arc, from the shoulders to the tail.
       // Chest and neck stay where they are: the collar hangs there, right under the chin.
-      const k = smooth(.70, .97, Math.abs(Math.sin(view.x + hip.x)))
+      const k = animal.arch*smooth(.70, .97, Math.abs(Math.sin(view.x + hip.x)))
       goal[M+1] -= 3*k; goal[M+2] -= 2*k; goal[H+1] += k; goal[H+2] += .5*k
     }
     if (s.name === 'hug' && touch) {
@@ -352,6 +353,7 @@ export function createStage(el: HTMLElement) {
         add[pad] += at(pads,e,1)
       }
       add[O.shake] += swing(c.shake,e,.16,.45); add[O.kick] += swing(c.kick,e,.12,.85); add[O.wag] += swing(c.wag,e,.12,.85)*m
+      if (c.swish) { add[O.swish] += swing(c.swish,e,.16,.72)*m; add[O.tail] -= 10*swing(c.swish,e-50,.16,.72)*m }
       for (const [at, ms, high] of c.hop ?? []) if (e > at && e < at+ms) { const u = (e-at)/ms; add[O.hop] += 4*u*(1-u)*high }
       if (c.charm && e >= c.charm[0] && !p.rung) { p.rung = true; charm.v += 9*c.charm[1]*m }
     }
@@ -396,6 +398,11 @@ export function createStage(el: HTMLElement) {
     paws(t, dt, s)
     const push = o[O.kick]
     if (push) for (const [i, k] of [[0, push], [1, -push]]) { out[HP+i*3] += k*7; out[HP+i*3+2] += k*3; out[HK+i*4] += k*3 }
+    const swish = o[O.swish]
+    if (swish) {
+      for (const [i, k] of [[H,1], [M,.55], [C,-.15], [N,-.25], [HEAD,-.35], [HJ,.9], [HJ+4,.9], [HK,.45], [HK+4,.45]]) out[i] += swish*k
+      for (let i = TL; i < SIZE; i += 3) out[i] += swish
+    }
     if (s.held || s.falling) {
       const y = (name: string) => parseFloat(el.style.getPropertyValue(name).split(' ')[1]) || 0
       const kick = s.held ? clamp((y('--hind-r')-y('--hind-l'))/4, -1, 1) : 0, l = Math.max(0,kick), r = Math.max(0,-kick)
@@ -565,7 +572,7 @@ export function createStage(el: HTMLElement) {
         lid[k] += d*ease(k < 4 ? .030 : .055)
         energy = Math.max(energy, Math.abs(d))
       })
-      const [wide, upper, lower, open, irisX, irisY] = lid
+      const [wide, upper, lower, open, irisX, irisY] = animal.eye(lid)
       if (!want[3]) face.uArc[i] = mood === 'smile' ? -1 : 1
       face.uLid.set([wide*1.12, upper*1.12, lower*1.12, open], i*4)
       // Keep the pupil inside narrowed lids.
@@ -640,7 +647,7 @@ export function createStage(el: HTMLElement) {
   /** Paints on a new canvas, if the browser grants one. */
   function connect() {
     const next = document.createElement('canvas'), begin = () => {
-      try { renderer = createRenderer(next) } catch (error) { renderer = null; if (!absent && !next.getContext('webgl2')?.isContextLost()) console.warn(error) }
+      try { renderer = createRenderer(next, animal.shader) } catch (error) { renderer = null; if (!absent && !next.getContext('webgl2')?.isContextLost()) console.warn(error) }
       if (renderer) { window.clearTimeout(timers.retry); page = null; appear(true) }
       return !!renderer
     }
@@ -666,7 +673,7 @@ export function createStage(el: HTMLElement) {
     coat(cat: Coat, dark: boolean) {
       const next = collars.indexOf(cat.collar)
       if (next !== collar) charm.v += 7 // put on with a swing
-      look = lookOf(cat, dark); collar = next; wake()
+      look = animal.look(cat, dark); collar = next; wake()
     },
     front() { homing = true; wake() },
     /** Turns the seat by hand, in radians. Without an angle it is let go. */
@@ -700,6 +707,7 @@ export function createStage(el: HTMLElement) {
       if (name === 'begin' && posture === 'failed') clip.raise = [[120,0],[620,1],[900,1],[1200,0]]
       return start(clip, name === 'return' ? -1 : side, 'reaction', done)
     },
+    act(clip: Clip, side = 1) { return start(clip, side, 'reaction') },
     stopReaction() { stop('reaction') },
     greet(name: Greeting, side: number, done: () => void) {
       return name === 'delighted' ? celebrate('greeting', done) : start(greetings[name], side, 'greeting', done)

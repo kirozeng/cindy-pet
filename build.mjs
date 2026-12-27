@@ -98,5 +98,8 @@ const demoData = JSON.stringify({ pages: { '3d': pet3d, svg: pet }, presets: new
   sdk: 'data:text/javascript;base64,' + (await readFile(resolve(root, 'node_modules', sdk, 'dist/src/app-with-deps.js'))).toString('base64') }).replaceAll('<', '\\u003c')
 const demoScript = await readFile(resolve(root, 'cat3d/demo.js'), 'utf8'), demoPage = await readFile(resolve(root, 'cat3d/demo.html'), 'utf8')
 await writeFile(resolve(dist, 'cat3d', 'demo.html'), demoPage.replace('__DATA__', () => demoData).replace('__SCRIPT__', () => demoScript.replace(/<\/script/gi, '<\\/script')))
+// 猫狗并排的开发页，不进包。
+const { outputFiles: [{ text: pets }] } = await build({ entryPoints: [resolve(root, 'cat3d/pets.ts')], bundle: true, minify: true, format: 'iife', target: 'es2022', write: false })
+await writeFile(resolve(dist, 'cat3d', 'pets.html'), (await readFile(resolve(root, 'cat3d/pets.html'), 'utf8')).replace('__SCRIPT__', () => pets.replace(/<\/script/gi, '<\\/script')))
 
 await writeFile(resolve(dist, 'cindy-pet-playground.html'), await page('playground.tsx'))

@@ -50,6 +50,8 @@ export type Clip = {
   kick?: Wave
   /** The rump goes from side to side. */
   wag?: Wave
+  /** Wags from the hips, which drag the tail along. The feet stay put. */
+  swish?: Wave
   /** Leaves the ground: when, how long, how high. */
   hop?: [at: number, ms: number, high: number][]
   /** Turns count from where the cat was facing, on around the side of the touch. */

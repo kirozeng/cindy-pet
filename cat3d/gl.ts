@@ -4,7 +4,7 @@
 // Everything is drawn in "cat units": the 86 × 84 space of the SVG cat, y up,
 // origin on the ledge. Orthographic, so the head never changes size.
 export const STRIDE = 11 // position 3, normal 3, material-space 3, material, detail
-export const MAX_VERTS = 9000
+export const MAX_VERTS = 10000
 
 type Uniforms = Record<string, number | ArrayLike<number>>
 /** Shader inputs by name: the coat changes when the cat is dressed, the face every frame. */
@@ -43,6 +43,30 @@ uniform vec3 uPal[13]; uniform int uPattern;
 uniform vec3 uEye, uPupil, uInk, uNose; uniform float uEyeRim, uGloss, uShade, uSheen, uTongue;
 uniform vec4 uLid[2]; uniform vec4 uIris[2]; uniform float uArc[2];
 float cover(float d){ return clamp(.5 - d/max(fwidth(d),1e-4), 0., 1.); }
+#ifdef DOG
+const vec2 EYE = vec2(10.4, 4.6), TILT = vec2(1., 0.);
+// Palette: 0 head, 1 muzzle, blaze and belly, 2 brows, 3 ears, 4 saddle.
+vec3 faceCoat(vec3 p, vec3 base){
+  float w = p.y>1. ? mix(2.0, 5.2, smoothstep(4.,21.,p.y)) : mix(2.0, 9., smoothstep(1.,-9.,p.y));
+  base = mix(base, uPal[2], cover(length((vec2(abs(p.x),p.y)-vec2(8.6,14.6))/vec2(1.25,1.))-2.1)*step(0.,p.z));
+  return mix(base, uPal[1], cover(abs(p.x)-w)*step(0.,p.z));
+}
+vec3 bodyCoat(vec3 tube, vec3 base){
+  float a = abs(atan(tube.y,tube.z)/3.14159); // 0 along the back, 1 under the belly
+  base = mix(base, uPal[4], cover(a-.50+.30*smoothstep(.55,.95,tube.x)));
+  return mix(base, uPal[1], cover(.66-a-.16*smoothstep(.4,.7,tube.x)));
+}
+// The nose is solid. Below it the mouth curls up on both sides and runs back along the lips.
+vec3 snout(vec3 p){
+  float x = abs(p.x), y = p.y+12.7;
+  float lip = y + 1.6*sin(min(x,7.6)/7.6*3.14159) - .17*max(0.,28.5-p.z);
+  float d = min(max(abs(lip)-.6, 18.-p.z), max(x-.6, max(y-5., -y)));
+  vec3 col = uPal[1];
+  if(uTongue>.01) col = mix(col, vec3(.91,.51,.55), uTongue*cover(max(length((p.xy-vec2(0.,-15.6))/vec2(1.,1.25))-3.1, lip)));
+  return mix(col, uInk, cover(d)*step(15.,p.z));
+}
+#else
+const vec2 EYE = vec2(11.6, 3.2), TILT = vec2(.990, .139); // the ovals lean outwards
 // Stripes, bib and patches live in head space, so they turn with the skull.
 vec3 faceCoat(vec3 p, vec3 base){
   if(uPattern==1){
@@ -89,11 +113,12 @@ vec3 bodyCoat(vec3 tube, vec3 base){
   }
   return base;
 }
+#endif
 vec3 eyes(vec3 col, vec3 p){
   for(int i=0;i<2;i++){
     float side = i==0?-1.:1.;
-    vec2 q = p.xy - vec2(side*11.6, 3.2);
-    float c=.990, s=.139*side; q = vec2(c*q.x + s*q.y, -s*q.x + c*q.y); // outward tilt of the ovals
+    vec2 q = p.xy - vec2(side*EYE.x, EYE.y);
+    float c=TILT.x, s=TILT.y*side; q = vec2(c*q.x + s*q.y, -s*q.x + c*q.y);
     vec4 lid = uLid[i];
     if(lid.w>.24){
       // Two half ovals that share a width: upper and lower lid.
@@ -105,6 +130,9 @@ vec3 eyes(vec3 col, vec3 p){
       vec2 pq = (q-k.xy)/k.zw;
       eye = mix(eye, uPupil, cover((length(pq)-1.)*min(k.z,k.w)));
       if(uGloss>.01) eye = mix(eye, vec3(1.,.98,.94), cover(length(q-vec2(-3.2,3.6))-1.2));
+#ifdef DOG
+      eye = mix(eye, vec3(1.,.98,.94), cover(length(pq-vec2(-.34,.42))*k.z-1.25));
+#endif
       col = mix(col, eye, cover(d));
     } else {
       // Closed: one round-ended stroke. Exact distance to a shallow arc.
@@ -115,6 +143,7 @@ vec3 eyes(vec3 col, vec3 p){
       col = mix(col, uInk, cover(d));
     }
   }
+#ifndef DOG
   vec2 n = p.xy - vec2(0.,-5.3);
   float tri = max(abs(n.x)*.80 + (-n.y)*.62 - 1.55, n.y-.95);
   col = mix(col, uNose, cover(tri-.35));
@@ -125,12 +154,19 @@ vec3 eyes(vec3 col, vec3 p){
     float hole = cover(length(m/vec2(3.3*(.6+.4*o),3.9*o+.2))*3.-3.);
     col = mix(col, mix(vec3(.36,.12,.15), vec3(.91,.51,.55), cover(length((m+vec2(0.,2.7*o))/vec2(1.15,1.))-2.2*o)), hole);
   }
+#endif
   return col;
 }
 void main(){
   vec3 n = normalize(vNor), col;
   int m = vMat;
   if(m==0) col = bodyCoat(vUv, uPal[0]);
+#ifdef DOG
+  else if(m==1 && vDetail>.5) col = snout(vUv);
+  else if(m==2) col = uPal[3];
+  else if(m==3) col = vDetail<0. ? mix(uPal[0], uPal[1], cover(vUv.x-.5)) : uPal[1]; // hind, front
+  else if(m==4) col = mix(uPal[4], uPal[1], cover(.62-vUv.x));
+#endif
   else if(m==1){ col = faceCoat(vUv, uPal[0]); if(vUv.z>0.) col = eyes(col, vUv); }
   else if(m==2){ // ears, inner surface slightly warmer
     vec3 side = uPattern>=3 ? (vUv.x<0.?uPal[3]:uPal[4]) : uPal[0];
@@ -215,7 +251,8 @@ void main(){ vec2 a=vP-uSeg.xy, b=uSeg.zw-uSeg.xy; if(uSoft>0.) a.y*=uSoft; floa
   float d=length(a-b*h)-uR; float c=uSoft>0.?pow(smoothstep(0.,-uR,d),1.2):clamp(.5-d/max(fwidth(d),1e-4),0.,1.);
   c*=uTint.a; oColor=vec4(uTint.rgb*c,c); }`
 
-export function createRenderer(canvas: HTMLCanvasElement) {
+/** `define` picks the markings and features of an animal, the cat's by default. */
+export function createRenderer(canvas: HTMLCanvasElement, define = '') {
   const gl = canvas.getContext('webgl2', { antialias: false, depth: false, powerPreference: 'low-power' })
   if (!gl) return null
   const program = (vs: string, fs: string) => {
@@ -241,7 +278,7 @@ export function createRenderer(canvas: HTMLCanvasElement) {
       for (const group of groups) for (const name in group) { const v = group[name]; set[name](typeof v === 'number' ? [v] : v as number[]) }
     }
   }
-  const scene = program(sceneVs, sceneFs), post = program(postVs, postFs), fx = program(fxVs, fxFs)
+  const scene = program(sceneVs, sceneFs.replace('\n', '\n' + define)), post = program(postVs, postFs), fx = program(fxVs, fxFs)
 
   const sceneVao = gl.createVertexArray(), vbo = gl.createBuffer()
   gl.bindVertexArray(sceneVao)

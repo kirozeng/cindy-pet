@@ -1,0 +1,121 @@
+// Pictures and moving pictures of the cat and the dog, from the development page with a clock of its own.
+// node tests/pets.mjs [out], after a build. Needs ffmpeg. With --strip it also writes contact sheets of every third frame.
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { build } from 'esbuild'
+import { chromium } from 'playwright-core'
+
+const dist = resolve(import.meta.dirname, '../dist'), out = resolve(process.argv.slice(2).find(a => !a.startsWith('--')) ?? resolve(dist, 'dog')), strip = process.argv.includes('--strip')
+mkdirSync(out, { recursive: true })
+const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' })
+const page = await browser.newPage({ viewport: { width: 390, height: 760 }, deviceScaleFactor: 2, reducedMotion: 'no-preference' }), errors = []
+page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
+await page.addInitScript(() => {
+  let now = 1000, id = 0, frames = new Map()
+  const timers = new Map()
+  performance.now = () => now; Math.random = () => .5
+  window.requestAnimationFrame = fn => { frames.set(++id, fn); return id }; window.cancelAnimationFrame = key => frames.delete(key)
+  window.setTimeout = (fn, ms = 0) => { timers.set(++id, [now+ms, fn]); return id }; window.clearTimeout = key => timers.delete(key)
+  window.step = ms => {
+    now += ms
+    for (const [key, [at, fn]] of [...timers]) if (at <= now) { timers.delete(key); fn() }
+    const due = [...frames.values()]; frames = new Map(); for (const fn of due) fn(now)
+  }
+})
+await page.goto(pathToFileURL(resolve(dist, 'cat3d/pets.html')).href)
+await page.evaluate(() => {
+  const size = document.createElement('style'); document.head.append(size)
+  window.LEDGE = 14 // CSS pixels of the chat below the ledge
+  window.shades = { false: ['#f6f5f2', '#ebeae6', '#deddd8', '#6b6972'], true: ['#1f2028', '#282931', '#3b3c46', '#a5a3ae'] }
+  window.ground = (pen, dark, x, y, w, h, scale) => {
+    const [page, floor, line] = shades[dark], ledge = y+h-LEDGE*scale
+    for (const [color, top, tall] of [[page, y, h], [floor, ledge, y+h-ledge], [line, ledge, Math.max(1, scale/3)]]) { pen.fillStyle = color; pen.fillRect(x, top, w, tall) }
+  }
+  /** Shows the big dog at exactly `scale` device pixels per CSS pixel of the chat. */
+  window.zoom = scale => {
+    show('dog'); const w = 38*scale/devicePixelRatio
+    size.textContent = `.big{--size:${w}px !important;width:${w*2.6}px;height:${w*2.2}px}`
+    dispatchEvent(new Event('resize'))
+  }
+  window.photo = (pen, dark, w, h, scale) => {
+    const { el } = pets.find(p => p.kind === 'dog'), canvas = el.parentElement.querySelector('canvas'), box = el.getBoundingClientRect(), room = canvas.getBoundingClientRect(), k = devicePixelRatio
+    ground(pen, dark, 0, 0, w, h, scale)
+    pen.drawImage(canvas, Math.round(w/2-20*scale-(box.x-room.x)*k), Math.round(h-LEDGE*scale-(box.bottom-room.y)*k))
+  }
+})
+const save = (name, url) => writeFileSync(resolve(out, name), Buffer.from(url.split(',')[1], 'base64'))
+
+// ————— Side by side: three angles, on light and dark —————
+const { outputFiles: [{ text: studio }] } = await build({ bundle: true, write: false, format: 'iife', stdin: { resolveDir: resolve(import.meta.dirname, '../cat3d'), loader: 'ts', contents: `
+  import { createRenderer } from './gl.ts'
+  import { createRig, cat } from './rig.ts'
+  import { coats, dog } from './dog.ts'
+  import { moods } from './clips.ts'
+  import { DEG } from './math.ts'
+  import { collars, presets } from '../profile.ts'
+  const studios = Object.fromEntries(Object.entries({ cat: [cat, presets], dog: [dog, coats] }).map(([kind, [animal, all]]) => {
+    const canvas = document.createElement('canvas')
+    return [kind, { animal, all, canvas, renderer: createRenderer(canvas, animal.shader), rig: createRig(animal) }]
+  }))
+  /** One pet sitting still: angles of the body and of the head in degrees, unit in pixels per cat unit. */
+  window.still = (kind, coat, [body, yaw], dark, w, h, unit, x, y) => {
+    const { animal, all, canvas, renderer, rig } = studios[kind], [wide, upper, lower, open, irisX, irisY] = animal.eye(moods.open)
+    const eye = [wide*1.12, upper*1.12, lower*1.12, open], iris = [0, 0, irisX*1.14, irisY*1.14]
+    const root = { chest: body*DEG, hip: body*DEG, feet: new Float64Array(4).fill(body*DEG), x: 0, y: 0, roll: 0, px: 0, py: 0, sway: 0, shake: 0, tail: 0, curl: 0, raise: 0, drift: { x: 0, y: 0 } }
+    const { mesh, verts, indices } = rig.build(animal.poses.sit, root, { yaw: yaw*DEG, pitch: 0, roll: 0, ears: [0, 0, 0, 0] }, { collar: collars.indexOf(all[coat].collar), bell: 0, bow: 0, scarf: 0, pads: [0, 0, 0, 0] }, 0, 0)
+    renderer.draw(mesh, verts, indices, animal.look(all[coat], dark), { uLid: Float32Array.from([...eye, ...eye]), uIris: Float32Array.from([...iris, ...iris]), uArc: new Float32Array(2), uTongue: 0 }, w, h, 1, unit, x, h-y, [], [])
+    return canvas
+  }` } })
+await page.addScriptTag({ content: studio })
+const angles = [['四分之三', [-40, -9]], ['正面', [0, 0]], ['侧面', [-85, -80]]]
+const pets = [['cat', 0], ['cat', 2], ['dog', 0], ['dog', 1], ['dog', 2]]
+/** Cells: kind, coat, angles, dark, title. `scale` is picture pixels per CSS pixel of the chat. */
+const sheet = async (name, cells, columns, w, h, scale) => save(name, await page.evaluate(([cells, columns, w, h, scale]) => {
+  const to = document.createElement('canvas'), pen = to.getContext('2d')
+  to.width = columns*w; to.height = Math.ceil(cells.length/columns)*h
+  cells.forEach(([kind, coat, angle, dark, title], i) => {
+    const x = i%columns*w, y = Math.floor(i/columns)*h
+    ground(pen, dark, x, y, w, h, scale)
+    pen.drawImage(still(kind, coat, angle, dark, w, h, 38/86*scale, w/2-2*scale, h-LEDGE*scale), x, y)
+    if (title) { pen.fillStyle = shades[dark][3]; pen.font = '500 26px -apple-system, "PingFang SC"'; pen.fillText(title, x+20, y+42) }
+  })
+  return to.toDataURL()
+}, [cells, columns, w, h, scale]))
+for (const dark of [false, true])
+  await sheet('large-'+(dark ? 'dark' : 'light')+'.png', pets.flatMap(([kind, coat], i) => angles.map(([title, angle]) => [kind, coat, angle, dark, i ? '' : title])), 3, 360, 320, 5)
+// Two pixels here are one of the chat, as on any sharp screen.
+await sheet('actual-size.png', [false, true].flatMap(dark => angles.flatMap(([, angle]) => pets.map(([kind, coat]) => [kind, coat, angle, dark]))), 5, 144, 124, 2)
+
+// ————— Moving pictures —————
+const MS = 30
+async function film(name, action, scale, { dark = false, coat = 0, w = 74, h = 60, from = null } = {}) {
+  const frames = resolve(out, 'frames'); rmSync(frames, { recursive: true, force: true }); mkdirSync(frames)
+  const shots = await page.evaluate(([action, scale, dark, coat, w, h, MS, from]) => {
+    zoom(scale); look({ coat, dark })
+    const { stage } = pets.find(p => p.kind === 'dog'), list = [], to = document.createElement('canvas'), pen = to.getContext('2d')
+    to.width = w*scale; to.height = h*scale
+    if (from) stage.point(...from); else stage.leave()
+    for (let n = 0; n < 60; n++) step(MS)
+    const shoot = () => { step(MS); photo(pen, dark, to.width, to.height, scale); list.push(to.toDataURL()) }
+    for (let n = 0; n < 12; n++) shoot()
+    act(action)
+    for (let n = 0; n < 116; n++) shoot()
+    return list
+  }, [action, scale, dark, coat, w, h, MS, from])
+  shots.forEach((url, i) => writeFileSync(resolve(frames, String(i).padStart(3, '0')+'.png'), Buffer.from(url.split(',')[1], 'base64')))
+  const ffmpeg = (...args) => execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', '100/3', '-i', resolve(frames, '%03d.png'), ...args])
+  ffmpeg('-vf', 'split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=none', '-loop', '0', resolve(out, name+'.gif'))
+  if (strip) ffmpeg('-vf', "select='not(mod(n,3))',scale=260:-1,tile=8x6", '-frames:v', '1', resolve(out, name+'-strip.png'))
+  rmSync(frames, { recursive: true })
+}
+for (const dark of [false, true]) {
+  await film(dark ? 'wag-dark' : 'wag', 'wag', 8, { dark })
+  await film(dark ? 'tilt-dark' : 'tilt', 'tilt', 8, { dark, from: [-60, 10] })
+}
+await film('wag-actual-size', 'wag', 2, { w: 120 })
+await film('tilt-actual-size', 'tilt', 2, { w: 120, from: [-60, 10] })
+await browser.close()
+if (errors.length) throw new Error(errors.join('\n'))
+console.log('PASS', out)

@@ -4,11 +4,11 @@ import { moods } from './clips.ts'
 import { createRenderer } from './gl.ts'
 import { lookOf, type Coat } from './look.ts'
 import { DEG } from './math.ts'
-import { createRig, poses } from './rig.ts'
+import { cat, createRig, poses } from './rig.ts'
 
 // One hidden canvas draws every still picture and hands out copies.
 function createStudio() {
-  const canvas = document.createElement('canvas'), renderer = createRenderer(canvas), rig = createRig()
+  const canvas = document.createElement('canvas'), renderer = createRenderer(canvas), rig = createRig(cat)
   if (!renderer) return null
   const [wide, upper, lower, open, irisX, irisY] = moods.open, eye = [wide*1.12, upper*1.12, lower*1.12, open], iris = [0, 0, irisX*1.14, irisY*1.14]
   const face = { uLid: Float32Array.from([...eye, ...eye]), uIris: Float32Array.from([...iris, ...iris]), uArc: new Float32Array(2), uTongue: 0 }
