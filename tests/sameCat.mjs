@@ -1,6 +1,6 @@
 // Is the cat still the same cat? Two builds of the chat page get the same events, clock and
 // random numbers. Every pixel of every frame they paint must agree.
-// node tests/sameCat.mjs <pet.html of the other build> [seed]
+// node tests/sameCat.mjs <pet.html of the other build> [seed], with PET=dog for the dog
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { lab, pages } from './cat3dLab.mjs'
@@ -9,6 +9,9 @@ const [other, seed = '1'] = process.argv.slice(2)
 const record = `<script>{
   let state = ${Number(seed)}
   Math.random = () => { state = state+0x6D2B79F5 | 0; let t = Math.imul(state^state>>>15, 1|state); t = t+Math.imul(t^t>>>7, 61|t)^t; return ((t^t>>>14)>>>0)/4294967296 }
+  // Libraries draw numbers of their own while they load. The pet's begin with its canvas.
+  const context = HTMLCanvasElement.prototype.getContext
+  HTMLCanvasElement.prototype.getContext = function (...a) { state = ${Number(seed)}; return context.apply(this, a) }
   window.film = []
   // A clock that only moves when told to, so that both pages are always at the same moment.
   let now = 1000, id = 0, due = new Map()
@@ -38,7 +41,10 @@ const page3d = pages['3d']
 pages['3d'] = () => page3d().replace('<head>', '<head>'+record)
 pages.other = () => readFileSync(other, 'utf8').replace('<head>', '<head>'+record)
 
-const { presets } = await import('../profile.ts')
+const profiles = await import('../profile.ts')
+// Five dogs, no two alike in any part.
+const dogs = Array.from({ length: 5 }, (_, i) => ({ pet: 'dog', ...Object.fromEntries(Object.entries({ dogEars: 'dogEars', dogTail: 'dogTails', dogHair: 'dogHairs', dogPattern: 'dogPatterns', dogFur: 'dogFurs', dogAccent: 'dogAccents', dogCollar: 'collars' }).map(([key, list]) => [key, profiles[list][i % profiles[list].length]])) }))
+const presets = process.env.PET === 'dog' ? dogs : profiles.presets
 const night = Number(seed) % 2 === 1, cells = presets.flatMap((profile, i) => ['other', '3d'].map(kind => ({ kind, profile, dark: i % 2 === (night ? 1 : 0) })))
 const l = await lab(cells, { columns: 4 }), { all, inside, page } = l
 const settle = () => page.waitForTimeout(12), pass = async ms => {

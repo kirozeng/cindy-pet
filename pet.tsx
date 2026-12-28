@@ -1,11 +1,8 @@
-import { createRoot } from 'react-dom/client'
-import { flushSync } from 'react-dom'
 import { createPerch, type Perch } from './perch.ts'
 import { bridge } from './bridge.ts'
 import { initial, type Profile } from './profile.ts'
 import { createProfileReader, sameProfile } from './profileSync.ts'
-import { WinterCatArt } from './WinterCatArt.tsx'
-import { useDark } from './useDark.ts'
+import { outfit } from './outfit.tsx'
 import { mascot } from './mascot.ts'
 import { winterCatCarry } from './winterCatCarry.ts'
 import { copyFor, type LocaleCode } from './locale.ts'
@@ -14,9 +11,6 @@ import { activityOf } from './task.ts'
 import './winter.css'
 import './pet.css'
 
-function Cat({ cat }: { cat: Profile }) {
-  return <span className="winter-mascot"><WinterCatArt cat={cat} dark={useDark()}/></span>
-}
 const mount = document.getElementById('app')!
 // The surface is initially at 28% and has no idle-position acknowledgement.
 // Never paint the default cat while a different perch is being read.
@@ -35,9 +29,11 @@ function present() {
   // Yield that frame, then present. No change to input or drag timing.
   firstPaint=requestAnimationFrame(()=>{firstPaint=requestAnimationFrame(reveal)})
 }
-const root = createRoot(mount)
-flushSync(() => root.render(<Cat cat={initial}/>))
-const body = mount.querySelector<HTMLElement>('.winter-mascot')!
+const body = document.createElement('span')
+body.className = 'winter-mascot'
+mount.append(body)
+const clothes = outfit(body)
+clothes.wear(initial)
 const label = document.createElement('span')
 label.id = 'pet-status'
 document.body.append(label)
@@ -87,7 +83,7 @@ function refresh() {
     stretched = morning
     const previous = cat
     cat = saved
-    if (!sameProfile(previous, saved)) flushSync(() => root.render(<Cat cat={saved}/>))
+    if (!sameProfile(previous, saved)) clothes.wear(saved)
     snapshotReady=true; present()
   },()=>{snapshotReady=true; present()})
 }
@@ -180,7 +176,7 @@ function setVisible(next: boolean) {
   }
 }
 const host = bridge(true, (visible, nextLocale) => { locale = nextLocale; setVisible(visible) }, () => {
-  setVisible(false); stopCarry(); root.unmount(); label.remove()
+  setVisible(false); stopCarry(); clothes.remove(); label.remove()
 })
 function status(value?: { state: string, x: number, y: number }) {
   const look = value?.state === 'waiting' && Number.isFinite(value.x) && Number.isFinite(value.y)

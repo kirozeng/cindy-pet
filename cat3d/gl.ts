@@ -24,11 +24,11 @@ export type Face = {
 /** A round-ended stroke next to the cat, a dot when both ends meet. */
 export type Fx = { uSeg: number[], uR: number, uSoft: number, uTint: number[] }
 
-const PITCH = 9 * Math.PI / 180
+const PITCH = 9 * Math.PI / 180, TILT_Y = Math.cos(PITCH), TILT_Z = Math.sin(PITCH)
 const sceneVs = `#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec3 aUv; layout(location=3) in vec2 aMat;
 uniform vec4 uView;
-const vec2 PITCH = vec2(${Math.cos(PITCH)}, ${Math.sin(PITCH)});
+const vec2 PITCH = vec2(${TILT_Y}, ${TILT_Z});
 out vec3 vNor; out vec3 vUv; flat out int vMat; out float vDetail; out float vDepth;
 vec3 tilt(vec3 p){ return vec3(p.x, p.y*PITCH.x - p.z*PITCH.y, p.y*PITCH.y + p.z*PITCH.x); }
 void main(){
@@ -406,6 +406,19 @@ export function createRenderer(canvas: HTMLCanvasElement, define = '') {
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth)
     gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1])
   }
+  /** The part of the page the mesh covers and `margin` around it, in device pixels from the lower left. */
+  const covered = (mesh: Float32Array, end: number, unit: number, ox: number, oy: number, margin: number) => {
+    let left = Infinity, right = -Infinity, low = Infinity, high = -Infinity
+    for (let i = 0; i < end; i += STRIDE) {
+      const x = mesh[i], y = mesh[i + 1] * TILT_Y - mesh[i + 2] * TILT_Z
+      if (x < left) left = x
+      if (x > right) right = x
+      if (y < low) low = y
+      if (y > high) high = y
+    }
+    const x = Math.floor(ox + left * unit - margin), y = Math.floor(oy + low * unit - margin)
+    return [x, y, Math.ceil(ox + right * unit + margin) - x, Math.ceil(oy + high * unit + margin) - y] as const
+  }
   return {
     /** w, h: page in device pixels. unit: device pixels per cat unit. ox, oy: ledge origin in device pixels from the lower left. */
     draw(mesh: Float32Array, verts: number, indices: Uint16Array, look: Look, face: Face, w: number, h: number, dpr: number, unit: number, ox: number, oy: number, under: Fx[], over: Fx[]) {
@@ -430,8 +443,12 @@ export function createRenderer(canvas: HTMLCanvasElement, define = '') {
       gl.bindVertexArray(quadVao)
       const strokes = (list: Fx[]) => { for (const stroke of list) { fx(view, stroke); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4) } }
       strokes(under)
-      post({ uTexel: [1 / (w * ss), 1 / (h * ss)], uSs: ss, uRim: Math.max(1.55 * unit, 1.05) * ss, uLineWidth: 1.15 * unit * ss, uRimX: [(ox - 29 * unit) / w, (ox + 39 * unit) / w] })
+      const rim = Math.max(1.55 * unit, 1.05)
+      post({ uTexel: [1 / (w * ss), 1 / (h * ss)], uSs: ss, uRim: rim * ss, uLineWidth: 1.15 * unit * ss, uRimX: [(ox - 29 * unit) / w, (ox + 39 * unit) / w] })
+      // The outline costs far more than the pet. Most of the page is empty and needs none.
+      gl.enable(gl.SCISSOR_TEST); gl.scissor(...covered(mesh, verts * STRIDE, unit, ox, oy, rim + 2))
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+      gl.disable(gl.SCISSOR_TEST)
       strokes(over)
     },
     dispose() { gl.getExtension('WEBGL_lose_context')?.loseContext() },

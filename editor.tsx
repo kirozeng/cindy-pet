@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import { bridge } from './bridge.ts'
 import { Wardrobe } from './Wardrobe.tsx'
-import { copyFor, resolveLocale, type LocaleCode } from './locale.ts'
+import { copyFor, type LocaleCode } from './locale.ts'
 
 const root = createRoot(document.getElementById('app')!)
 let locale: LocaleCode = 'en'

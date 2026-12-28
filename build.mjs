@@ -12,7 +12,7 @@ const sdk = '@modelcontextprotocol/ext-apps'
 // 每个 MCP App 都是独立内联文档。SDK 由宿主注入，离线预览不包含宿主代码。
 // 3D 版与 SVG 版共用 pet.tsx。只替换外观和动作模块，宿主通信、计时与落点代码原样编入。
 const cat3d = { name: 'cat3d', setup(b) {
-  b.onResolve({ filter: /^\.\/(WinterCatArt\.tsx|winter\.css|figure\.ts|mascot\.ts|reactions\.ts|winterCatPet\.ts|winterCatCarry\.ts|bridge\.ts|Wardrobe\.tsx)$/ }, args =>
+  b.onResolve({ filter: /^\.\/(WinterCatArt\.tsx|outfit\.tsx|winter\.css|figure\.ts|mascot\.ts|reactions\.ts|winterCatPet\.ts|winterCatCarry\.ts|bridge\.ts|Wardrobe\.tsx)$/ }, args =>
     args.resolveDir === root ? { path: resolve(root, 'cat3d', args.path) } : undefined)
 } }
 async function page(entry, plugins = []) {

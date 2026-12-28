@@ -1,6 +1,6 @@
 # Cindy Pet
 
-在本机插件列表点开 **Cindy Pet**，直接在详情里的「装扮与取名」修改名字、毛色、花纹、眼睛和项圈。选择五种预设之一会保留名字。点保存后重开可查看，清空名字并保存即可恢复无名状态。默认黑猫保留暖白眼睛、红项圈和银铃。标题右侧可以换成小狗，狗有十二个品种，每种各有几款毛色。猫和狗各自记住名字和装扮，来回换不会丢。可直接在预览上和它互动。毛色和眼睛的自选面板使用 Cindy 滑杆调整色相、饱和度和明度，也可输入六位 HEX，点保存后生效。
+在本机插件列表点开 **Cindy Pet**，直接在详情里的「装扮与取名」修改名字、毛色、花纹、眼睛和项圈。选择五种预设之一会保留名字。点保存后重开可查看，清空名字并保存即可恢复无名状态。默认黑猫保留暖白眼睛、红项圈和银铃。标题右侧可以换成小狗，耳朵、尾巴、花纹、头发和毛色都由自己搭。猫和狗各自记住名字和装扮，来回换不会丢。可直接在预览上和它互动。毛色和眼睛的自选面板使用 Cindy 滑杆调整色相、饱和度和明度，也可输入六位 HEX，点保存后生效。
 
 聊天包使用[红底 F 图标](assets/icon.svg)，随包附带 [1024 像素 PNG](assets/icon.png)。聊天宠物、预设和装扮预览共用同一套圆脸、窄颈和略微倾斜的椭圆眼。静坐时眼距从 22 调到 23 个 SVG 单位，瞳孔宽约为眼宽的 28%。瞳孔和眼睑分别变化，眼睛盯目标时收窄、扑出时睁圆，洗脸时尾尖从侧面绕起。[同倍率对照](dist/gaze/comparison.png) · [互动短片](dist/gaze/eyes.mp4)
 
@@ -109,7 +109,7 @@
 
 | 目录 | 用途 |
 | --- | --- |
-| `dist/official` | 0.3.0 正式包，内容就是官方仓库的 `cindy-pet/`。聊天宠物和装扮页都是 3D 猫，不含 SVG 猫。清单语言只放官方仓库要求的四种，界面文案仍有 11 种。 |
+| `dist/official` | 0.4.0 正式包，内容就是官方仓库的 `cindy-pet/`。聊天宠物和装扮页都是 3D 猫，不含 SVG 猫。清单语言只放官方仓库要求的四种，界面文案仍有 11 种。 |
 | `dist/composer` | 同一套清单和后台，配 SVG 猫。供测试对照，不发布。 |
 | `dist/local` | 0.1.3 本机版，适用于 Cindy 0.1.180，只有详情页，没有独立宠物视图。 |
 
@@ -172,12 +172,12 @@ npm run compare
 `cat3d/` 是正式版的聊天宠物和装扮页，构建到 `dist/official`。装扮页的离线预览是 `dist/cat3d/wardrobe.html`。
 
 - [对照演示](dist/cat3d/demo.html) 可以直接打开，同屏有原尺寸、放大和 SVG 对照。只供开发，不进包。
-- 构建时只替换外观和动作模块（`WinterCatArt.tsx`、`winter.css`、`figure.ts`、`reactions.ts`、`winterCatPet.ts` 换成 3D 版，`mascot.ts` 和 `winterCatCarry.ts` 加一层监听），另给 `bridge.ts` 包一层，让宠物事件到 `pet.tsx` 为止，不再被 SDK 逐条校验。计时、拖放、落点仍由原来的 `mascot.ts`、`winterCatCarry.ts`、`pet.tsx`、`perch.ts` 决定，坐标和回传时序不变。只有 SVG 猫用得到的节点操作都在根目录的 `figure.ts`。
-- `gl.ts` 是渲染器，`math.ts` 是向量和插值，`rig.ts` 是骨骼、姿势和网格，`clips.ts` 是动作节拍（`own` 标出猫只顾自己、不看鼠标的那一段），`party.ts` 是庆祝的随机变化，`stage.ts` 负责弹簧、视线和何时重绘。
+- 构建时只替换外观和动作模块（`WinterCatArt.tsx`、`outfit.tsx`、`winter.css`、`figure.ts`、`reactions.ts`、`winterCatPet.ts` 换成 3D 版，`mascot.ts` 和 `winterCatCarry.ts` 加一层监听），另给 `bridge.ts` 包一层，让宠物事件到 `pet.tsx` 为止，不再被 SDK 逐条校验。计时、拖放、落点仍由原来的 `mascot.ts`、`winterCatCarry.ts`、`pet.tsx`、`perch.ts` 决定，坐标和回传时序不变。只有 SVG 猫用得到的节点操作都在根目录的 `figure.ts`。
+- 聊天页不含 React，SVG 版才用它画猫。`gl.ts` 是渲染器，描边只算宠物所在的那一块，`math.ts` 是向量和插值，`rig.ts` 是骨骼、姿势和网格，`clips.ts` 是动作节拍（`own` 标出猫只顾自己、不看鼠标的那一段），`party.ts` 是庆祝的随机变化，`stage.ts` 负责弹簧、视线和何时重绘。
 - 显卡进程重置或电脑睡眠会让 WebGL 上下文短暂丢失。期间动作、拖放和睡眠照常计时，恢复后接着画。3 秒后仍没恢复就换一张新画布。
 - 完全拿不到 WebGL2 时不显示猫，并发 `cindy:pet-visibility` 让宿主释放点击区。WebGL 回来后猫也会回来。装扮页收起展示区，名字和选项照常可改可存。
 - 猫狗共用骨架、弹簧、上色、项圈、调度和任务判断，不同的都在 `rig.ts` 的 `Animal` 里：身体尺寸、耳朵、尾巴、姿势（`poses`）和动作（`moves`）。`stage.ts` 只按 `Animal` 办事，着色器只在 `DOG` 处分开。`dog.ts` 是狗的身体、耳朵、头发、花纹和姿势，`dogClips.ts` 是动作，`dogTasks.ts` 是任务状态和庆祝。小狗由耳朵、尾巴、花纹、头发和两个颜色搭成，`dogAccent` 管耳朵、尾巴、蓬蓬头和花斑，呆毛跟头同色。`bodyOf` 按装扮给出身体，用到时才生成。加一种耳朵、尾巴、花纹或头发要改 `dog.ts`、`profile.ts` 和 `locales.json`。
-- [猫狗并排](dist/cat3d/pets.html) 可以直接打开，只供开发。`node tests/pets.mjs` 出动作总览、任务状态对照、搭配图和动图到 `dist/dog`。`node tests/dogs.mjs` 按 60 Hz 逐帧检查小狗的每个动作有没有跳帧、出框，结束后有没有回到原位。`node tests/sameCat.mjs <另一版的 pet.html> [种子]` 让两版小猫收同样的操作，逐帧逐像素比较，改共用代码后用它确认小猫没变。
+- [猫狗并排](dist/cat3d/pets.html) 可以直接打开，只供开发。`node tests/pets.mjs` 出动作总览、任务状态对照、搭配图和动图到 `dist/dog`。`node tests/dogs.mjs` 按 60 Hz 逐帧检查小狗的每个动作有没有跳帧、出框，结束后有没有回到原位。`node tests/sameCat.mjs <另一版的 pet.html> [种子]`（`PET=dog` 比小狗）让两版宠物收同样的操作，逐帧逐像素比较，改共用代码后用它确认小猫没变。
 - `node tests/wardrobe3d.mjs` 检查 3D 装扮页的转圈、拎起、保存、上下文恢复、无 WebGL 和 11 种语言的排版。`tests/picker.mjs` 加 `--3d` 可改测 3D 装扮页的取色面板。
 - `node tests/cat3d.mjs` 检查静止、隐藏、减弱动态、资源释放、无 WebGL，以及静坐、拎着、睡着时丢失再恢复。`node tests/actions3d.mjs` 用宿主事件逐个触发全部动作，检查每个都会开始、画出来并自己结束，后面加 `dog` 检查小狗。`PET=dog node tests/status3d.mjs` 用小狗走任务状态。`node tests/cat3dPerf.mjs` 对比两版的帧数、CPU 和体积。隔离宿主测试加 `--3d` 可改测正式包，再加 `--absent` 检查拖动中丢失上下文，以及无 WebGL 时点击能否穿到聊天。
 - `node tests/upgrade.mjs <0.1.4 包目录>` 先用线上 0.1.4 保存装扮和落点，再用正式包读同一份数据，检查外观、名字和位置不变。

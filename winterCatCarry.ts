@@ -117,11 +117,6 @@ export function winterCatCarry(el: HTMLElement, hooks: CarryHooks) {
     styleCache.set(name,value);
     el.style.setProperty(name,value);
   };
-  const clearStyle = (name:string) => {
-    if (!styleCache.has(name)) return;
-    styleCache.delete(name);
-    el.style.removeProperty(name);
-  };
 
   // 以输入框上沿为 y=0，拖动中的位移由宿主完成，落地前逐帧回传。
   const paint = () => {
