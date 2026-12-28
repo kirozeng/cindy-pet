@@ -1,5 +1,6 @@
 {
   "en": {
+    "lang": "en",
     "placeholder": "Message Cindy",
     "prompt": "Plan my weekend",
     "working": "Working…",
@@ -18,6 +19,7 @@
     ]
   },
   "zh": {
+    "lang": "zh",
     "placeholder": "给 Cindy 发消息",
     "prompt": "帮我安排周末的行程",
     "working": "正在处理…",
@@ -33,6 +35,33 @@
       [21.6, 24.6, "没人理它，就打个盹"],
       [25.0, 30.6, "毛色、花纹、项圈，随你搭"],
       [31.9, 99, "住在 Cindy 里的 3D 小猫"]
+    ]
+  },
+  "dog": {
+    "lang": "en",
+    "placeholder": "Message Cindy",
+    "prompt": "Plan a long walk",
+    "working": "Working…",
+    "waiting": "Needs your OK",
+    "failed": "Failed",
+    "done": "Done",
+    "captions": [
+      [0, 2.1, "There’s a cat on my input box"],
+      [3.45, 5.75, "And now there’s a dog"],
+      [5.85, 7.75, "The cat has questions"],
+      [8.0, 11.1, "Go on, pet it"],
+      [11.4, 14.5, "Hold for belly rubs"],
+      [14.8, 17.9, "Click its tail three times"],
+      [18.2, 21.1, "Pick it up, it keeps running"],
+      [21.25, 22.5, "…and let go"],
+      [22.75, 25.3, "It’s in on every plan"],
+      [25.5, 28.1, "Needs you? It asks nicely"],
+      [28.4, 31.5, "Something broke? It’s so sorry"],
+      [31.75, 34.9, "All done? Party time"],
+      [35.2, 38.3, "Go quiet, and everyone dozes off"],
+      [38.6, 41.7, "Mix ears, tails and coats"],
+      [41.85, 45.0, "Build your own good dog"],
+      [46.5, 99, "Cat or dog? You pick"]
     ]
   }
 }

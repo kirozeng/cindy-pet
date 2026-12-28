@@ -184,7 +184,7 @@ npm run compare
 
 ## 宣传片
 
-`node promo/render.mjs en`（或 `zh`）用真实的 3D 聊天页逐帧渲染 1080×1080、60 帧的短片到 `dist/promo`，需先构建并装有 ffmpeg。字幕在 `promo/copy.json`，分镜在 `promo/film.js`，配乐和音效由 `promo/music.mjs` 合成，不含外部素材。各镜头会微调快慢，让切镜落在小节线上。只改音乐时运行 `node promo/music.mjs en`，不用重新渲染画面。后面加秒数（如 `en 3,12.5`）只出静帧。
+`node promo/render.mjs en`（或 `zh`，小狗的短片是 `dog`）用真实的 3D 聊天页逐帧渲染 1080×1080、60 帧的短片到 `dist/promo`，需先构建并装有 ffmpeg。字幕在 `promo/copy.json`，猫和狗的分镜在 `promo/cat.js` 和 `promo/dog.js`，共用的放映部分在 `promo/film.js`，配乐和音效由 `promo/music.mjs` 合成，不含外部素材。各镜头会微调快慢，让切镜落在小节线上。只改音乐时运行 `node promo/music.mjs en`，不用重新渲染画面。后面加秒数（如 `en 3,12.5`）只出静帧。
 
 ## 可选的宿主组件集成测试
 

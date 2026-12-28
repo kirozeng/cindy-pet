@@ -16,8 +16,8 @@ body{position:relative;font-family:system-ui,"PingFang SC",sans-serif;-webkit-fo
 .box.running .send i{display:block}.box.running .send svg{display:none}
 .status{position:absolute;left:14px;top:-27px;font:12.5px/18px -apple-system,"PingFang SC",sans-serif;color:var(--text);white-space:nowrap;opacity:0;display:flex;gap:6px;align-items:center}
 .status b{width:12px;height:12px;border-radius:50%;border:2px solid var(--text);border-right-color:transparent}
-.status.done b{border:0;width:12px;height:12px;background:#2f9e6b}
-.pet{position:absolute;left:0;top:-60px;width:88px;height:84px}
+.status:is(.done,.waiting,.failed) b{border:0;background:#2f9e6b}.status.waiting b{background:#e0962a}.status.failed b{background:#d2503f}
+.pet{position:absolute;left:0;top:-60px;width:88px;height:84px;transform-origin:44px 60px}
 iframe{border:0;width:88px;height:84px;display:block;background:transparent}
 .light{--card:#fff;--line:#0000001a;--text:#26252b;--soft:#9b99a1}
 .dark{--card:#2b2d36;--line:#ffffff1f;--text:#ecebef;--soft:#7f818d}
