@@ -24,7 +24,7 @@ await page.goto(pathToFileURL(resolve(import.meta.dirname, '../dist/cat3d/pets.h
 const all = await page.evaluate(() => ({ ears: parts.dogEars[0], hair: parts.dogHair[0] }))
 let failed = 0
 for (const [i, dogEars] of (kinds.length ? kinds : all.ears).entries()) {
-  const dog = { dogEars, dogHair: all.hair[i%4] }
+  const dog = { dogEars, dogHair: all.hair[i%3] }
   const report = await page.evaluate(async dog => {
     const size = document.createElement('style'); document.head.append(size)
     size.textContent = '.row{height:60px}.row .pet{flex:none;width:88px}.row .winter-mascot{left:25px;margin:0}'

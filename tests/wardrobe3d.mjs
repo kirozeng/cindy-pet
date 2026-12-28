@@ -103,15 +103,15 @@ try {
   await both.page.fill('#nickname', 'Mai')
   for (const [ears, name] of [['小立耳', ''], ['长垂耳', '豆豆']]) {
     await pick('小狗'); assert.equal(await both.page.inputValue('#nickname'), name)
-    for (const part of [ears, '白鼻梁', '刘海']) await pick(part)
-    await both.page.waitForTimeout(150); assert.equal(await both.page.locator('canvas.still').count(), 20)
-    assert.deepEqual(await both.page.locator('.card[aria-pressed=true]').allTextContents(), [ears, '白鼻梁', '刘海', '不戴'])
+    for (const part of [ears, '白鼻梁', '呆毛']) await pick(part)
+    await both.page.waitForTimeout(150); assert.equal(await both.page.locator('canvas.still').count(), 19)
+    assert.deepEqual(await both.page.locator('.card[aria-pressed=true]').allTextContents(), [ears, '白鼻梁', '呆毛', '不戴'])
     await both.page.fill('#nickname', '豆豆'); await both.page.screenshot({ path: resolve(root, 'dist/cat3d/wardrobe-dog.png') })
     await pick('小猫'); assert.equal(await both.page.inputValue('#nickname'), 'Mai'); assert.equal(await both.page.locator('canvas.still').count(), 9)
   }
   assert.equal(await both.page.locator('canvas.cat3d').count(), 1); assert.equal(await both.page.locator('[data-absent]').count(), 0)
   await pick('小狗'); assert.equal(both.state.writes, 0); await both.page.locator('[type=submit]').click(); await both.page.waitForTimeout(300)
-  assert.deepEqual([both.state.data.pet, both.state.data.nickname, both.state.data.dogName, both.state.data.dogEars, both.state.data.dogPattern, both.state.data.dogHair], ['dog', 'Mai', '豆豆', 'long', 'blaze', 'fringe'])
+  assert.deepEqual([both.state.data.pet, both.state.data.nickname, both.state.data.dogName, both.state.data.dogEars, both.state.data.dogPattern, both.state.data.dogHair], ['dog', 'Mai', '豆豆', 'long', 'blaze', 'tuft'])
   await both.page.reload(); await both.page.waitForSelector('.eight'); assert.equal(await both.page.inputValue('#nickname'), '豆豆')
   await both.page.close(); console.log('dog OK')
 

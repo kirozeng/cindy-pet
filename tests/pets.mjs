@@ -94,10 +94,10 @@ await sheet('parts', parts.flat())
 const mixed = [
   ['大垂耳 + 眼圈', {}], ['小立耳 + 白脸', { dogEars: 'small', dogPattern: 'mask', dogFur: '#dc8a48', dogAccent: '#dc8a48' }],
   ['卷毛耳 + 蓬蓬头', { dogEars: 'woolly', dogHair: 'curls', dogPattern: 'solid', dogFur: '#f9eee0', dogAccent: '#fdf4e6' }], ['大垂耳 + 斑点', { dogPattern: 'spots', dogFur: '#f9eee0', dogAccent: '#2f2a30' }],
-  ['半折耳 + 花嘴', { dogEars: 'button', dogPattern: 'muzzle', dogFur: '#e3c79c', dogAccent: '#2f2a30' }], ['长垂耳 + 刘海 + 花背', { dogEars: 'long', dogHair: 'fringe', dogPattern: 'saddle', dogFur: '#dc8a48', dogAccent: '#2f2a30' }],
-  ['小立耳 + 小揪揪 + 白脸', { dogEars: 'small', dogHair: 'tuft', dogPattern: 'mask', dogFur: '#2f2a30', dogAccent: '#d9995a' }], ['大立耳 + 大花', { dogEars: 'tall', dogPattern: 'patches', dogFur: '#fdf4e6', dogAccent: '#5d6675' }],
-  ['圆立耳 + 白鼻梁', { dogEars: 'bat', dogPattern: 'blaze', dogFur: '#8a8f9d', dogAccent: '#5d6675' }], ['小折耳 + 刘海 + 白鼻梁', { dogEars: 'short', dogHair: 'fringe', dogPattern: 'blaze', dogFur: '#a9714a', dogAccent: '#64402e' }],
-  ['大垂耳 + 蓬蓬头', { dogHair: 'curls', dogPattern: 'solid', dogFur: '#d9995a', dogAccent: '#a9592f' }], ['半折耳 + 小揪揪 + 大花', { dogEars: 'button', dogHair: 'tuft', dogPattern: 'patches', dogFur: '#fdf4e6', dogAccent: '#a9592f' }],
+  ['半折耳 + 花嘴', { dogEars: 'button', dogPattern: 'muzzle', dogFur: '#e3c79c', dogAccent: '#2f2a30' }], ['长垂耳 + 花背', { dogEars: 'long', dogPattern: 'saddle', dogFur: '#dc8a48', dogAccent: '#2f2a30' }],
+  ['小立耳 + 呆毛 + 白脸', { dogEars: 'small', dogHair: 'tuft', dogPattern: 'mask', dogFur: '#2f2a30', dogAccent: '#d9995a' }], ['大立耳 + 大花', { dogEars: 'tall', dogPattern: 'patches', dogFur: '#fdf4e6', dogAccent: '#5d6675' }],
+  ['圆耳 + 白鼻梁', { dogEars: 'bat', dogPattern: 'blaze', dogFur: '#8a8f9d', dogAccent: '#5d6675' }], ['小折耳 + 白鼻梁', { dogEars: 'short', dogPattern: 'blaze', dogFur: '#a9714a', dogAccent: '#64402e' }],
+  ['大垂耳 + 蓬蓬头', { dogHair: 'curls', dogPattern: 'solid', dogFur: '#d9995a', dogAccent: '#a9592f' }], ['半折耳 + 呆毛 + 大花', { dogEars: 'button', dogHair: 'tuft', dogPattern: 'patches', dogFur: '#fdf4e6', dogAccent: '#a9592f' }],
 ].map(([title, dog]) => ({ title, dog }))
 for (const dark of [false, true]) await sheet(dark ? 'mixed-dark' : 'mixed', mixed.map(cell => ({ ...cell, dark })))
 

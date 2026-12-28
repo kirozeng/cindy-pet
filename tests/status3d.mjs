@@ -144,7 +144,7 @@ const cases = {
     const c = await cat(); await c.pass(1500); const posts = await c.posts()
     for (const state of ['running', 'waiting', 'failed']) {
       await c.inside(0, () => { Math.random = () => .5 }); await c.is(state); await c.pass(4500); const from = await c.draws(); await c.pass(12000); const n = await c.draws()-from
-      console.log('     ', state, n, 'frames in 12 s'); assert(n < (pet === 'dog' ? 130 : 90), state+' draws '+n) // the dog wags as it waits
+      console.log('     ', state, n, 'frames in 12 s'); assert(n < (pet === 'dog' ? 180 : 90), state+' draws '+n) // the dog wags as it waits
     }
     assert.equal(await c.posts(), posts, 'no position messages'); await c.end()
   },

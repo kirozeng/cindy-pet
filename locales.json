@@ -66,7 +66,7 @@
         "半折耳",
         "小立耳",
         "大立耳",
-        "圆立耳"
+        "圆耳"
       ],
       "dogPatterns": [
         "纯色",
@@ -82,8 +82,7 @@
       "hairs": [
         "短毛",
         "蓬蓬头",
-        "刘海",
-        "小揪揪"
+        "呆毛"
       ],
       "accent": "耳朵和花斑的颜色"
     },
@@ -165,7 +164,7 @@
         "半摺耳",
         "小立耳",
         "大立耳",
-        "圓立耳"
+        "圓耳"
       ],
       "dogPatterns": [
         "純色",
@@ -181,8 +180,7 @@
       "hairs": [
         "短毛",
         "蓬蓬頭",
-        "瀏海",
-        "小揪揪"
+        "呆毛"
       ],
       "accent": "耳朵和花斑的顏色"
     },
@@ -280,8 +278,7 @@
       "hairs": [
         "Short",
         "Curls",
-        "Fringe",
-        "Tuft"
+        "Cowlick"
       ],
       "accent": "Ears and markings"
     },
@@ -363,7 +360,7 @@
         "半折れ耳",
         "立ち耳",
         "大立ち耳",
-        "丸い立ち耳"
+        "丸耳"
       ],
       "dogPatterns": [
         "単色",
@@ -379,8 +376,7 @@
       "hairs": [
         "短毛",
         "くるくる",
-        "前髪",
-        "ちょんまげ"
+        "アホ毛"
       ],
       "accent": "耳と模様の色"
     },
@@ -462,7 +458,7 @@
         "반 접힌 귀",
         "작은 선 귀",
         "큰 선 귀",
-        "둥근 선 귀"
+        "둥근 귀"
       ],
       "dogPatterns": [
         "단색",
@@ -478,8 +474,7 @@
       "hairs": [
         "짧은 털",
         "곱슬",
-        "앞머리",
-        "꼭지머리"
+        "바보털"
       ],
       "accent": "귀와 무늬 색"
     },
@@ -577,8 +572,7 @@
       "hairs": [
         "Corto",
         "Rizos",
-        "Flequillo",
-        "Copete"
+        "Remolino"
       ],
       "accent": "Orejas y manchas"
     },
@@ -676,8 +670,7 @@
       "hairs": [
         "Courts",
         "Boucles",
-        "Frange",
-        "Houppette"
+        "Épi"
       ],
       "accent": "Oreilles et taches"
     },
@@ -775,8 +768,7 @@
       "hairs": [
         "Kurz",
         "Locken",
-        "Pony",
-        "Schopf"
+        "Wirbel"
       ],
       "accent": "Ohren und Zeichnung"
     },
@@ -874,8 +866,7 @@
       "hairs": [
         "Curto",
         "Caracóis",
-        "Franja",
-        "Poupa"
+        "Remoinho"
       ],
       "accent": "Orelhas e manchas"
     },
@@ -973,8 +964,7 @@
       "hairs": [
         "Curto",
         "Cachos",
-        "Franja",
-        "Topete"
+        "Redemoinho"
       ],
       "accent": "Orelhas e manchas"
     },
@@ -1072,7 +1062,6 @@
       "hairs": [
         "Pendek",
         "Keriting",
-        "Poni",
         "Jambul"
       ],
       "accent": "Telinga dan corak"
