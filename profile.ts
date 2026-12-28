@@ -3,7 +3,7 @@ export const collars = ['none', 'bell', 'bow', 'scarf'] as const
 export const pets = ['cat', 'dog'] as const
 /** What a dog is put together from. */
 export const dogEars = ['hanging', 'long', 'short', 'woolly', 'button', 'small', 'tall', 'round'] as const
-export const dogTails = ['short', 'stub', 'thin', 'curl', 'pompon', 'plume'] as const
+export const dogTails = ['short', 'thin', 'curl', 'pompon', 'plume'] as const
 export const dogPatterns = ['solid', 'patch', 'mask', 'blaze', 'muzzle', 'saddle', 'spots', 'patches'] as const
 export const dogHairs = ['none', 'curls', 'tuft'] as const
 /** The fields of the cat are the ones it has always had. The dog keeps its own next to them. */

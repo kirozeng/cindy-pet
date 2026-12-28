@@ -177,8 +177,6 @@ export type Animal = {
   climbs?: boolean
   /** Runs in a circle on quick feet, where a cat turns on the spot. */
   trots?: boolean
-  /** How far the rump goes in a wag, 1 by default. */
-  rump?: number
   /** Turns the lids and pupils of a mood into its own. */
   eye(mood: number[]): number[]
 }

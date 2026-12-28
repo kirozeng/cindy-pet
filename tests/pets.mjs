@@ -96,7 +96,7 @@ const mixed = [
   ['卷毛耳 + 蓬蓬头', { dogEars: 'woolly', dogTail: 'pompon', dogHair: 'curls', dogPattern: 'solid', dogFur: '#f9eee0', dogAccent: '#fdf4e6' }], ['大垂耳 + 斑点', { dogPattern: 'spots', dogFur: '#f9eee0', dogAccent: '#2f2a30' }],
   ['半折耳 + 花嘴', { dogEars: 'button', dogTail: 'plume', dogPattern: 'muzzle', dogFur: '#e3c79c', dogAccent: '#2f2a30' }], ['长垂耳 + 花背', { dogEars: 'long', dogTail: 'thin', dogPattern: 'saddle', dogFur: '#dc8a48', dogAccent: '#2f2a30' }],
   ['小立耳 + 呆毛 + 白脸', { dogEars: 'small', dogTail: 'curl', dogHair: 'tuft', dogPattern: 'mask', dogFur: '#2f2a30', dogAccent: '#d9995a' }], ['大立耳 + 大花', { dogEars: 'tall', dogTail: 'plume', dogPattern: 'patches', dogFur: '#fdf4e6', dogAccent: '#5d6675' }],
-  ['圆耳 + 白鼻梁', { dogEars: 'round', dogTail: 'stub', dogPattern: 'blaze', dogFur: '#8a8f9d', dogAccent: '#5d6675' }], ['小折耳 + 白鼻梁', { dogEars: 'short', dogTail: 'curl', dogPattern: 'blaze', dogFur: '#a9714a', dogAccent: '#64402e' }],
+  ['圆耳 + 白鼻梁', { dogEars: 'round', dogTail: 'short', dogPattern: 'blaze', dogFur: '#8a8f9d', dogAccent: '#5d6675' }], ['小折耳 + 白鼻梁', { dogEars: 'short', dogTail: 'curl', dogPattern: 'blaze', dogFur: '#a9714a', dogAccent: '#64402e' }],
   ['大垂耳 + 蓬蓬头', { dogHair: 'curls', dogPattern: 'solid', dogFur: '#d9995a', dogAccent: '#a9592f' }], ['半折耳 + 呆毛 + 大花', { dogEars: 'button', dogTail: 'plume', dogHair: 'tuft', dogPattern: 'patches', dogFur: '#fdf4e6', dogAccent: '#a9592f' }],
 ].map(([title, dog]) => ({ title, dog }))
 for (const dark of [false, true]) await sheet(dark ? 'mixed-dark' : 'mixed', mixed.map(cell => ({ ...cell, dark })))

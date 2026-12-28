@@ -88,7 +88,6 @@
       "tail": "尾巴",
       "tails": [
         "短尾",
-        "小圆尾",
         "细尾",
         "卷尾",
         "绒球尾",
@@ -195,7 +194,6 @@
       "tail": "尾巴",
       "tails": [
         "短尾",
-        "小圓尾",
         "細尾",
         "捲尾",
         "絨球尾",
@@ -302,7 +300,6 @@
       "tail": "Tail",
       "tails": [
         "Short",
-        "Stub",
         "Thin",
         "Curly",
         "Pompom",
@@ -409,7 +406,6 @@
       "tail": "しっぽ",
       "tails": [
         "短め",
-        "まんまる",
         "細長",
         "巻き尾",
         "ポンポン",
@@ -516,7 +512,6 @@
       "tail": "꼬리",
       "tails": [
         "짧은",
-        "동그란",
         "가는",
         "말린",
         "방울",
@@ -623,7 +618,6 @@
       "tail": "Cola",
       "tails": [
         "Corta",
-        "Redonda",
         "Fina",
         "Rizada",
         "Pompón",
@@ -730,7 +724,6 @@
       "tail": "Queue",
       "tails": [
         "Courte",
-        "Ronde",
         "Fine",
         "Enroulée",
         "Pompon",
@@ -837,7 +830,6 @@
       "tail": "Schwanz",
       "tails": [
         "Kurz",
-        "Stummel",
         "Dünn",
         "Geringelt",
         "Bommel",
@@ -944,7 +936,6 @@
       "tail": "Cauda",
       "tails": [
         "Curta",
-        "Redonda",
         "Fina",
         "Enrolada",
         "Pompom",
@@ -1051,7 +1042,6 @@
       "tail": "Rabo",
       "tails": [
         "Curto",
-        "Redondo",
         "Fino",
         "Enrolado",
         "Pompom",
@@ -1158,7 +1148,6 @@
       "tail": "Ekor",
       "tails": [
         "Pendek",
-        "Bulat",
         "Tipis",
         "Melingkar",
         "Pompom",

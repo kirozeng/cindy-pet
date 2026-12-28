@@ -25,7 +25,7 @@ const all = await page.evaluate(() => ({ ears: parts.dogEars[0], tails: parts.do
 let failed = 0
 for (const [i, dogEars] of all.ears.entries()) {
   if (kinds.length && !kinds.includes(i)) continue
-  const dog = { dogEars, dogTail: all.tails[i%6], dogHair: all.hair[i%3] }
+  const dog = { dogEars, dogTail: all.tails[i%5], dogHair: all.hair[i%3] }
   const report = await page.evaluate(async dog => {
     const size = document.createElement('style'); document.head.append(size)
     size.textContent = '.row{height:60px}.row .pet{flex:none;width:88px}.row .winter-mascot{left:25px;margin:0}'

@@ -164,7 +164,6 @@
               "dogTail": {
                 "enum": [
                   "short",
-                  "stub",
                   "thin",
                   "curl",
                   "pompon",

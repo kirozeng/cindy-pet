@@ -104,7 +104,7 @@ try {
   for (const [ears, name] of [['小立耳', ''], ['长垂耳', '豆豆']]) {
     await pick('小狗'); assert.equal(await both.page.inputValue('#nickname'), name)
     for (const part of [ears, '卷尾', '白鼻梁', '呆毛']) await pick(part)
-    await both.page.waitForTimeout(150); assert.equal(await both.page.locator('canvas.still').count(), 25)
+    await both.page.waitForTimeout(150); assert.equal(await both.page.locator('canvas.still').count(), 24)
     assert.deepEqual(await both.page.locator('.card[aria-pressed=true]').allTextContents(), [ears, '卷尾', '白鼻梁', '呆毛', '不戴'])
     await both.page.fill('#nickname', '豆豆'); await both.page.screenshot({ path: resolve(root, 'dist/cat3d/wardrobe-dog.png') })
     await pick('小猫'); assert.equal(await both.page.inputValue('#nickname'), 'Mai'); assert.equal(await both.page.locator('canvas.still').count(), 9)

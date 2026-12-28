@@ -30,12 +30,12 @@
 
 .cards { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
 .cards.three { grid-template-columns:repeat(3,minmax(0,1fr)); }
-.cards.whole { grid-template-columns:repeat(5,minmax(0,1fr)); }
-.cards.six { grid-template-columns:repeat(6,minmax(0,1fr)); }
+.cards:is(.whole,.five) { grid-template-columns:repeat(5,minmax(0,1fr)); }
 .cards.eight { grid-template-columns:repeat(8,minmax(0,1fr)); }
 .card { position:relative; flex-direction:column; justify-content:flex-end; gap:0; height:76px; padding:0 0 5px; border-radius:10px; overflow:hidden; font-size:12px; line-height:16px; color:var(--muted); }
 .card > span:last-child { max-width:100%; padding:0 3px; overflow:hidden; text-overflow:ellipsis; }
 .card .still { flex:1; width:100%; min-height:0; mask-image:linear-gradient(#000 82%,transparent); }
+.five .still { mask-image:none; } /* a tail is shown down to the floor */
 .card .icon { width:30px; height:30px; margin:auto; }
 .card[aria-pressed=true] { color:var(--ink); font-weight:550; box-shadow:inset 0 0 0 1.5px var(--ink); }
 .studio-page section header { display:flex; justify-content:space-between; align-items:start; margin:0; }
@@ -48,7 +48,6 @@
 
 @media(max-width:539px) {
   .studio-page fieldset { grid-template-columns:minmax(0,1fr); gap:12px; } /* The host scrolls beyond 800px. */
-  .cards.six { grid-template-columns:repeat(3,minmax(0,1fr)); }
   .cards.eight { grid-template-columns:repeat(4,minmax(0,1fr)); }
-  .cards:is(.whole,.eight) .card { font-size:11px; }
+  .cards:is(.whole,.five,.eight) .card { font-size:11px; }
 }

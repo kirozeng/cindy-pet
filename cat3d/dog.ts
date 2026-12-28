@@ -56,7 +56,6 @@ const behind = (guide: V3[], y: number, z: number) => guide.map(([a, b, c]): V3 
 const ring: V3[] = [[2,10,-26],[10,10.5,-32.5],[20.4,11.7,-40.9],[25.5,20.2,-45.1],[22.2,29.3,-42.4],[15.3,30,-36.6],[12.2,23.2,-34.1],[14.9,17.1,-36.3]]
 const tails: Record<Profile['dogTail'], Tail> = {
   short: { guide: up, long: [30,28], radius: u => 5.6 - 1.4*u },
-  stub: { guide: up, long: [18,17], radius: u => 6 + 1.6*u },
   thin: { guide: up, long: [46,40], radius: u => 3.6 - 1.4*u*u },
   curl: { guide: ring, floor: behind(ring, 13.5,-18), back: [[27,12,-8],[33,6,-5],[39.3,-3.2,0],[50,-3.7,0],[54.5,5,0],[49.2,12.4,0],[41.2,11.5,0],[38.5,4.4,0]], long: [58,42], radius: u => 4.6 - 1.4*u*u },
   pompon: { guide: up, long: [26,24], radius: u => 2.6 + 6.8*Math.max(0, Math.sin(Math.PI*Math.max(0, u-.42)/.75)) },
@@ -127,7 +126,7 @@ function dog(ear: Ear, tail: Tail, hair: Animal['skull']): Animal {
     skull: [...skull, ...hair],
     // Small and dark, nearly round.
     eye: ([wide, upper, lower, open, x, y]) => [wide*.52, upper*.49, lower*.48, open, x, y],
-    moves, paddle: 1, trots: true, rump: tail === tails.stub ? 1.9 : 1,
+    moves, paddle: 1, trots: true,
     poses: {
       // Straight front legs, the back one slope from the ears down to the rump.
       sit: pose({ hip: [14.5,-15,15], mid: [23,-8.5,14.4], chest: [29,0,14.4], neck: [38,3.5,14.4], head: [52,7],

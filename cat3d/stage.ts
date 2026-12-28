@@ -274,7 +274,7 @@ export function createStage(el: HTMLElement, animal = feline) {
     const [tx, ty = 0] = (el.style.translate || '0px 0px').split(' ').map(n => parseFloat(n) || 0)
     const [px, py = .5] = air && el.style.transformOrigin ? el.style.transformOrigin.split(' ').map(n => parseFloat(n)/100) : [.5, .5]
     const root = {
-      chest: view.x + chest.x + spin.x + o[O.hyaw]*DEG*.16, hip: view.x + hip.x + spin.x*.8 - o[O.swish]*1.6*DEG*(animal.rump ?? 1), feet: feet.map(yaw => view.x + yaw),
+      chest: view.x + chest.x + spin.x + o[O.hyaw]*DEG*.16, hip: view.x + hip.x + spin.x*.8 - o[O.swish]*1.6*DEG, feet: feet.map(yaw => view.x + yaw),
       x: tx/UNIT, y: (lifted()/(page?.k ?? 1)-ty)/UNIT + Math.max(0, o[O.hop]), roll: -angle, px: px*86-41, py: 84-py*84,
       sway: sway.x + o[O.wag], shake: o[O.shake], tail: (o[O.tail]*1.15 - (air ? css('--tail-swish') : 0))*DEG, curl: o[O.curl], raise: clamp(o[O.raise],0,1),
       drift: reduced ? { x: 0, y: 0 } : drift,
@@ -406,7 +406,7 @@ export function createStage(el: HTMLElement, animal = feline) {
     for (const [i, foot] of [[0, O.footL], [1, O.footR]]) for (const k of [0, 1, 2]) if (o[foot+k]) { out[HP+i*3+k] += o[foot+k]; out[HK+i*4+k] += o[foot+k]*.55 }
     const push = o[O.kick]
     if (push) for (const [i, k] of [[0, push], [1, -push]]) { out[HP+i*3] += k*7; out[HP+i*3+2] += k*3; out[HK+i*4] += k*3 }
-    const swish = o[O.swish]*(animal.rump ?? 1)
+    const swish = o[O.swish]
     if (swish) {
       for (const [i, k] of [[H,1], [M,.55], [C,-.15], [N,-.25], [HEAD,-.35], [HJ,.9], [HJ+4,.9], [HK,.45], [HK+4,.45]]) out[i] += swish*k
       for (let i = TL; i < SIZE; i += 3) out[i] += swish
