@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { ArrowUp, Plus, Shuffle } from 'lucide-react'
-import { collars, dogAccents, dogEars, dogFurs, dogHairs, dogPatterns, furs, initial, irises, patterns, pets, presets, type CatCoat, type Profile } from '../profile.ts'
+import { collars, dogAccents, dogEars, dogFurs, dogHairs, dogPatterns, dogTails, furs, initial, irises, patterns, pets, presets, type CatCoat, type Profile } from '../profile.ts'
 import { sameAppearance } from '../profileSync.ts'
 import { copyFor } from '../locale.ts'
 import { useDark } from '../useDark.ts'
@@ -30,8 +30,8 @@ export function Wardrobe({ store, locale, visible, preview = false, detail }: Wa
   const still = (patch: Partial<Profile>, frame: Frame) => <Portrait pet={{ ...initial, pet: pet.pet, ...patch }} dark={dark} frame={frame}/>
   // The cards of the dog all show the one that is being put together, each with something else about it.
   const { nickname: _, dogName: __, ...worn } = pet
-  const choice = <K extends 'dogEars' | 'dogPattern' | 'dogHair'>(key: K, kinds: readonly Profile[K][], names: string[]) =>
-    kinds.map((kind, i) => { const patch = { [key]: kind }; return card(kind, names[i], still({ ...worn, dogCollar: 'none', ...patch }, frames.dog), pet[key] === kind, patch) })
+  const choice = <K extends 'dogEars' | 'dogTail' | 'dogPattern' | 'dogHair'>(key: K, kinds: readonly Profile[K][], names: string[], frame: Frame = frames.dog) =>
+    kinds.map((kind, i) => { const patch = { [key]: kind }; return card(kind, names[i], still({ ...worn, dogCollar: 'none', ...patch }, frame), pet[key] === kind, patch) })
   const shuffle = <button type="button" className="dice" onClick={wardrobe.shuffle}><Shuffle size={13}/>{copy.random}</button>
   return <main lang={locale} className="studio-page">
     <header><h1>{copy.pageTitle}</h1>
@@ -52,6 +52,7 @@ export function Wardrobe({ store, locale, visible, preview = false, detail }: Wa
       <fieldset disabled={locked}>
         {dog ? <>
           <section><header><h2>{copy.ears}</h2>{shuffle}</header><div className="cards eight" role="group" aria-label={copy.ears}>{choice('dogEars', dogEars, copy.earKinds)}</div></section>
+          <section className="wide"><h2>{copy.tail}</h2><div className="cards six" role="group" aria-label={copy.tail}>{choice('dogTail', dogTails, copy.tails, frames.tail)}</div></section>
           <section className="wide"><h2>{copy.pattern}</h2><div className="cards eight" role="group" aria-label={copy.pattern}>{choice('dogPattern', dogPatterns, copy.dogPatterns)}</div></section>
           <section><h2>{copy.fur}</h2><Palette {...colors} label={copy.fur} values={dogFurs} current={pet.dogFur} select={dogFur => edit({ dogFur })}/></section>
           <section><h2>{copy.accent}</h2><Palette {...colors} label={copy.accent} values={dogAccents} current={pet.dogAccent} select={dogAccent => edit({ dogAccent })}/></section>

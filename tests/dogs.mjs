@@ -21,10 +21,11 @@ await page.addInitScript(() => {
   }
 })
 await page.goto(pathToFileURL(resolve(import.meta.dirname, '../dist/cat3d/pets.html')).href)
-const all = await page.evaluate(() => ({ ears: parts.dogEars[0], hair: parts.dogHair[0] }))
+const all = await page.evaluate(() => ({ ears: parts.dogEars[0], tails: parts.dogTail[0], hair: parts.dogHair[0] }))
 let failed = 0
-for (const [i, dogEars] of (kinds.length ? kinds : all.ears).entries()) {
-  const dog = { dogEars, dogHair: all.hair[i%3] }
+for (const [i, dogEars] of all.ears.entries()) {
+  if (kinds.length && !kinds.includes(i)) continue
+  const dog = { dogEars, dogTail: all.tails[i%6], dogHair: all.hair[i%3] }
   const report = await page.evaluate(async dog => {
     const size = document.createElement('style'); document.head.append(size)
     size.textContent = '.row{height:60px}.row .pet{flex:none;width:88px}.row .winter-mascot{left:25px;margin:0}'
@@ -62,7 +63,7 @@ for (const [i, dogEars] of (kinds.length ? kinds : all.ears).entries()) {
     return { size: [W, H], scenes: scenes.length, wrong }
   }, dog)
   failed += report.wrong.length
-  console.log(dogEars, JSON.stringify(report))
+  console.log(...Object.values(dog), JSON.stringify(report))
 }
 await browser.close()
 if (errors.length) throw new Error(errors.join('\n'))

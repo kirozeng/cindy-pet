@@ -161,7 +161,7 @@ npm run compare
 
 ## 数据与挂载
 
-两个版本都通过顶层 `settingsHtml` 嵌入装扮页。宿主分别从 `host.settings` 和 `settings.section` 生成全局设置子项，不会自动去重。新版移除这两项声明。详情页通过同源 `/kv` 读写原实例顶层的 `nickname`、`fur`、`eyes`、`pattern`、`collar`。`pet` 是现在养的（`cat` 或 `dog`，没存过就是猫），小狗用自己的 `dogName`、`dogEars`、`dogHair`、`dogPattern`、`dogFur`、`dogAccent`、`dogCollar`。PUT 会替换整份数据，因此写入前重读并合并改动字段。读取失败时禁用保存，保存失败保留草稿。多个页面同时写入同一字段可能相互覆盖。
+两个版本都通过顶层 `settingsHtml` 嵌入装扮页。宿主分别从 `host.settings` 和 `settings.section` 生成全局设置子项，不会自动去重。新版移除这两项声明。详情页通过同源 `/kv` 读写原实例顶层的 `nickname`、`fur`、`eyes`、`pattern`、`collar`。`pet` 是现在养的（`cat` 或 `dog`，没存过就是猫），小狗用自己的 `dogName`、`dogEars`、`dogTail`、`dogHair`、`dogPattern`、`dogFur`、`dogAccent`、`dogCollar`。PUT 会替换整份数据，因此写入前重读并合并改动字段。读取失败时禁用保存，保存失败保留草稿。多个页面同时写入同一字段可能相互覆盖。
 
 聊天开发版使用页面私有工具 `pet_profile`，让宠物和右键装扮页访问同一份实例数据。除上述各项外，宠物在收到主动拖放的落地确认后，保存相对位置 petPerch.ratio 和用于丢弃旧请求的时间戳 at。早上伸过懒腰后，再存一个当天日期 petMorning（如 `Fri Dec 25 2026`），每天覆盖，不记录时刻和其他行为。工具对模型不可见。两版均不请求网络、文件或聊天正文权限。空配置直接渲染无名黑猫，SDK 连接后读取外观，可见时每 5 秒刷新，悬停也会触发刷新。悬停时不显示名字。右键菜单只有一项「Cindy Pet」，打开装扮页。
 
@@ -176,7 +176,7 @@ npm run compare
 - `gl.ts` 是渲染器，`math.ts` 是向量和插值，`rig.ts` 是骨骼、姿势和网格，`clips.ts` 是动作节拍（`own` 标出猫只顾自己、不看鼠标的那一段），`party.ts` 是庆祝的随机变化，`stage.ts` 负责弹簧、视线和何时重绘。
 - 显卡进程重置或电脑睡眠会让 WebGL 上下文短暂丢失。期间动作、拖放和睡眠照常计时，恢复后接着画。3 秒后仍没恢复就换一张新画布。
 - 完全拿不到 WebGL2 时不显示猫，并发 `cindy:pet-visibility` 让宿主释放点击区。WebGL 回来后猫也会回来。装扮页收起展示区，名字和选项照常可改可存。
-- 猫狗共用骨架、弹簧、上色、项圈、调度和任务判断，不同的都在 `rig.ts` 的 `Animal` 里：身体尺寸、耳朵、尾巴、姿势（`poses`）和动作（`moves`）。`stage.ts` 只按 `Animal` 办事，着色器只在 `DOG` 处分开。`dog.ts` 是狗的身体、耳朵、头发、花纹和姿势，`dogClips.ts` 是动作，`dogTasks.ts` 是任务状态和庆祝。小狗由耳朵、花纹、头发和两个颜色搭成，`dogAccent` 管耳朵、头发和花斑，尾巴跟着耳朵走。`bodyOf` 按装扮给出身体，用到时才生成。加一种耳朵、花纹或头发要改 `dog.ts`、`profile.ts` 和 `locales.json`。
+- 猫狗共用骨架、弹簧、上色、项圈、调度和任务判断，不同的都在 `rig.ts` 的 `Animal` 里：身体尺寸、耳朵、尾巴、姿势（`poses`）和动作（`moves`）。`stage.ts` 只按 `Animal` 办事，着色器只在 `DOG` 处分开。`dog.ts` 是狗的身体、耳朵、头发、花纹和姿势，`dogClips.ts` 是动作，`dogTasks.ts` 是任务状态和庆祝。小狗由耳朵、尾巴、花纹、头发和两个颜色搭成，`dogAccent` 管耳朵、尾巴、蓬蓬头和花斑，呆毛跟头同色。`bodyOf` 按装扮给出身体，用到时才生成。加一种耳朵、尾巴、花纹或头发要改 `dog.ts`、`profile.ts` 和 `locales.json`。
 - [猫狗并排](dist/cat3d/pets.html) 可以直接打开，只供开发。`node tests/pets.mjs` 出动作总览、任务状态对照、搭配图和动图到 `dist/dog`。`node tests/dogs.mjs` 按 60 Hz 逐帧检查小狗的每个动作有没有跳帧、出框，结束后有没有回到原位。`node tests/sameCat.mjs <另一版的 pet.html> [种子]` 让两版小猫收同样的操作，逐帧逐像素比较，改共用代码后用它确认小猫没变。
 - `node tests/wardrobe3d.mjs` 检查 3D 装扮页的转圈、拎起、保存、上下文恢复、无 WebGL 和 11 种语言的排版。`tests/picker.mjs` 加 `--3d` 可改测 3D 装扮页的取色面板。
 - `node tests/cat3d.mjs` 检查静止、隐藏、减弱动态、资源释放、无 WebGL，以及静坐、拎着、睡着时丢失再恢复。`node tests/actions3d.mjs` 用宿主事件逐个触发全部动作，检查每个都会开始、画出来并自己结束，后面加 `dog` 检查小狗。`PET=dog node tests/status3d.mjs` 用小狗走任务状态。`node tests/cat3dPerf.mjs` 对比两版的帧数、CPU 和体积。隔离宿主测试加 `--3d` 可改测正式包，再加 `--absent` 检查拖动中丢失上下文，以及无 WebGL 时点击能否穿到聊天。

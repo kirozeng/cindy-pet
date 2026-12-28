@@ -40,7 +40,7 @@ function open(shader: Animal['shader']) {
 }
 
 export type Frame = [x: number, y: number, across: number, tall: number]
-export const frames = { whole: [6, 34, 104, 100], face: [1, 50, 84, 80], dog: [0, 56, 94, 84] } satisfies Record<string, Frame>
+export const frames = { whole: [6, 34, 104, 100], face: [1, 50, 84, 80], dog: [0, 56, 94, 84], tail: [18, 36, 98, 90] } satisfies Record<string, Frame>
 
 /** A still of the cat or of a dog. */
 export function Portrait({ pet, dark, frame }: { pet: Profile, dark: boolean, frame: Frame }) {

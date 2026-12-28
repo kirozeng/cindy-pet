@@ -10,7 +10,8 @@ import { PAD, SKULL, cat, pose, shell, toppled, type Animal } from './rig.ts'
 const HAIR = 13 // and ears, a colour of their own after those of rig.ts
 /** `fold`: how far up the inside shows while the ear is down. */
 type Ear = Animal['ear'] & { fold?: number }
-type Tail = Animal['tail'] & { guide: V3[] }
+/** `floor` and `back`: where it is when lying down and on its back, if it does not just lie there. */
+type Tail = Animal['tail'] & { guide: V3[], floor?: V3[], back?: V3[] }
 const SIZE = 1.1 // of the head
 const ear = (path: Ear['path'], more: Partial<Ear> = {}): Ear => ({ path, root: [15,10], flat: .6, open: [0,50], ...more,
   // As it hangs. What lies over the head belongs to the head.
@@ -39,7 +40,7 @@ const ears: Record<Profile['dogEars'], Ear> = {
   // As wide as half the head, opening outwards.
   tall: ear([[17,8,-1,13], [19.8,17.5,-1.2,12.8], [22.6,26,-1.1,9.8], [24.6,31.6,-.8,6], [25.5,34.2,-.7,3.4], [25.8,35.2,-.6,.4]]),
   // Two small half rounds close to the head.
-  bat: ear([-20,0,20,40,60,75,88].map((a): Ear['path'][number] => { const up = 8.4*Math.sin(a*DEG); return [17+.7*up, 13+.71*up, -1, 8.4*Math.cos(a*DEG)] })),
+  round: ear([-20,0,20,40,60,75,88].map((a): Ear['path'][number] => { const up = 8.4*Math.sin(a*DEG); return [17+.7*up, 13+.71*up, -1, 8.4*Math.cos(a*DEG)] })),
 }
 
 // Out to the side and up, clear of long ears.
@@ -49,18 +50,18 @@ const flat: V3[] = [[2,9,-30],[7,6.5,-37],[14,5,-42],[22,4.5,-45],[31,4.5,-46],[
 /** On its back, the tail over the edge. */
 const aside: V3[] = [[28,12,-8],[36,11,-7],[44,8,-5],[50,3,-3],[53,-3,0],[52,-8,3],[48,-12,5],[42,-14,7]]
 const tucked: V3[] = [[2,9,-28],[9,6,-30],[17,4,-27],[23,3.6,-21],[26,3.6,-14],[27,3.6,-7],[26,3.6,0],[24,3.6,6]]
-const tails = {
+/** Where the tail is with the hips at y and z. */
+const behind = (guide: V3[], y: number, z: number) => guide.map(([a, b, c]): V3 => [a, b+y-14.5, c+z+15])
+// A ring beside the body, so that the hole in it shows. It stays one lying down.
+const ring: V3[] = [[2,10,-26],[10,10.5,-32.5],[20.4,11.7,-40.9],[25.5,20.2,-45.1],[22.2,29.3,-42.4],[15.3,30,-36.6],[12.2,23.2,-34.1],[14.9,17.1,-36.3]]
+const tails: Record<Profile['dogTail'], Tail> = {
   short: { guide: up, long: [30,28], radius: u => 5.6 - 1.4*u },
-  brush: { guide: up, long: [38,34], radius: u => 4 + 3.4*Math.sin(Math.PI*u**1.3) - 3*u**3 },
-  plume: { guide: up, long: [46,40], radius: u => 4.4 + 5*Math.sin(Math.PI*u**1.2) - 3.2*u**3 },
-  thin: { guide: up, long: [40,36], radius: u => 4.4 - 2.2*u*u },
-  curl: { guide: [[2,10,-26],[8,17,-33],[13,26,-36],[17,34,-33],[19,37,-26],[18,33,-20],[16,27,-20],[15,24,-24]], long: [46,40], radius: u => 6 - 1.6*u*u },
-  stub: { guide: up, long: [10,10], radius: u => 5.4 - 1.4*u },
-  pompon: { guide: up, long: [24,22], radius: u => 2.6 + 6.4*Math.max(0, Math.sin(Math.PI*Math.max(0, u-.42)/.75)) },
-} satisfies Record<string, Tail>
-
-/** Every kind of ear brings a tail along. */
-const tailOf: Record<Profile['dogEars'], Tail> = { hanging: tails.short, long: tails.thin, short: tails.curl, woolly: tails.pompon, button: tails.brush, small: tails.curl, tall: tails.plume, bat: tails.stub }
+  stub: { guide: up, long: [18,17], radius: u => 6 + 1.6*u },
+  thin: { guide: up, long: [46,40], radius: u => 3.6 - 1.4*u*u },
+  curl: { guide: ring, floor: behind(ring, 13.5,-18), back: [[27,12,-8],[33,6,-5],[39.3,-3.2,0],[50,-3.7,0],[54.5,5,0],[49.2,12.4,0],[41.2,11.5,0],[38.5,4.4,0]], long: [58,42], radius: u => 4.6 - 1.4*u*u },
+  pompon: { guide: up, long: [26,24], radius: u => 2.6 + 6.8*Math.max(0, Math.sin(Math.PI*Math.max(0, u-.42)/.75)) },
+  plume: { guide: up, long: [46,40], radius: u => 4.4 + 7*Math.sin(Math.PI*u**1.2) - 3.2*u**3 },
+}
 
 const W = 22.8, H = 21.4, D = 20.8, MUZZLE = .68, REACH = 10 // half the head, how wide the muzzle is and how far it swells out
 // Narrow on top, full in the cheeks and the chin. The muzzle is part of the same surface, so it holds from every side.
@@ -73,13 +74,18 @@ const face = ([x, y, z]: V3): V3 => {
 const tip = face([0, -.2, .98])
 const skull: Animal['skull'] = [{ shell: shell(30, 44, face), mat: SKULL }, { shell: shell(12, 16, ([x, y, z]) => [x*4*(1 + .14*y), tip[1] + 2.4 + y*2.9, tip[2] - .7 + z*1.9]), mat: PAD }]
 const curl = (x: number, y: number, z: number, r: number) => ({ mat: HAIR, shell: shell(9, 14, ([a, b, c]) => [x+a*r, y+b*r, z+c*r]) })
-const hairs: Record<Profile['dogHair'], Pick<Animal, 'locks'> & { puffs: Animal['skull'] }> = {
-  none: { puffs: [] },
+/** A short hair on the crown, bending over to the side as it gets thinner. */
+const strand = (x: number, lean: number, high: number, wide: number) => ({ mat: SKULL, shell: shell(10, 12, ([a, b, c]) => {
+  const t = (b+1)/2, w = wide*(1 - .55*t)
+  return [x + lean*t*t + a*w, 18 + (3.4+high)*t, c*w]
+}) })
+const hairs: Record<Profile['dogHair'], Animal['skull']> = {
+  none: [],
   // One big puff all over the crown, with a row of small curls along the forehead.
-  curls: { puffs: [curl(0,17.5,-3,16.5), ...[-1.1,-.55,0,.55,1.1].map(a => curl(17*Math.sin(a), 15+16*Math.cos(a), -9*a*a, 7)), ...[-.9,0,.9].map(a => curl(14*Math.sin(a), 11+13*Math.cos(a), -14, 7.6)),
-    ...[-10.5,-3.6,3.6,10.5].map(x => curl(x, 17-.02*x*x, 13.4-.035*x*x, 4.7))] },
-  // One strand that will not lie down, and a short one under it, both blown the same way.
-  tuft: { puffs: [], locks: [{ mat: HAIR, path: [[-2.2,18.5,0,1.9], [-2.6,25.6,0,2.1], [.4,31,0,1.9], [7,32,0,.3]] }, { mat: HAIR, path: [[1.4,18.5,1,1.5], [2.3,22.6,1,1.6], [4.7,24.4,1,1.2], [8.2,24,1,.3]] }] },
+  curls: [curl(0,17.5,-3,16.5), ...[-1.1,-.55,0,.55,1.1].map(a => curl(17*Math.sin(a), 15+16*Math.cos(a), -9*a*a, 7)), ...[-.9,0,.9].map(a => curl(14*Math.sin(a), 11+13*Math.cos(a), -14, 7.6)),
+    ...[-10.5,-3.6,3.6,10.5].map(x => curl(x, 17-.02*x*x, 13.4-.035*x*x, 4.7))],
+  // Just a wisp that stands up a little, as if slept on.
+  tuft: [strand(-1.6,1.5,3.4,1.8), strand(.8,3,4.6,2)],
 }
 
 type Marks = { white?: boolean, brow?: boolean, muzzle?: boolean, patched?: boolean,
@@ -111,19 +117,17 @@ function look({ dogFur: fur, dogAccent: accent, dogPattern, dogEars }: Profile, 
     uLining: (lookOf({ ...coat, fur: accent }, dark).coat.uPal as number[]).slice(18, 21) } }
 }
 
-/** The tail as it is worn when sitting, wherever the hips have gone. */
-const behind = (guide: V3[], y: number, z: number) => guide.map(([a, b, c]): V3 => [a, b+y-14.5, c+z+15])
-function dog(ear: Ear, tail: Tail, { puffs, locks }: typeof hairs[Profile['dogHair']]): Animal {
+function dog(ear: Ear, tail: Tail, hair: Animal['skull']): Animal {
   // On its back, all four paws in the air, bent and limp.
   const belly = toppled({ hip: [-5,0,14], mid: [8,-2,14.4], chest: [21,-1,13.8], neck: [31,2,13.4], head: [44,7],
-    shoulder: [9,20,6,6.2], paw: [17,12,23], joint: [8.4,-4,3,10.4], knee: [17.6,-6,11,7.6], foot: [19,-17,18], tail: aside })
+    shoulder: [9,20,6,6.2], paw: [17,12,23], joint: [8.4,-4,3,10.4], knee: [17.6,-6,11,7.6], foot: [19,-17,18], tail: tail.back ?? aside })
   return {
     look,
     shader: '#define DOG\n', arch: 0, paw: 1, size: SIZE, ear, tail: { ...tail, inward: .3 },
-    skull: [...skull, ...puffs], locks,
+    skull: [...skull, ...hair],
     // Small and dark, nearly round.
     eye: ([wide, upper, lower, open, x, y]) => [wide*.52, upper*.49, lower*.48, open, x, y],
-    moves, paddle: 1, trots: true, rump: tail.long[0] < 15 ? 1.9 : 1,
+    moves, paddle: 1, trots: true, rump: tail === tails.stub ? 1.9 : 1,
     poses: {
       // Straight front legs, the back one slope from the ears down to the rump.
       sit: pose({ hip: [14.5,-15,15], mid: [23,-8.5,14.4], chest: [29,0,14.4], neck: [38,3.5,14.4], head: [52,7],
@@ -137,10 +141,10 @@ function dog(ear: Ear, tail: Tail, { puffs, locks }: typeof hairs[Profile['dogHa
         shoulder: [8,13,11,6.2], paw: [9.4,2.4,34], joint: [7.8,29,-19,9.2], knee: [8.8,16,-16,6.4], foot: [8,2.6,-20], tail: behind(tail.guide, 33,-19) }),
       // Lying at the door, head up.
       peer: pose({ hip: [13.5,-18,14.4], mid: [16.5,-6,14], chest: [19,6,13.2], neck: [28,10,13], head: [42,14],
-        shoulder: [9,14,10,6.4], paw: [9.6,2.4,34], joint: [10.8,11.5,-15,11], knee: [16.4,8.8,-6,8.6], foot: [15.4,2.6,4], tail: flat }),
+        shoulder: [9,14,10,6.4], paw: [9.6,2.4,34], joint: [10.8,11.5,-15,11], knee: [16.4,8.8,-6,8.6], foot: [15.4,2.6,4], tail: tail.floor ?? flat }),
       // Dropped flat, chin on its front paws, hind legs left lying behind.
       sleep: pose({ hip: [11.5,-19,13], mid: [13.5,-6,13.6], chest: [13,7,13], neck: [15,15,12.2], head: [23.5,22],
-        shoulder: [10,9,12,6.2], paw: [9,2.4,43], joint: [11.6,9.6,-19,10.4], knee: [16,5.4,-27,6.8], foot: [16,2.6,-37], tail: flat }),
+        shoulder: [10,9,12,6.2], paw: [9,2.4,43], joint: [11.6,9.6,-19,10.4], knee: [16,5.4,-27,6.8], foot: [16,2.6,-37], tail: tail.floor ?? flat }),
       // Flat as well, but ready to get up as soon as someone says so.
       mope: pose({ hip: [13.5,-17,14.4], mid: [14.5,-5,14], chest: [12.5,8,13], neck: [14.5,15,12.2], head: [23,22],
         shoulder: [9.6,10,12,6.2], paw: [9.6,2.2,42], joint: [10.8,11.5,-15,10.8], knee: [16,8.8,-6,8.4], foot: [15,2.6,4], tail: tucked }),
@@ -163,9 +167,9 @@ function dog(ear: Ear, tail: Tail, { puffs, locks }: typeof hairs[Profile['dogHa
 }
 const grown = new Map<string, Animal>()
 /** The body that goes with a profile. A dog is only made once somebody asks for it. */
-export function bodyOf({ pet, dogEars, dogHair }: Profile): Animal {
+export function bodyOf({ pet, dogEars, dogTail, dogHair }: Profile): Animal {
   if (pet === 'cat') return cat
-  const key = dogEars+dogHair, animal = grown.get(key) ?? dog(ears[dogEars], tailOf[dogEars], hairs[dogHair])
+  const key = dogEars+dogTail+dogHair, animal = grown.get(key) ?? dog(ears[dogEars], tails[dogTail], hairs[dogHair])
   grown.set(key, animal)
   return animal
 }

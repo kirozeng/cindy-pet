@@ -2,7 +2,8 @@ export const patterns = ['solid', 'tabby', 'bib', 'calico'] as const
 export const collars = ['none', 'bell', 'bow', 'scarf'] as const
 export const pets = ['cat', 'dog'] as const
 /** What a dog is put together from. */
-export const dogEars = ['hanging', 'long', 'short', 'woolly', 'button', 'small', 'tall', 'bat'] as const
+export const dogEars = ['hanging', 'long', 'short', 'woolly', 'button', 'small', 'tall', 'round'] as const
+export const dogTails = ['short', 'stub', 'thin', 'curl', 'pompon', 'plume'] as const
 export const dogPatterns = ['solid', 'patch', 'mask', 'blaze', 'muzzle', 'saddle', 'spots', 'patches'] as const
 export const dogHairs = ['none', 'curls', 'tuft'] as const
 /** The fields of the cat are the ones it has always had. The dog keeps its own next to them. */
@@ -15,6 +16,7 @@ export type Profile = {
   pet: typeof pets[number]
   dogName: string
   dogEars: typeof dogEars[number]
+  dogTail: typeof dogTails[number]
   dogHair: typeof dogHairs[number]
   dogPattern: typeof dogPatterns[number]
   dogFur: string
@@ -36,7 +38,7 @@ export const presets: CatCoat[] = [
   { fur: furs[0], eyes: irises[2], pattern: 'bib', collar: 'none' },
   { fur: furs[2], eyes: irises[6], pattern: 'calico', collar: 'bell' },
 ]
-export const initial: Profile = { ...presets[0], nickname: '', pet: 'cat', dogName: '', dogEars: 'hanging', dogHair: 'none', dogPattern: 'patch', dogFur: dogFurs[0], dogAccent: dogAccents[0], dogCollar: 'none' }
+export const initial: Profile = { ...presets[0], nickname: '', pet: 'cat', dogName: '', dogEars: 'hanging', dogTail: 'short', dogHair: 'none', dogPattern: 'patch', dogFur: dogFurs[0], dogAccent: dogAccents[0], dogCollar: 'none' }
 
 /** 宿主原生设置可以单独修改每个字段，逐项校验后再绘制。 */
 export function profile(raw: unknown): Profile {
@@ -55,6 +57,7 @@ export function profile(raw: unknown): Profile {
     pet: one(pets, data.pet, initial.pet),
     dogName: name(data.dogName),
     dogEars: one(dogEars, data.dogEars, initial.dogEars),
+    dogTail: one(dogTails, data.dogTail, initial.dogTail),
     dogHair: one(dogHairs, data.dogHair, initial.dogHair),
     dogPattern: one(dogPatterns, data.dogPattern, initial.dogPattern),
     dogFur: color(data.dogFur, initial.dogFur),

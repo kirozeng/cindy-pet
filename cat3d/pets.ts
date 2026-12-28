@@ -1,5 +1,5 @@
 // Development page: the cat and the dog side by side, enlarged and at their real size, with everything they can do.
-import { collars, dogAccents, dogEars, dogFurs, dogHairs, dogPatterns, initial, type Profile } from '../profile.ts'
+import { collars, dogAccents, dogEars, dogFurs, dogHairs, dogPatterns, dogTails, initial, type Profile } from '../profile.ts'
 import locales from '../locales.json'
 import type { Reaction } from '../reactions.ts'
 import { bodyOf } from './dog.ts'
@@ -9,7 +9,7 @@ import { createStage } from './stage.ts'
 const $ = (q: string) => document.querySelector<HTMLElement>(q)!
 const copy = locales['zh-CN'].ui
 // What the dog can be put together from, each with its names.
-const parts = { dogEars: [dogEars, copy.earKinds], dogPattern: [dogPatterns, copy.dogPatterns], dogHair: [dogHairs, copy.hairs] } as const
+const parts = { dogEars: [dogEars, copy.earKinds], dogTail: [dogTails, copy.tails], dogPattern: [dogPatterns, copy.dogPatterns], dogHair: [dogHairs, copy.hairs] } as const
 type Kind = Profile['pet']
 let shown: Kind | 'both' = 'both', dark = matchMedia('(prefers-color-scheme: dark)').matches, collar: Profile['collar'] | null = null, side = 1, dog: Partial<Profile> = {}
 

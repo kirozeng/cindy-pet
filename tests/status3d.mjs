@@ -144,7 +144,8 @@ const cases = {
     const c = await cat(); await c.pass(1500); const posts = await c.posts()
     for (const state of ['running', 'waiting', 'failed']) {
       await c.inside(0, () => { Math.random = () => .5 }); await c.is(state); await c.pass(4500); const from = await c.draws(); await c.pass(12000); const n = await c.draws()-from
-      console.log('     ', state, n, 'frames in 12 s'); assert(n < (pet === 'dog' ? 180 : 90), state+' draws '+n) // the dog wags as it waits
+      // The dog wags once in that time, 96 frames, and blinks up to three times, 18 frames each. More would mean that it does not come to rest.
+      console.log('     ', state, n, 'frames in 12 s'); assert(n < (pet === 'dog' ? 96+3*18+5 : 90), state+' draws '+n)
     }
     assert.equal(await c.posts(), posts, 'no position messages'); await c.end()
   },

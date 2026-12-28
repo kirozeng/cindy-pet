@@ -70,7 +70,7 @@ try {
   assert.deepEqual(now, solid)
   // The new fields only have their defaults, and nothing asks for a dog.
   const get = async plugin => JSON.parse(JSON.stringify((await plugin.call({ operation: 'get' })).result.structuredContent.state))
-  const { value: { pet, dogName, dogEars, dogHair, dogPattern, dogFur, dogAccent, dogCollar, ...value }, ...rest } = await get(after)
+  const { value: { pet, dogName, dogEars, dogTail, dogHair, dogPattern, dogFur, dogAccent, dogCollar, ...value }, ...rest } = await get(after)
   assert.deepEqual({ value, ...rest }, await get(before)); assert.deepEqual([pet, dogName], ['cat', ''])
   await after.settings()
   assert.equal(await after.page.inputValue('#nickname'), 'Mai')
@@ -80,8 +80,8 @@ try {
   assert.deepEqual(kv, { ...saved, nickname: 'Mia' })
   // To the dog and back: both keep their names and clothes, and the place stays.
   const { page } = after, save = async () => { await page.locator('[type=submit]').click(); await page.waitForTimeout(300) }, pick = name => page.getByRole('button', { name, exact: true }).click()
-  await pick('小狗'); assert.equal(await page.inputValue('#nickname'), ''); for (const part of ['长垂耳', '花背', '蓬蓬头', '毛色 #dc8a48', '耳朵和花斑的颜色 #64402e', '围巾']) await pick(part); await page.fill('#nickname', '豆豆'); await save()
-  const dog = { pet: 'dog', dogName: '豆豆', dogEars: 'long', dogHair: 'curls', dogPattern: 'saddle', dogFur: '#dc8a48', dogAccent: '#64402e', dogCollar: 'scarf' }
+  await pick('小狗'); assert.equal(await page.inputValue('#nickname'), ''); for (const part of ['长垂耳', '大蓬尾', '花背', '蓬蓬头', '毛色 #dc8a48', '耳朵和花斑的颜色 #64402e', '围巾']) await pick(part); await page.fill('#nickname', '豆豆'); await save()
+  const dog = { pet: 'dog', dogName: '豆豆', dogEars: 'long', dogTail: 'plume', dogHair: 'curls', dogPattern: 'saddle', dogFur: '#dc8a48', dogAccent: '#64402e', dogCollar: 'scarf' }
   assert.deepEqual(kv, { ...saved, nickname: 'Mia', ...dog })
   const there = await after.chat()
   assert.equal(there.left, was.left); assert.equal(there.fur, 'dc8a48')

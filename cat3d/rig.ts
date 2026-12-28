@@ -156,8 +156,6 @@ export type Animal = {
   size?: number
   /** In head space, all moved as one. */
   skull: { shell: Shell, mat: number }[]
-  /** Loose strands on the head, root to tip in head space. Their tips follow half a beat behind. */
-  locks?: { path: P4[], mat: number }[]
   /** Right ear from root to tip, turning about `root`. `open`: how far it faces sideways, seen from the front and from the side.
    *  `folded` is the same ear when it is down, on the left side or on `both`. */
   ear: { path: P4[], root: [x: number, y: number], flat: number, open: [number, number], folded?: P4[], both?: boolean,
@@ -229,7 +227,6 @@ export function createRig(animal: Animal) {
   let verts = 0, grids: number[][] = [], shape = '', indices = new Uint16Array(0)
   let links: V3[] = [], spins: V3[] = [], long = 0
   let fold = { x: 1, v: 0 }, was: { yaw: number, y: number, roll: number } | null = null
-  let wisp: { at: V3, v: V3 } | null = null
 
   function vertex(x: number, y: number, z: number, nx: number, ny: number, nz: number, a: number, b: number, c: number, mat: number, detail: number) {
     const o = verts++ * STRIDE
@@ -346,17 +343,6 @@ export function createRig(animal: Animal) {
     return Math.max(Math.abs(fold.v)*3, Math.abs(1-fold.x)*20)
   }
 
-  /** How far the tip of a strand is behind where the head has taken it. */
-  function lag(tip: V3, dt: number): V3 {
-    if (!wisp || dt <= 0) wisp = { at: tip, v: [0, 0, 0] }
-    const steps = Math.max(1, Math.ceil(dt/.008)), h = dt/steps
-    for (let n = 0; n < steps; n++) { wisp.v = add(scale(wisp.v, 1-13*h), add(tip, wisp.at, -1), 480*h); wisp.at = add(wisp.at, wisp.v, h) }
-    const off = add(wisp.at, tip, -1), far = size(off)
-    if (far <= 4.5) return off
-    wisp = { at: add(tip, off, 4.5/far), v: scale(wisp.v, .5) }
-    return scale(off, 4.5/far)
-  }
-
   /** `floor` is where the bell comes to lie. */
   function collar(floor: number, kind: number, chest: number[], neck: number[], yaw: number, look: number, roll: number, { bell, bow, scarf }: Extras) {
     // Sits square to the spine just above the shoulders, whatever the pose.
@@ -435,12 +421,6 @@ export function createRig(animal: Animal) {
     if (animal.size) for (const axis of axes) for (const k of [0, 1, 2]) axis[k] *= animal.size
     const onHead = (p: ArrayLike<number>) => axes.reduce((at, axis, k) => add(at, axis, p[k]), skullAt), ground = loose > .5 ? -Infinity : root.y
     for (const { shell, mat } of animal.skull) stamp(shell, skullAt, ...axes, mat)
-    let flying = 0
-    if (animal.locks) {
-      const off = lag(onHead(animal.locks[0].path.at(-1)!), dt), aside = add(off, axes[1], -dot(off, axes[1])/dot(axes[1], axes[1])) // never down into the skull
-      flying = Math.max(size(off)*6, size(wisp!.v)*.4)
-      for (const { path, mat } of animal.locks) hose(path.map((p, i) => [...add(onHead(p), aside, (i/(path.length-1))**2), p[3]*(animal.size ?? 1)]), 12, 10, mat, axes[2])
-    }
     // From the side an ear opens outwards. Edge on, the pair would look like horns.
     const { path, root: [rx, ry], flat, open: [ahead, aside], folded, both, trails } = animal.ear, open = (ahead + (aside-ahead) * smooth(.42, .94, Math.abs(Math.sin(head.yaw)))) * DEG
     const swung = folded ? flop(head.yaw, skullAt[1], roll, dt) : 0
@@ -470,7 +450,7 @@ export function createRig(animal: Animal) {
       }
       indices = new Uint16Array(list)
     }
-    return { mesh, verts, indices, energy: Math.max(energy, swung, flying), head: skullAt, axes, tail: points }
+    return { mesh, verts, indices, energy: Math.max(energy, swung), head: skullAt, axes, tail: points }
   }
-  return { build, rest() { links = []; was = null; wisp = null } }
+  return { build, rest() { links = []; was = null } }
 }

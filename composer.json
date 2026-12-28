@@ -150,7 +150,6 @@
                 "maxLength": 24
               },
               "dogEars": {
-                "description": "small and tall stand up, bat is a pair of small half rounds, the others hang or fold.",
                 "enum": [
                   "hanging",
                   "long",
@@ -159,7 +158,17 @@
                   "button",
                   "small",
                   "tall",
-                  "bat"
+                  "round"
+                ]
+              },
+              "dogTail": {
+                "enum": [
+                  "short",
+                  "stub",
+                  "thin",
+                  "curl",
+                  "pompon",
+                  "plume"
                 ]
               },
               "dogHair": {
