@@ -47,6 +47,7 @@
 .irises .swatch:not(.picker)::after { content:''; width:7px; height:12px; border-radius:50%; background:#1c1b21; }
 
 @media(max-width:539px) {
+  .studio-page > header { margin-bottom:6px; }
   .studio-page fieldset { grid-template-columns:minmax(0,1fr); gap:12px; } /* The host scrolls beyond 800px. */
   .cards.eight { grid-template-columns:repeat(4,minmax(0,1fr)); }
   .cards:is(.whole,.five,.eight) .card { font-size:11px; }

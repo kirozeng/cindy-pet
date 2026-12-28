@@ -273,7 +273,7 @@ try {
     await preview.setViewportSize({width:colorScheme==='dark'?840:462,height:800}) // The host's limit
     assert(await preview.evaluate(()=>document.body.offsetHeight<=800 && document.documentElement.scrollWidth<=innerWidth))
     await preview.waitForTimeout(180)
-    assert.equal(await preview.locator('header').count(),1)
+    assert.equal(await preview.locator('main > header').count(),1)
     assert(await preview.evaluate(()=>document.querySelector('footer').getBoundingClientRect().bottom<=innerHeight))
     await preview.screenshot({path:resolve(dist,'detail-'+colorScheme+'.png')})
   }
