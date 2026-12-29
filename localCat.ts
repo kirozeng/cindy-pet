@@ -1,5 +1,5 @@
-import {mascot} from './mascot.ts'
-import {winterCatCarry} from './winterCatCarry.ts'
+import {mascot} from './cat3d/mascot.ts'
+import {winterCatCarry} from './cat3d/winterCatCarry.ts'
 
 // The local stage maps its CSS pixels back into the same 38 × 37 event space.
 export function localCat(el:HTMLElement,stage:HTMLElement,turn?:(by?:number)=>void){

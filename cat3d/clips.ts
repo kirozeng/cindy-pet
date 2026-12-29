@@ -2,7 +2,7 @@
 // x and y in cat units (y down, like the SVG source), roll in degrees. x and
 // roll are mirrored by the side of the touch. Sideways head travel also turns
 // the skull and vertical travel nods it, which the flat cat could not do.
-import type { Reaction } from '../reactions.ts'
+import type { Reaction } from './reactions.ts'
 import { PONDER_MS } from '../scenes.ts'
 import { between } from './math.ts'
 import type { Party, Size } from './party.ts'

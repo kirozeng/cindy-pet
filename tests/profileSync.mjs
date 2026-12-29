@@ -71,6 +71,6 @@ test('the pet and the dog', () => {
   assert(sameProfile(initial, { ...initial })); for (const [key, value] of [['nickname', 'x'], ['pet', 'dog'], ['dogName', 'x'], ['dogEars', 'round'], ['dogTail', 'curl'], ['dogFur', '#000000'], ['dogCollar', 'bow']]) assert(!sameProfile(initial, { ...initial, [key]: value }), key)
   const odd = profile({ pet: 'bird', dogEars: 'toString', dogTail: 'brush', dogHair: 'fringe', dogPattern: 'plaid', dogFur: 'red', dogAccent: 7, dogCollar: 1, dogName: ' a\nb ' })
   assert.deepEqual(odd, { ...initial, dogName: 'a b' })
-  const { dogEars: ears, dogTail: tail, dogHair: hair, dogPattern: pattern } = JSON.parse(readFileSync(new URL('../composer.json', import.meta.url))).tools[0].parameters.properties.patch.properties
+  const { dogEars: ears, dogTail: tail, dogHair: hair, dogPattern: pattern } = JSON.parse(readFileSync(new URL('../ghost.json', import.meta.url))).tools[0].parameters.properties.patch.properties
   assert.deepEqual([ears.enum, tail.enum, hair.enum, pattern.enum], [dogEars, dogTails, dogHairs, dogPatterns])
 })

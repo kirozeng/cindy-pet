@@ -1,6 +1,5 @@
 import { chromium } from 'playwright-core'
 import { resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 
 const root=resolve(import.meta.dirname,'..')
@@ -18,7 +17,7 @@ try {
       return route.fulfill({status:500})
     }
     if(!['/settings.html','/settings.js','/settings.css'].includes(path)) return route.abort()
-    return route.fulfill({path:resolve(dist,'local',path.slice(1))})
+    return route.fulfill({path:resolve(dist,'official',path.slice(1))})
   })
   for(const scheme of ['light','dark']) {
     await page.emulateMedia({colorScheme:scheme})
@@ -43,24 +42,5 @@ try {
     }
   }
 
-  const preview=pathToFileURL(resolve(dist,'cindy-pet-playground.html')).href
-  const cases=[...locales,'en-US','zh-Hant-x-lzh','zh-Hans-x-lzh','xx-YY']
-  for(const scheme of ['light','dark']) {
-    await page.emulateMedia({colorScheme:scheme})
-    for(const raw of cases) {
-      await page.goto(preview+'?locale='+encodeURIComponent(raw))
-      await page.waitForSelector('main nav [data-scene]')
-      const lang=await page.locator('main').getAttribute('lang')
-      const expectedLocale=raw==='en-US'?'en':raw==='zh-Hant-x-lzh'?'zh-TW':raw==='zh-Hans-x-lzh'?'zh-CN':raw==='xx-YY'?'en':raw
-      assert.equal(lang,expectedLocale)
-      assert((await page.locator('h1').textContent()).trim())
-      assert.equal(await page.locator('nav [data-scene]').count(),29)
-      await page.locator('[data-scene="0"]').click()
-      assert((await page.locator('[aria-live="polite"]').textContent()).trim())
-      await page.locator('[data-demo-controls] input[type=range]').waitFor()
-      assert((await page.locator('[data-demo-controls] input[type=range]').getAttribute('aria-label')).trim())
-      assert((await page.locator('footer').textContent()).trim())
-    }
-  }
-  console.log('PASS locales',locales.join(', '),'exact/base/fallback, wardrobe/playground, error and ARIA in light/dark')
+  console.log('PASS locales',locales.join(', '),'wardrobe, error and ARIA in light/dark')
 } finally { await browser.close() }

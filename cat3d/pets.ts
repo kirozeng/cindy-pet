@@ -1,7 +1,7 @@
 // Development page: the cat and the dog side by side, enlarged and at their real size, with everything they can do.
 import { collars, dogAccents, dogEars, dogFurs, dogHairs, dogPatterns, dogTails, initial, type Profile } from '../profile.ts'
 import locales from '../locales.json'
-import type { Reaction } from '../reactions.ts'
+import type { Reaction } from './reactions.ts'
 import { bodyOf } from './dog.ts'
 import type { Greeting } from './clips.ts'
 import { createStage } from './stage.ts'

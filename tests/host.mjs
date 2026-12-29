@@ -49,18 +49,16 @@ const instanceKey='_ns__local__cindy-pet'
 const load=file=>JSON.parse(read(file))
 const installed=manifest=>({manifest,instanceKey,namespace:'local',namespaceState:'confirmed',enabled:true,uiCapabilityApproved:true,approval:{state:'approved',revision:'test'}})
 const old=installed(load(resolve(import.meta.dirname,'manifest-0.1.2.json')))
-const local=installed(load(resolve(dist,'local/ghost.json')))
-const shipped=resolve(dist,process.argv.includes('--3d')?'official':'composer')
+const shipped=resolve(dist,'official')
 const next=installed(load(resolve(shipped,'ghost.json')))
-for (const ghost of [old,local,next]) {
+for (const ghost of [old,next]) {
   const parsed=api.validateGhostManifest(ghost.manifest)
   assert(parsed.ok,parsed.reason)
   console.log(ghost.manifest.version,'global settings',api.buildPluginSettingsPages([ghost]).map(p=>p.title))
 }
 assert.equal(api.buildPluginSettingsPages([old]).length,2)
-assert.equal(api.buildPluginSettingsPages([local,next]).length,0)
-assert.equal(api.evaluateGhostInstallConsent(old,local.manifest),null)
-console.log('Local update: no new grants. Composer build requires separate approval:',api.evaluateGhostInstallConsent(old,next.manifest).added.map(x=>x.key))
+assert.equal(api.buildPluginSettingsPages([next]).length,0)
+console.log('Chat build requires separate approval:',api.evaluateGhostInstallConsent(old,next.manifest).added.map(x=>x.key))
 assert(!api.getApprovedGhostHostUi(next).composerPet)
 next.approvedComposerPet=api.composerPetApproval(next.manifest.mcpApps.host)
 assert(api.getApprovedGhostHostUi(next).composerPet)
@@ -90,7 +88,7 @@ const sdk=read(createRequire(import.meta.url).resolve('@modelcontextprotocol/ext
 const later='<script>{const now=performance.now.bind(performance),paint=requestAnimationFrame.bind(window);let ahead=0;performance.now=()=>now()+ahead;window.requestAnimationFrame=fn=>paint(t=>fn(t+ahead));window.skip=ms=>{ahead+=ms}}</script>'
 const pet=read(process.argv.includes('--dev14')?resolve(dist,'flight/dev14.html'):process.argv.includes('--dev7')?resolve(dist,'fast/dev7.html'):process.argv.includes('--dev4')?resolve(dist,'drag/dev4.html'):resolve(shipped,'pet.html')).replace('@modelcontextprotocol/ext-apps','data:text/javascript;base64,'+Buffer.from(sdk).toString('base64')).replace('<head>','<head><script>Date.prototype.getHours=()=>15</script>'+(process.argv.includes('--status')?later:'')+spy)
 let saves=0,saved={}
-const handler=api.createGhostPageHandler({ghost:{...local,dir:process.argv.includes('--3d')?shipped:resolve(dist,'local')},origin:base, isCurrent:()=>true,log:console,
+const handler=api.createGhostPageHandler({ghost:{...next,dir:shipped},origin:base, isCurrent:()=>true,log:console,
   ghostAppContextProvider:()=>({ok:true,context:{uiLocale:'zh-CN'}}),
   ghostKvStore:{read(id){assert.equal(id,instanceKey);return saved},write(id,data){assert.equal(id,instanceKey);saved=data;saves++;if(flight)history.push({at:Date.now(),kind:"put",value:data.petPerch})}}})
 let onHostMessage, toolResult

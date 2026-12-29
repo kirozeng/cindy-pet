@@ -1,6 +1,6 @@
 {
   "name": "cindy-pet",
-  "version": "0.1.3",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
@@ -10,9 +10,7 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "build": "node build.mjs",
-    "smoke": "node smoke.mjs && node browser.mjs smoke",
-    "compare": "node compare.mjs && node browser.mjs compare",
-    "test": "npm run typecheck && npm run build && npm run smoke && npm run compare && npm run test:locales",
+    "test": "npm run typecheck && npm run build && node tests/cat3d.mjs && node tests/wardrobe3d.mjs && npm run test:locales",
     "test:locales": "node tests/locales.mjs"
   },
   "dependencies": {

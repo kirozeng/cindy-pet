@@ -1,6 +1,10 @@
-import type { NapStage, Reaction } from '../reactions.ts'
 import { stageOf } from './stages.ts'
-export type { NapStage, Reaction }
+
+export type Reaction = 'stand'|'extend'|'rouse'|'shake'|'nest'|'nod'|'groom'|'dream'|'lean'|'peek'|'trust'|'flinch'|'cheek'|'back'|'tail'|
+  'startle'|'return'|'search'|'pass'|'hesitate'|'spring'|'caught'|'miss'|'brake'|'lift'|'grip'|'brace'|'soft'|'firm'|
+  'keyWake'|'keys'|'pause'|'begin'|'wait'|'noted'|'done'|'triumph'|'lick'|'farewell'|'curious'|
+  'ponder'|'chase'|'belly'|'hug'|'laze'|'upright'
+export type NapStage = 'dozing'|'light'|'deep'|'dream'
 
 /** The skeleton wakes from wherever it is. Only the depth of the nap matters. */
 export const sleepFrame = (_el: HTMLElement, stage: NapStage) => ({ stage })

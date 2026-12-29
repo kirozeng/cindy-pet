@@ -1,7 +1,7 @@
 // Owns the canvas, the clock and every spring. mascot.ts and winterCatCarry.ts
 // keep deciding what the cat does. This file only decides how the body gets there.
 import { collarOf, collars, initial, type Profile } from '../profile.ts'
-import type { Reaction } from '../reactions.ts'
+import type { Reaction } from './reactions.ts'
 import { moods, type Beats, type Clip, type Expression, type Greeting, type Mood, type Pulse, type Wave } from './clips.ts'
 import { createRenderer, type Face, type Fx, type Renderer } from './gl.ts'
 import { rgb } from './look.ts'

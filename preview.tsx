@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client'
-import { Wardrobe } from './Wardrobe.tsx'
+import { Wardrobe } from './cat3d/Wardrobe.tsx'
 import { initial, profile } from './profile.ts'
 import type { Store } from './bridge.ts'
 import { copyFor, resolveLocale, type LocaleCode } from './locale.ts'

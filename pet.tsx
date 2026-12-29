@@ -1,14 +1,14 @@
 import { createPerch, type Perch } from './perch.ts'
-import { bridge } from './bridge.ts'
+import { bridge } from './cat3d/bridge.ts'
 import { initial, type Profile } from './profile.ts'
 import { createProfileReader, sameProfile } from './profileSync.ts'
-import { outfit } from './outfit.tsx'
-import { mascot } from './mascot.ts'
-import { winterCatCarry } from './winterCatCarry.ts'
+import { outfit } from './cat3d/outfit.tsx'
+import { mascot } from './cat3d/mascot.ts'
+import { winterCatCarry } from './cat3d/winterCatCarry.ts'
 import { copyFor, type LocaleCode } from './locale.ts'
 import { early, today } from './day.ts'
 import { activityOf } from './task.ts'
-import './winter.css'
+import './cat3d/winter.css'
 import './pet.css'
 
 const mount = document.getElementById('app')!
@@ -32,7 +32,7 @@ function present() {
 const body = document.createElement('span')
 body.className = 'winter-mascot'
 mount.append(body)
-const clothes = outfit(body)
+const clothes = outfit()
 clothes.wear(initial)
 const label = document.createElement('span')
 label.id = 'pet-status'

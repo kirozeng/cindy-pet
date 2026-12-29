@@ -1,8 +1,8 @@
 // Adapted from WinterMascot.tsx in Cindy #19766, Copyright 2026 XD Inc., Apache-2.0.
 // Host events and preview gestures share the same pose, timing and greeting controller.
-import { figure } from './figure.ts'
-import { winterCatPet } from './winterCatPet.ts'
-import { reactions, sleepFrame, type Reaction } from './reactions.ts'
+import { figure } from './cat3d/figure.ts'
+import { winterCatPet } from './cat3d/winterCatPet.ts'
+import { reactions, sleepFrame, type Reaction } from './cat3d/reactions.ts'
 import { winterLure } from './winterLure.ts'
 import { late } from './day.ts'
 import { PONDER_MS } from './scenes.ts'

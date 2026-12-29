@@ -1,4 +1,4 @@
-// SVG cat against the 3D cat and the 3D dog: same page, same host messages, one cat at a time.
+// The pets side by side: same page, same host messages, one pet at a time. `none` is the page without a pet.
 // CPU is the summed process time of the whole browser, GPU process included.
 import { writeFileSync, mkdirSync, statSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
@@ -27,8 +27,8 @@ const scenes = [
   ['睡眠', async l => { await l.send(0, { kind: 'leave' }); await touch(l); await l.page.waitForTimeout(24000) }, 9600, null],
   ['干活中', async l => { await l.send(0, { kind: 'activity', state: 'running' }); await touch(l); await l.page.waitForTimeout(4000) }, 20000, null],
 ]
-for (const kind of ['none', 'svg', '3d', 'dog']) {
-  const l = await lab([{ kind: kind === 'none' ? 'svg' : kind === 'dog' ? '3d' : kind, profile: { pet: kind === 'dog' ? 'dog' : 'cat' } }], { columns: 1, live: true })
+for (const kind of ['none', 'cat', 'dog']) {
+  const l = await lab([{ profile: { pet: kind === 'none' ? 'cat' : kind } }], { columns: 1, live: true })
   if (kind === 'none') await l.page.evaluate(() => { window.frames_[0].remove(); window.send = () => {} ; window.layout = () => {} })
   const cdp = await l.browser.newBrowserCDPSession()
   const cpu = async () => (await cdp.send('SystemInfo.getProcessInfo')).processInfo.reduce((n, p) => { n[p.type === 'GPU' ? 'gpu' : 'rest'] += p.cpuTime; return n }, { gpu: 0, rest: 0 })
@@ -53,6 +53,6 @@ for (const kind of ['none', 'svg', '3d', 'dog']) {
   await l.browser.close()
 }
 const size = kind => { const html = pages[kind](); return { bytes: Buffer.byteLength(html), gzip: gzipSync(html, { level: 9 }).length } }
-const result = { rows, size: { svg: size('svg'), '3d': size('3d') } }
+const result = { rows, size: size('3d') }
 mkdirSync(resolve(dist, 'cat3d'), { recursive: true }); writeFileSync(resolve(dist, 'cat3d/perf.json'), JSON.stringify(result, null, 2) + '\n')
 console.log(JSON.stringify(result.size))

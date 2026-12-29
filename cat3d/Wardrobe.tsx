@@ -5,7 +5,8 @@ import { sameAppearance } from '../profileSync.ts'
 import { copyFor } from '../locale.ts'
 import { useDark } from '../useDark.ts'
 import { useWardrobe } from '../useWardrobe.ts'
-import type { WardrobeProps } from '../Wardrobe.tsx'
+import type { Store } from '../bridge.ts'
+import type { LocaleCode } from '../locale.ts'
 import { Palette, SaveBar } from '../WardrobeParts.tsx'
 import { CollarIcon } from './CollarIcon.tsx'
 import { Portrait, frames, type Frame } from './Portrait.tsx'
@@ -15,6 +16,8 @@ import './wardrobe.css'
 
 // One typical cat for each pattern, whatever the user's own looks like.
 const samples: CatCoat[] = [{ ...presets[0], fur: furs[1], eyes: irises[5] }, presets[1], presets[3], presets[4]].map(cat => ({ ...cat, collar: 'none' }))
+
+export type WardrobeProps = { store: Store, locale: LocaleCode, visible: boolean, preview?: boolean, detail?: 'local' | 'composer' }
 
 /** The wardrobe of the 3D pets. Each of them keeps its own name and clothes. */
 export function Wardrobe({ store, locale, visible, preview = false, detail }: WardrobeProps) {

@@ -1,43 +1,60 @@
 # Cindy Pet
 
-在本机插件列表点开 **Cindy Pet**，直接在详情里的「装扮与取名」修改名字、毛色、花纹、眼睛和项圈。选择五种预设之一会保留名字。点保存后重开可查看，清空名字并保存即可恢复无名状态。默认黑猫保留暖白眼睛、红项圈和银铃。标题右侧可以换成小狗，耳朵、尾巴、花纹、头发和毛色都由自己搭。猫和狗各自记住名字和装扮，来回换不会丢。可直接在预览上和它互动。毛色和眼睛的自选面板使用 Cindy 滑杆调整色相、饱和度和明度，也可输入六位 HEX，点保存后生效。
+Cindy 聊天输入框上的 3D 宠物。现在有小猫和小狗，在插件详情的「装扮与取名」里换宠物、取名字、改样子。猫和狗各自记住名字和装扮，来回换不会丢。
 
-聊天包使用[红底 F 图标](assets/icon.svg)，随包附带 [1024 像素 PNG](assets/icon.png)。聊天宠物、预设和装扮预览共用同一套圆脸、窄颈和略微倾斜的椭圆眼。静坐时眼距从 22 调到 23 个 SVG 单位，瞳孔宽约为眼宽的 28%。瞳孔和眼睑分别变化，眼睛盯目标时收窄、扑出时睁圆，洗脸时尾尖从侧面绕起。[同倍率对照](dist/gaze/comparison.png) · [互动短片](dist/gaze/eyes.mp4)
+这里是源码。发布用的包在 [cindy-official-plugins](https://github.com/makecindy/cindy-official-plugins) 的 `cindy-pet/`，由这里的 `npm run build` 生成到 `dist/official`，内容逐字节一致。想做一只新宠物，看下面的「做一只新宠物」。
 
-在[互动预览](dist/cindy-pet-preview.html)里靠近小猫一侧停一下，它会歪头听。用指针在额头上沿水平方向慢慢划过，小猫会眯眼回蹭。安静约 12 秒后它会入睡，经过它身边不会惊醒它。轻点一次看它伸爪醒来。开启减弱动态时，互动改用静态表情。
+## 构建和检查
 
-本轮动作统一经过 reactions.ts 的 hoseJoint / hosePath 约定。每段动作按预备、主动作、过冲、收住四类节拍组织，身体和尾巴可先后传递，头部不靠缩放制造动作。趴睡姿态、倒三角鼻子、六种装扮和浅色猫闭眼对比度保持不变。
+使用 Node.js 22.13 或更新版本和 npm。浏览器测试默认使用本机 Google Chrome，可用 `CHROME_PATH` 指定 Chromium 可执行文件。测试通过本地请求拦截加载构建文件，无需启动服务器。
 
-## 互动手记
+```sh
+npm ci
+npm test          # 类型、构建、宠物生命周期、装扮页和 11 种语言
+```
 
-直接打开[互动手记](dist/cindy-pet-playground.html)。29 个片段可重复演示，选猫和原尺寸按钮只在本页出现。站起、长伸展、熟睡、继续摸、扑空、轻放和快落等动作选中后会出现逐帧时间轴，可用上一帧、下一帧、慢放和回到起点检查节奏。点「扒住慢滑」可直接重播松手后偶尔出现的抓挠。点击「熟睡」看[抖毛动图](dist/perch/ginger.gif)或[深浅色短片](dist/perch/soft-wake.mp4)。演示通过本地事件调用与插件相同的动作，提前进入对应睡眠阶段。演示用模拟的位置、时间和任务状态，不读输入内容。
+| 目录 | 用途 |
+| --- | --- |
+| `dist/official` | 正式包，内容就是官方仓库的 `cindy-pet/`。清单语言只放官方仓库要求的四种，界面文案有 11 种。 |
+| `dist/cat3d` | 只供开发：猫狗并排的 `pets.html` 和装扮页离线预览 `wardrobe.html`。 |
 
-熟睡后点醒会撑爪、甩头、抖肩，尾巴和配饰稍后收住，三点细绒沿肩背两侧飞出。浅睡点醒轻抖出一点。首键惊醒抖出两点，连续输入不会重复触发。减弱动态时跳过。可查看[同倍率深浅色对照](dist/ruffle/shakeL-1600.png)。
+版本号和更新说明写在 `ghost.json`。
 
-此前渲染的[橡皮管关键帧分镜](dist/rubber-hose-keyframes.png)和[熟睡抖毛短片](dist/rubber-hose-wake.mp4)已放在 dist。短片为 304×348、25 fps、2.92 秒，分镜包含睡醒余韵、站起和长伸展的代表帧。
+`node trial.mjs` 从 `dist/official` 另出一份 `dist/trial`，插件 ID 是 `cindy-pet-trial`，名字带「试用版」，数据和更新都与正式版分开。宿主只显示一只宠物，本地安装的排在前面，所以装上试用版就会显示它，停用后正式版自动回来。后面可以跟一段 JSON（如 `'{"pattern":"bib"}'`），作为试用版第一次运行时的装扮和落点，存过数据后不再生效。
 
-| 情境 | 怎么试 | 与原动作相比可观察到的变化 |
-| --- | --- | --- |
-| 上下看 | 在猫脸上方和下方缓慢移动 | 瞳孔先转，下巴稍后跟上。正中留有死区，沿中线轻微晃动不会反复点头。[原尺寸及三倍对照](dist/vertical/gaze.png) |
-| 探头 | 停在脸侧下方约 0.7 秒 | 先睁圆眼睛，再向指针一侧歪头探看。轻微手抖不重置等待，打字会取消。 |
-| 目送 | 从脸旁快速向同一侧划出去 | 目光朝离开的方向停一下，尾尖轻甩。慢慢离开仍会回头找，及时折返会抬爪。 |
-| 低头舔爪 | 安静约 6 秒，和点头打盹轮换 | 低头把一只前爪收到下巴前，短舔两下再放下。点击前爪仍会抬爪洗脸。 |
-| 站和伸 | 在头顶上面或左前爪下方停留约 0.36 秒 | 站起先压低身体再抬肩，四足依次落地，尾巴晚半拍上扬。长伸展先出前爪，肩背和臀尾随后拉长，收回时保留回弹。头部大小恒定。连续停留有冷却。 |
-| 困倦与再睡 | 约 12 秒不碰它，醒后再等一轮 | 原先只有懒散、打盹。现在会点头、用前爪撑回去、再睡前轮流拢爪。睡下时脸贴近台沿，背部隆起，尾巴垂下向内勾。梦中短暂动爪、耳尾轻弹。 |
-| 趴睡 | 在互动手记里点「趴睡」，等下巴贴稳 | 背部上缘每 4.8 秒起伏一次，吸气稍短，呼气稍长。38×37 下最高抬起约 1.11 像素。头、腹部下缘和爪保持原位。开启减弱动态后停止起伏。[原速动图](dist/breath/sleep.gif) · [逐帧轨迹](dist/breath/trace.json) |
-| 浅睡和熟睡 | 入睡后 5.5 秒内、之后分别点醒 | 轻睡伸一只前爪。熟睡从触碰侧耳朵起，单眼试探、双爪支撑、肩背拱起、头先甩、背随后、尾端再收。铃铛衰减摆动后低头看，领结压扁回弹，围巾延迟回摆，无配饰时另一只耳朵收尾。 |
-| 抚摸 | 从一侧沿额头缓慢滑过约三分之一脸宽，停约 0.2 秒 | 完整划过保留原笑眼。半程停手会顺势凑近，约 0.7 秒内继续会贴上来，停久会睁一眼看。 |
-| 部位和节奏 | 单点脸侧、耳尖、右肩后、垂尾或前爪 | 耳尖仍会蹭头。脸颊单侧眯眼，背部先看再拱，尾部先卷后回望，前爪闭眼洗脸。相邻间隔约半秒连点同处三次会压耳躲开，随后摸头可安抚。 |
-| 接近与离开 | 侧面慢靠、疾冲、横掠、退缩、离开再折返 | 原有视差跟随之外会放大瞳孔后缩、视线抢先转向、两耳交替、丢失后探看，约一秒内折返会抬爪相迎。 |
-| 追逐 | 在耳朵上方左右折回 | 压低蓄力后留在爪边会合爪偷看。刚反向就抽走会急停，等约 0.3 秒再抽走会扑空、亮肉垫、回望。身体、瞳孔、尾根按先后传递，不再只换整只猫的 pose。 |
-| 拎起与落地 | 提起后停一会儿，再松手 | 提后颈时前爪下垂，身体晃动、后腿交替蹬。至少抬高约 8 像素、释放和预计落点在范围内时，松手后约三分之一概率在下落中举爪抓墙。抓住后约 1.18 秒连续滑至台沿，双爪交替用力，着地前放开，保持滑速直到接触回弹。[慢滑动图](dist/slide/glide.gif)其余按速度轻放或缓冲理毛。减弱动态时直接归位。 |
-| 输入和任务 | 选「入睡首键」「浅睡首键」「熟睡连打」「梦中惊醒」 | 入睡中从当前姿态抬头，浅睡快速竖耳，熟睡会先停一下再抬肩撑爪，梦里则歪头提爪。后续键只更新光标位置和计数，醒后再踏爪。清醒时沿用首键、连打停笔和任务起落动作。 |
+更多检查：`node --test tests/task.mjs tests/party.mjs tests/profileSync.mjs tests/perch.mjs tests/drag.mjs tests/fall.mjs tests/burst.mjs`，以及「代码在哪」一节里的各个浏览器测试。
 
-[普通下落与抓墙](dist/physics/drop.png)和[首键惊醒](dist/physics/wake.png)是独立 Chrome 的同倍率连帧。选「提后颈」「快落」「扒住慢滑」可重播两条分支。演示固定抽签结果，装扮页和聊天宠物共用真实概率。拖放命中与穿透仍由宿主管理，悬垂尾部在本地预览可点，聊天仅在宿主发来相应事件时响应。静坐时沿用原始画布和爪尾位置，熟睡时改变头背和尾巴，保持原始比例。没有新增全局设置、权限或持久行为记录。
+在 Cindy Forge 中将 `dist/official` 的绝对路径作为 `ghost_forge_pack` 的 dir 打包。不要打包整个 dist、截图或测试代码。
 
-## 3D 猫的互动场景
+聊天包的最低版本是 Cindy 0.1.184。
 
-这几段只有 3D 猫有。打字、拖拽和任务变化随时可以打断，猫从当时的姿态接着动。开启减弱动态时都不出现。
+## 代码在哪
+
+`cat3d/` 是宠物本身和装扮页，根目录是和宿主打交道的部分：`pet.tsx` 是聊天页入口，`mascot.ts` 管计时和手势，`winterCatCarry.ts` 管拎起和落地，`perch.ts` 管落点，`bridge.ts` 和 `composer-main.ts` 管读写数据，`profile.ts` 是保存的字段。装扮页的离线预览是 `dist/cat3d/wardrobe.html`。
+
+- `cat3d/bridge.ts` 给 `bridge.ts` 包一层，让宠物事件到 `pet.tsx` 为止，不再被 SDK 逐条校验。`cat3d/mascot.ts` 和 `cat3d/winterCatCarry.ts` 在根目录的计时和拖放上加一层监听，坐标和回传时序不变。
+- 聊天页不含 React，只有装扮页用它。`gl.ts` 是渲染器，描边只算宠物所在的那一块，`math.ts` 是向量和插值，`rig.ts` 是骨骼、姿势和网格，`clips.ts` 是动作节拍（`own` 标出猫只顾自己、不看鼠标的那一段），`party.ts` 是庆祝的随机变化，`stage.ts` 负责弹簧、视线和何时重绘。
+- 显卡进程重置或电脑睡眠会让 WebGL 上下文短暂丢失。期间动作、拖放和睡眠照常计时，恢复后接着画。3 秒后仍没恢复就换一张新画布。
+- 完全拿不到 WebGL2 时不显示猫，并发 `cindy:pet-visibility` 让宿主释放点击区。WebGL 回来后猫也会回来。装扮页收起展示区，名字和选项照常可改可存。
+- 猫狗共用骨架、弹簧、上色、项圈、调度和任务判断，不同的都在 `rig.ts` 的 `Animal` 里：身体尺寸、耳朵、尾巴、姿势（`poses`）和动作（`moves`）。`stage.ts` 只按 `Animal` 办事，着色器只在 `DOG` 处分开。`dog.ts` 是狗的身体、耳朵、头发、花纹和姿势，`dogClips.ts` 是动作，`dogTasks.ts` 是任务状态和庆祝。小狗由耳朵、尾巴、花纹、头发和两个颜色搭成，`dogAccent` 管耳朵、尾巴、蓬蓬头和花斑，呆毛跟头同色。`bodyOf` 按装扮给出身体，用到时才生成。加一种耳朵、尾巴、花纹或头发要改 `dog.ts`、`profile.ts` 和 `locales.json`。
+- [猫狗并排](dist/cat3d/pets.html) 可以直接打开，只供开发。`node tests/pets.mjs` 出动作总览、任务状态对照、搭配图和动图到 `dist/dog`。`node tests/dogs.mjs` 按 60 Hz 逐帧检查小狗的每个动作有没有跳帧、出框，结束后有没有回到原位。`node tests/sameCat.mjs <另一版的 pet.html> [种子]`（`PET=dog` 比小狗）让两版宠物收同样的操作，逐帧逐像素比较，改共用代码后用它确认小猫没变。
+- `node tests/wardrobe3d.mjs` 检查 3D 装扮页的转圈、拎起、保存、上下文恢复、无 WebGL 和 11 种语言的排版。`node tests/picker.mjs` 检查取色面板。
+- `node tests/cat3d.mjs` 检查静止、隐藏、减弱动态、资源释放、无 WebGL，以及静坐、拎着、睡着时丢失再恢复。`node tests/actions3d.mjs` 用宿主事件逐个触发全部动作，检查每个都会开始、画出来并自己结束，后面加 `dog` 检查小狗。`PET=dog node tests/status3d.mjs` 用小狗走任务状态。`node tests/cat3dPerf.mjs` 对比猫和狗的帧数、CPU 和体积。隔离宿主测试加 `--absent` 检查拖动中丢失上下文，以及无 WebGL 时点击能否穿到聊天。
+- `node tests/upgrade.mjs <0.1.4 包目录>` 先用线上 0.1.4 保存装扮和落点，再用正式包读同一份数据，检查外观、名字和位置不变。
+
+## 做一只新宠物
+
+小狗就是这样加进来的，照着它做。所有宠物共用骨架、弹簧、上色、项圈、调度和任务判断，一只宠物自己的东西都在 `rig.ts` 的 `Animal` 里。
+
+1. **身体**：新建 `cat3d/<宠物>.ts`，参照 `cat3d/dog.ts` 写出 `Animal`：头（`skull`，在头部空间里的外壳）、耳朵（`ear`，含点中判断 `hit`）、尾巴（`tail`）、姿势（`poses`，`sit`、`stand`、`sleep`、`held`、`fall` 等全套）、上色（`look`）和眼睛（`eye`）。着色器里要分开画的地方用 `shader` 打开一个宏，像小狗的 `#define DOG`。
+2. **动作**：`moves` 给出这只宠物的反应、问候、任务姿势和庆祝。参照 `cat3d/dogClips.ts` 和 `cat3d/dogTasks.ts`，没写的沿用小猫的。
+3. **装扮和保存**：在 `profile.ts` 的 `pets` 里加上它，自己的字段加前缀（像 `dogName`、`dogFur`），小猫的字段保持原名，老用户升级后不受影响。`ghost.json` 里 `pet_profile` 的 `patch` 也要列出新字段。`bodyOf` 按装扮给出身体。装扮页在 `cat3d/Wardrobe.tsx`，文案在 `locales.json`，11 种语言都要有。
+4. **清单不要动的地方**：聊天里的点击区 `hitArea` 和右键菜单 `menu` 改了会让所有人重新授权，所以新宠物沿用小猫的。
+5. **检查**：`node tests/sameCat.mjs <改之前的 pet.html>`（`PET=dog` 比小狗）确认猫狗一个像素都没变；照 `tests/dogs.mjs` 和 `tests/pets.mjs` 给新宠物做逐帧检查和总览图；`node tests/cat3dPerf.mjs` 看帧数和 CPU。
+
+## 互动场景
+
+打字、拖拽和任务变化随时可以打断，猫从当时的姿态接着动。开启减弱动态时都不出现。
 
 | 场景 | 怎么触发 | 会看到什么 |
 | --- | --- | --- |
@@ -64,13 +81,12 @@
 - 手动停止和正常完成在宿主那里是同一个事件。指针在结束前 3 秒内停在输入框右端（停止按钮的位置）时只点头，用键盘停止则认不出来。
 - 宿主的等待也包括排队、断网重连和额度等待，插件分不出来。
 - 减弱动态时四种状态都是静态姿势，完成是举爪笑眼，保持 2.4 秒。
-- 平面猫没有这些保持姿势，完成不分档，都用同一个庆祝。
 
-`node tests/status3d.mjs` 用宿主事件走各种切换，`node --test tests/task.mjs` 检查时长记账，宿主测试加 `--3d --status` 用真实的挂载组件、鼠标和键盘走一遍。
+`node tests/status3d.mjs` 用宿主事件走各种切换，`node --test tests/task.mjs` 检查时长记账，宿主测试加 `--status` 用真实的挂载组件、鼠标和键盘走一遍。
 
 宿主 v1 没有长按事件，松手后总会补发一次点按，所以由 `mascot.ts` 从 `down` 计时，并吞掉长按后的那次点按。「陪你想」只在原地转身，不发 `cindy:pet-position`，以免改动记住的落点。台沿以下的尾巴在聊天里点不到，点台沿以上那段。
 
-`node tests/interactions3d.mjs` 检查每段的开始、正常结束、被打字、拖拽和任务打断、频率限制、早晚作息。`node --test tests/party.mjs` 用固定种子检查庆祝的变化、时长和不重复。宿主测试加 `--3d --gestures` 用真实鼠标和键盘走一遍。
+`node tests/interactions3d.mjs` 检查每段的开始、正常结束、被打字、拖拽和任务打断、频率限制、早晚作息。`node --test tests/party.mjs` 用固定种子检查庆祝的变化、时长和不重复。宿主测试加 `--gestures` 用真实鼠标和键盘走一遍。
 
 ## 小狗
 
@@ -103,84 +119,13 @@
 
 在隔离输入框测试命令后加 `--drag` 可检查快拖、边界、失焦、换宽、抓墙、切换对话和松手消息缺失。测试主动注入迟到的落地消息。[同倍率截图](dist/drag/comparison.png) · [修前轨迹](dist/drag/before/events.json) · [修后轨迹](dist/drag/after/events.json)
 
-## 两个构建版本
-
-几个目录共用插件 ID `cindy-pet` 和数据格式。
-
-| 目录 | 用途 |
-| --- | --- |
-| `dist/official` | 0.4.0 正式包，内容就是官方仓库的 `cindy-pet/`。聊天宠物和装扮页都是 3D 猫，不含 SVG 猫。清单语言只放官方仓库要求的四种，界面文案仍有 11 种。 |
-| `dist/composer` | 同一套清单和后台，配 SVG 猫。供测试对照，不发布。 |
-| `dist/local` | 0.1.3 本机版，适用于 Cindy 0.1.180，只有详情页，没有独立宠物视图。 |
-
-版本号和更新说明只写在 `composer.json`。
-
-`node trial.mjs` 从 `dist/official` 另出一份 `dist/trial`，插件 ID 是 `cindy-pet-trial`，名字带「试用版」，数据和更新都与正式版分开。宿主只显示一只猫，本地安装的排在前面，所以装上试用版就会显示它，停用后正式版自动回来。后面可以跟一段 JSON（如 `'{"pattern":"bib"}'`），作为试用版第一次运行时的装扮和落点，存过数据后不再生效。
-
-聊天包以已核对的 Cindy 0.1.184 作为最低版本。0.1.180 缺少 composerPet，只能使用详情功能。从详情包切换到聊天包需要批准对应的宠物事件和页面工具。
-
-## 构建和检查
-
-使用 Node.js 22.13 或更新版本和 npm。日常构建与浏览器测试只需要本项目和锁定的依赖。默认使用本机 Google Chrome，可用 `CHROME_PATH` 指定 Chromium 可执行文件。
-
-```sh
-npm ci
-npm run typecheck
-npm run build
-npm run smoke
-npm run compare
-```
-
-只做插件离线验证时，在构建完成后运行以下命令。设置页读写由内存数据替代。色卡基于独立 SVG 渲染，覆盖 11 组配色、8 个姿态、两种尺寸和主题。已生成的 .cindy 包不会随独立构建更新。
-
-    node --test tests/profileSync.mjs tests/perch.mjs tests/drag.mjs
-    node tests/fall.mjs
-    node tests/slide.mjs
-    node tests/sequence.mjs
-    node tests/breath.mjs
-    node tests/ruffle.mjs --film
-    node tests/colors.mjs
-    node tests/markings.mjs
-    node tests/gaze.mjs
-    node tests/vertical.mjs
-    node tests/edges.mjs
-    node tests/preview.mjs
-    node tests/picker.mjs
-    node tests/gestures.mjs
-    node tests/slide.mjs
-    node tests/motion.mjs all
-    node tests/motion.mjs film
-    npm run compare
-
-安装依赖后也可执行 `npm test` 完成类型、构建、冒烟和原图对照。浏览器测试通过本地请求拦截加载构建文件，无需启动服务器。
-
-- [互动预览](dist/cindy-pet-preview.html) 可以直接打开，地址末尾加 #en 可看英文。预览使用浏览器 localStorage，和 Cindy 实例数据隔离。离线预览可垂直提放，聊天外框移动及落点由宿主处理。
-- `npm run smoke` 通过真实 MCP Apps SDK 与模拟父窗口验证握手、视线、菜单、单击与双击、打字、状态、保存失败与重试、拖放、释放和重新挂载，并检查独立预览。
-- `npm run compare` 重建 [原猫对照页](dist/cindy-pet-compare.html)，输出 [浅色](dist/compare-light.png)、[深色](dist/compare-dark.png) 和 [逐格差异像素数](dist/comparison.json)。
-- 在 Cindy Forge 中将 `dist/official` 的绝对路径作为 `ghost_forge_pack` 的 dir，使用 `unzip -t` 检查对应的 .cindy。不要打包整个 dist、旧版输出、截图或测试代码。
-
 ## 数据与挂载
 
-两个版本都通过顶层 `settingsHtml` 嵌入装扮页。宿主分别从 `host.settings` 和 `settings.section` 生成全局设置子项，不会自动去重。新版移除这两项声明。详情页通过同源 `/kv` 读写原实例顶层的 `nickname`、`fur`、`eyes`、`pattern`、`collar`。`pet` 是现在养的（`cat` 或 `dog`，没存过就是猫），小狗用自己的 `dogName`、`dogEars`、`dogTail`、`dogHair`、`dogPattern`、`dogFur`、`dogAccent`、`dogCollar`。PUT 会替换整份数据，因此写入前重读并合并改动字段。读取失败时禁用保存，保存失败保留草稿。多个页面同时写入同一字段可能相互覆盖。
+插件通过顶层 `settingsHtml` 嵌入装扮页。详情页通过同源 `/kv` 读写原实例顶层的 `nickname`、`fur`、`eyes`、`pattern`、`collar`。`pet` 是现在养的（`cat` 或 `dog`，没存过就是猫），小狗用自己的 `dogName`、`dogEars`、`dogTail`、`dogHair`、`dogPattern`、`dogFur`、`dogAccent`、`dogCollar`。PUT 会替换整份数据，因此写入前重读并合并改动字段。读取失败时禁用保存，保存失败保留草稿。多个页面同时写入同一字段可能相互覆盖。
 
-聊天开发版使用页面私有工具 `pet_profile`，让宠物和右键装扮页访问同一份实例数据。除上述各项外，宠物在收到主动拖放的落地确认后，保存相对位置 petPerch.ratio 和用于丢弃旧请求的时间戳 at。早上伸过懒腰后，再存一个当天日期 petMorning（如 `Fri Dec 25 2026`），每天覆盖，不记录时刻和其他行为。工具对模型不可见。两版均不请求网络、文件或聊天正文权限。空配置直接渲染无名黑猫，SDK 连接后读取外观，可见时每 5 秒刷新，悬停也会触发刷新。悬停时不显示名字。右键菜单只有一项「Cindy Pet」，打开装扮页。
+聊天宠物使用页面私有工具 `pet_profile`，让宠物和右键装扮页访问同一份实例数据。除上述各项外，宠物在收到主动拖放的落地确认后，保存相对位置 petPerch.ratio 和用于丢弃旧请求的时间戳 at。早上伸过懒腰后，再存一个当天日期 petMorning（如 `Fri Dec 25 2026`），每天覆盖，不记录时刻和其他行为。工具对模型不可见。插件不请求网络、文件或聊天正文权限。空配置直接渲染无名黑猫，SDK 连接后读取外观，可见时每 5 秒刷新，悬停也会触发刷新。悬停时不显示名字。右键菜单只有一项「Cindy Pet」，打开装扮页。
 
-[挂载协议](https://github.com/makecindy/cindy/blob/59ac8f8fd2b00bb0ba69cc447acd696a03ec24b0/apps/desktop/resources/system-skills/cindy-plugin-creator/references/plugin-host-ui.md) 来自 Cindy #19766。聊天画布为 88 × 84 CSS 像素，SVG 本体为 38 × 37，底部预留 24 像素给下垂的尾巴与后腿，该区域允许点击穿透。只接收父窗口的 v1 宠物事件，收到布局后再处理互动。视线只跟随宿主转发的聊天区指针或预览内指针。页面隐藏时停绘并暂停刷新，释放时移除监听与渲染内容。
-
-## 3D 猫
-
-`cat3d/` 是正式版的聊天宠物和装扮页，构建到 `dist/official`。装扮页的离线预览是 `dist/cat3d/wardrobe.html`。
-
-- [对照演示](dist/cat3d/demo.html) 可以直接打开，同屏有原尺寸、放大和 SVG 对照。只供开发，不进包。
-- 构建时只替换外观和动作模块（`WinterCatArt.tsx`、`outfit.tsx`、`winter.css`、`figure.ts`、`reactions.ts`、`winterCatPet.ts` 换成 3D 版，`mascot.ts` 和 `winterCatCarry.ts` 加一层监听），另给 `bridge.ts` 包一层，让宠物事件到 `pet.tsx` 为止，不再被 SDK 逐条校验。计时、拖放、落点仍由原来的 `mascot.ts`、`winterCatCarry.ts`、`pet.tsx`、`perch.ts` 决定，坐标和回传时序不变。只有 SVG 猫用得到的节点操作都在根目录的 `figure.ts`。
-- 聊天页不含 React，SVG 版才用它画猫。`gl.ts` 是渲染器，描边只算宠物所在的那一块，`math.ts` 是向量和插值，`rig.ts` 是骨骼、姿势和网格，`clips.ts` 是动作节拍（`own` 标出猫只顾自己、不看鼠标的那一段），`party.ts` 是庆祝的随机变化，`stage.ts` 负责弹簧、视线和何时重绘。
-- 显卡进程重置或电脑睡眠会让 WebGL 上下文短暂丢失。期间动作、拖放和睡眠照常计时，恢复后接着画。3 秒后仍没恢复就换一张新画布。
-- 完全拿不到 WebGL2 时不显示猫，并发 `cindy:pet-visibility` 让宿主释放点击区。WebGL 回来后猫也会回来。装扮页收起展示区，名字和选项照常可改可存。
-- 猫狗共用骨架、弹簧、上色、项圈、调度和任务判断，不同的都在 `rig.ts` 的 `Animal` 里：身体尺寸、耳朵、尾巴、姿势（`poses`）和动作（`moves`）。`stage.ts` 只按 `Animal` 办事，着色器只在 `DOG` 处分开。`dog.ts` 是狗的身体、耳朵、头发、花纹和姿势，`dogClips.ts` 是动作，`dogTasks.ts` 是任务状态和庆祝。小狗由耳朵、尾巴、花纹、头发和两个颜色搭成，`dogAccent` 管耳朵、尾巴、蓬蓬头和花斑，呆毛跟头同色。`bodyOf` 按装扮给出身体，用到时才生成。加一种耳朵、尾巴、花纹或头发要改 `dog.ts`、`profile.ts` 和 `locales.json`。
-- [猫狗并排](dist/cat3d/pets.html) 可以直接打开，只供开发。`node tests/pets.mjs` 出动作总览、任务状态对照、搭配图和动图到 `dist/dog`。`node tests/dogs.mjs` 按 60 Hz 逐帧检查小狗的每个动作有没有跳帧、出框，结束后有没有回到原位。`node tests/sameCat.mjs <另一版的 pet.html> [种子]`（`PET=dog` 比小狗）让两版宠物收同样的操作，逐帧逐像素比较，改共用代码后用它确认小猫没变。
-- `node tests/wardrobe3d.mjs` 检查 3D 装扮页的转圈、拎起、保存、上下文恢复、无 WebGL 和 11 种语言的排版。`tests/picker.mjs` 加 `--3d` 可改测 3D 装扮页的取色面板。
-- `node tests/cat3d.mjs` 检查静止、隐藏、减弱动态、资源释放、无 WebGL，以及静坐、拎着、睡着时丢失再恢复。`node tests/actions3d.mjs` 用宿主事件逐个触发全部动作，检查每个都会开始、画出来并自己结束，后面加 `dog` 检查小狗。`PET=dog node tests/status3d.mjs` 用小狗走任务状态。`node tests/cat3dPerf.mjs` 对比两版的帧数、CPU 和体积。隔离宿主测试加 `--3d` 可改测正式包，再加 `--absent` 检查拖动中丢失上下文，以及无 WebGL 时点击能否穿到聊天。
-- `node tests/upgrade.mjs <0.1.4 包目录>` 先用线上 0.1.4 保存装扮和落点，再用正式包读同一份数据，检查外观、名字和位置不变。
+[挂载协议](https://github.com/makecindy/cindy/blob/59ac8f8fd2b00bb0ba69cc447acd696a03ec24b0/apps/desktop/resources/system-skills/cindy-plugin-creator/references/plugin-host-ui.md) 来自 Cindy #19766。聊天画布为 88 × 84 CSS 像素，宠物本体按 38 × 37 的盒子定位，底部预留 24 像素给下垂的尾巴与后腿，该区域允许点击穿透。只接收父窗口的 v1 宠物事件，收到布局后再处理互动。视线只跟随宿主转发的聊天区指针或预览内指针。页面隐藏时停绘并暂停刷新，释放时移除监听与渲染内容。
 
 ## 宣传片
 
@@ -188,7 +133,7 @@ npm run compare
 
 ## 可选的宿主组件集成测试
 
-额外准备与 #19766 指定提交一致、已装好工作区依赖的 Cindy 源码目录。下列命令中的变量分别指向源码根目录、独立 Electron 可执行文件和待验证的本地插件安装目录。测试只读源码与安装文件，使用临时数据，不启动 Cindy 主程序。
+额外准备已装好工作区依赖的 Cindy 源码目录。下列命令中的变量分别指向源码根目录、独立 Electron 可执行文件和待验证的本地插件安装目录。测试只读源码与安装文件，使用临时数据，不启动 Cindy 主程序。
 
 ```sh
 node tests/host.mjs "$CINDY_SOURCE"
@@ -204,21 +149,6 @@ node tests/host.mjs "$CINDY_SOURCE" --electron
 2. 验证点击、双击、拖放、右键、输入时前爪动作和减弱动态效果。保存名字与外观后切换任务，重开检查设置。关闭输入区域或隐藏窗口后应停止活动。
 3. 分别验证停用、撤权和卸载后猫与点击区域都消失，重新启用或授权后按宿主规则重新挂载。
 
-## 冬季黑猫基准
+## 来源
 
-原件取自 [Cindy #19766 合并版本的 xmas 组件](https://github.com/makecindy/cindy/tree/59ac8f8fd2b00bb0ba69cc447acd696a03ec24b0/apps/desktop/src/renderer/components/xmas)。许可和署名随包提供。运行时不读取 Cindy 源码。
-
-| 上游依据 | 插件实现 |
-| --- | --- |
-| WinterCatArt.tsx、useIsDarkMode.ts | 保留原始 86 × 84 viewBox、眼睑裁切和冷暖轮廓滤镜。按 F 调整耳根、下巴、肩颈、眼睑和瞳孔。各姿势共用一条圆头尾巴曲线。useDark.ts 从沙箱获取主题，花纹按头身路径裁切，替换项圈保留头部锚点。 |
-| WinterDecor.tsx、winter.css | 保留猫相关样式与关键帧。眨眼周期 4.7 秒，空闲 4.8 秒后开始懒散，再过 7.2 秒打盹，收起前爪呼吸，耳尖偶尔轻动。 |
-| WinterMascot.tsx、winterCatPet.ts、winterLure.ts | mascot.ts 将原视差、注视、动作与休眠计时接到宿主消息和预览手势。沿用原始问候与逗猫函数，补充定向歪头、轻抚回蹭和睡醒伸爪。 |
-| winterCatCarry.ts、watchWinterPerch.ts | 保留后颈悬摆与挣扎，宿主管理外框和命中边界。按释放起点和时间回传位置，外框到台沿后再压身回弹。宿主在 1.8 秒兜底，失焦和取消会直接归位。 |
-
-reference 下的 8 个文件为指定提交的独立原件，按 reference/SHA256SUMS 验证。对照页上行编译原版 WinterMascot、WinterCatArt 和原 CSS，替代桌面菜单、定位、可见性等宿主依赖。下行直接读取构建后的 pet.html，模拟 SDK 连接并使用清单默认值。两行各自运行在独立 iframe 内。通过指针事件或 v1 消息触发互动，推进组件定时器，暂停 CSS 和 Web Animations 动画并设置采样时刻。
-
-每个对照格为 160 × 192。依次检查原尺寸、三倍静坐、4.34 秒眨眼、摸耳及扑羽毛第 360 毫秒、入睡后 22 秒。互动先在 38 × 37 下命中，再放大 SVG。先记录全图差异，再对前五格核对头部变换和尾部摆动，隐藏双方的头部、肩背和尾巴图层，关闭两侧外缘滤镜后逐像素比较四肢和玩具，任一不同就报错。运行 node tests/colors.mjs 可检查新眼形、瞳孔比例和左右视线。最后一格检查两边的熟睡闭眼和呼吸节奏，并记录预期差异。固定画面结果不涵盖随机动作、宿主事件时延或实机拖放边界。
-
-聊天宠物与装扮预览共用相同的睡眠、抖毛和惊醒动作。拖动边界、菜单、指针可见范围及切换任务后的落点与宿主效果可能有差异。装扮页可选黑猫预设恢复基准造型，保留已有名字。
-
-边缘测试还检查深色截图中左耳到脸颊的连续描边、耳根与头颈衔接以及收爪的透明度。[修前修后](dist/edges/comparison.png)
+小猫最早改自 Cindy 桌面端的冬季黑猫（[makecindy/cindy 59ac8f8](https://github.com/makecindy/cindy/tree/59ac8f8fd2b00bb0ba69cc447acd696a03ec24b0/apps/desktop/src/renderer/components/xmas)，Apache-2.0）。现在的 3D 宠物仍沿用其中的计时、手势和拎起落地逻辑（`mascot.ts`、`winterCatCarry.ts`、`winterLure.ts`）。`reference/` 下是这些原件，按 `reference/SHA256SUMS` 验证，只供对照，不进包。署名见 `NOTICE`。

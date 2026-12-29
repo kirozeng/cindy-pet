@@ -8,7 +8,6 @@ export const dist = resolve(import.meta.dirname, '../dist')
 const sdk = readFileSync(createRequire(import.meta.url).resolve('@modelcontextprotocol/ext-apps/app-with-deps')).toString('base64')
 export const pages = {
   '3d': () => readFileSync(resolve(dist, 'official/pet.html'), 'utf8'),
-  svg: () => readFileSync(resolve(dist, 'composer/pet.html'), 'utf8'),
 }
 /** cells: [{kind, zoom, profile, dark}] laid out in columns. The cat believes it is `hour` o’clock. */
 export async function lab(cells, { columns = 4, cell = 88, dpr = 2, headless = true, clock = false, live = false, webgl = true, hour = 15 } = {}) {

@@ -2,7 +2,7 @@ import { parsePerch, type Perch } from './perch.ts'
 import { App } from '@modelcontextprotocol/ext-apps'
 import { profile, type Profile } from './profile.ts'
 import { resolveLocale, type LocaleCode } from './locale.ts'
-import { version } from './composer.json'
+import { version } from './ghost.json'
 
 const limits = { timeout: 10_000, maxTotalTimeout: 10_000 }
 export interface Store {

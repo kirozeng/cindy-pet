@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client'
-import { bridge } from './bridge.ts'
-import { Wardrobe } from './Wardrobe.tsx'
+import { bridge } from './cat3d/bridge.ts'
+import { Wardrobe } from './cat3d/Wardrobe.tsx'
 import { copyFor, type LocaleCode } from './locale.ts'
 
 const root = createRoot(document.getElementById('app')!)
