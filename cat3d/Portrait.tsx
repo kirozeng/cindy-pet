@@ -2,15 +2,27 @@ import { useEffect, useRef } from 'react'
 import { collarOf, collars, type Profile } from '../profile.ts'
 import { bodyOf } from './dog.ts'
 import { moods } from './clips.ts'
-import { createRenderer } from './gl.ts'
+import { createFish, faceOf, FISH, jets, lookOfFish, outfitOf, paceOf, shapeOf, type Outfit } from './fish.ts'
+import { createRenderer, STRIDE, TILT_Y, TILT_Z } from './gl.ts'
 import { DEG } from './math.ts'
 import { createRig, type Animal } from './rig.ts'
 
-// One hidden canvas draws every still picture and hands out copies. The cat's pictures and the dog's are never shown together.
+// One hidden canvas draws every still picture and hands out copies. The pictures of two kinds of pets are never shown together.
 function createStudio(shader: Animal['shader']) {
   const canvas = document.createElement('canvas'), renderer = createRenderer(canvas, shader), rigs = new Map<Animal, ReturnType<typeof createRig>>()
   if (!renderer) return null
+  /** Fish that only differ in colour share one. The latest few are kept, enough for every card on the page. */
+  const fishes = new Map<string, ReturnType<ReturnType<typeof createFish>['build']>>()
+  function shaped(outfit: Outfit) {
+    const shape = shapeOf(outfit), known = fishes.get(shape)
+    if (known) return known
+    const built = createFish(outfit).build({ beat: .62*paceOf(outfit)*Math.PI*2, yaw: -58*DEG, pitch: 0, roll: 0, x: 0, y: 0 }), kept = { ...built, mesh: built.mesh.slice(0, built.verts*STRIDE) }
+    if (fishes.size >= 40) fishes.delete(fishes.keys().next().value!)
+    fishes.set(shape, kept)
+    return kept
+  }
   const body = -40*DEG, root = { chest: body, hip: body, feet: new Float64Array(4).fill(body), x: 0, y: 0, roll: 0, px: 0, py: 0, sway: 0, shake: 0, tail: 0, curl: 0, raise: 0, drift: { x: 0, y: 0 } }
+  function copy(to: HTMLCanvasElement) { const pen = to.getContext('2d')!; pen.clearRect(0, 0, to.width, to.height); pen.drawImage(canvas, 0, 0) }
   return {
     shader, close() { renderer.dispose() },
     get lost() { return canvas.getContext('webgl2')!.isContextLost() },
@@ -24,14 +36,21 @@ function createStudio(shader: Animal['shader']) {
       const head = { yaw: -9*DEG, pitch: 0, roll: 0, ears: [0, 0, 0, 0] }, extra = { collar: collars.indexOf(collarOf(pet)), bell: 0, bow: 0, scarf: 0, pads: [0, 0, 0, 0] }
       const { mesh, verts, indices } = rig.build(animal.poses.sit, root, head, extra, 0, 0)
       renderer.draw(mesh, verts, indices, animal.look(pet, dark), face, w, h, 1, unit, w/2-x*unit, h/2-y*unit, [], [])
-      const pen = to.getContext('2d')!
-      pen.clearRect(0, 0, w, h); pen.drawImage(canvas, 0, 0)
+      copy(to)
+    },
+    /** `spouts`: with the water coming out of the top, if it has any. */
+    fish(to: HTMLCanvasElement, outfit: Outfit, dark: boolean, [x, y, across, tall]: Frame, spouts: boolean) {
+      const { width: w, height: h } = to, unit = Math.min(w/across, h/tall), look = lookOfFish(outfit, dark)
+      const { mesh, verts, indices, hole } = shaped(outfit)
+      renderer.draw(mesh, verts, indices, look, faceOf(1), w, h, 1, unit, w/2-x*unit, h/2-y*unit, [],
+        spouts && outfit.extra === 'spout' ? jets(640, 760, .8, hole[0], hole[1]*TILT_Y - hole[2]*TILT_Z, look.edge.uRimA as number[], dark) ?? [] : [])
+      copy(to)
     },
   }
 }
 let studio: ReturnType<typeof createStudio> = null
 /** Opens again for another animal, or after the graphics process was reset. */
-function open(shader: Animal['shader']) {
+function open({ shader }: Pick<Animal, 'shader'>) {
   if (!studio || studio.lost || studio.shader !== shader) {
     studio?.close()
     try { studio = createStudio(shader) } catch { studio = null }
@@ -40,23 +59,26 @@ function open(shader: Animal['shader']) {
 }
 
 export type Frame = [x: number, y: number, across: number, tall: number]
-export const frames = { whole: [6, 34, 104, 100], face: [1, 50, 84, 80], dog: [0, 56, 94, 84], tail: [2.5, 45.6, 104, 108] } satisfies Record<string, Frame>
+export const frames = { whole: [6, 34, 104, 100], face: [1, 50, 84, 80], dog: [0, 56, 94, 84], tail: [2.5, 45.6, 104, 108], fish: [19, 0, 128, 112], whale: [21, 14, 148, 124], eyes: [-5, 2, 92, 78] } satisfies Record<string, Frame>
 
-/** A still of the cat or of a dog. */
-export function Portrait({ pet, dark, frame }: { pet: Profile, dark: boolean, frame: Frame }) {
-  const ref = useRef<HTMLCanvasElement>(null), animal = bodyOf(pet), worn = JSON.stringify(pet)
+/** A still of the cat, a dog or a fish. */
+export function Portrait({ pet, dark, frame, spouts = false }: { pet: Profile, dark: boolean, frame: Frame, spouts?: boolean }) {
+  // What it is called does not show.
+  const ref = useRef<HTMLCanvasElement>(null), worn = JSON.stringify(pet, (key, value) => /name$/i.test(key) ? undefined : value)
   useEffect(() => {
     const canvas = ref.current!
     const draw = () => {
       const dpr = window.devicePixelRatio || 1, w = Math.round(canvas.clientWidth*dpr), h = Math.round(canvas.clientHeight*dpr)
       if (!w || !h) return
       canvas.width = w; canvas.height = h
-      open(animal.shader)?.draw(canvas, animal, pet, dark, frame)
+      if (pet.pet === 'fish') return open({ shader: FISH })?.fish(canvas, outfitOf(pet), dark, frame, spouts)
+      const animal = bodyOf(pet)
+      open(animal)?.draw(canvas, animal, pet, dark, frame)
     }
     const observer = new ResizeObserver(draw) // also reports once at the start
     observer.observe(canvas)
     canvas.addEventListener('contextrestored', draw)
     return () => { observer.disconnect(); canvas.removeEventListener('contextrestored', draw) }
-  }, [worn, dark, frame])
+  }, [worn, dark, frame, spouts])
   return <canvas className="still" ref={ref} aria-hidden="true"/>
 }

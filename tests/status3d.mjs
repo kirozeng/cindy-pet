@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { lab } from './cat3dLab.mjs'
 
-// PET=dog asks the same of the dog.
+// PET=dog asks the same of the dog, PET=fish of the fish. That one swims at 24 pictures a second, by turns with a rest while it waits, and takes two rounds for a big party.
 const pet = process.env.PET ?? 'cat'
 async function cat(first = {}, { reduced = false } = {}) {
   const l = await lab([{ profile: { pet, collar: 'bell' } }], { columns: 1, live: true, clock: true }), { pass, page, send, inside } = l
@@ -59,7 +59,7 @@ const cases = {
         let t = 0; while (t < 8000 && await c.inside(0, () => ['done', 'triumph'].includes(document.querySelector('.winter-mascot').dataset.reaction))) { await c.pass(50); t += 50 }
         long[name].push(t); await c.end() }
     }
-    console.log('     ', JSON.stringify(long)); assert(Math.min(...long.triumph) > Math.max(...long.done)); assert(Math.max(...long.triumph) < 6000)
+    console.log('     ', JSON.stringify(long)); assert(Math.min(...long.triumph) > Math.max(...long.done)); assert(Math.max(...long.triumph) < (pet === 'fish' ? 6600 : 6000))
   },
   async 'waiting for you is not work'() {
     const c = await cat()
@@ -145,7 +145,7 @@ const cases = {
     for (const state of ['running', 'waiting', 'failed']) {
       await c.inside(0, () => { Math.random = () => .5 }); await c.is(state); await c.pass(4500); const from = await c.draws(); await c.pass(12000); const n = await c.draws()-from
       // The dog wags once in that time, 96 frames, and blinks up to three times, 18 frames each. More would mean that it does not come to rest.
-      console.log('     ', state, n, 'frames in 12 s'); assert(n < (pet === 'dog' ? 96+3*18+5 : 90), state+' draws '+n)
+      console.log('     ', state, n, 'frames in 12 s'); assert(n < (pet === 'fish' ? state === 'waiting' ? 170 : 12*24+20 : pet === 'dog' ? 96+3*18+5 : 90), state+' draws '+n)
     }
     assert.equal(await c.posts(), posts, 'no position messages'); await c.end()
   },

@@ -54,7 +54,8 @@
       "pet": "宠物",
       "pets": [
         "小猫",
-        "小狗"
+        "小狗",
+        "小鱼"
       ],
       "dog": "小狗互动预览",
       "ears": "耳朵",
@@ -92,15 +93,73 @@
         "卷尾",
         "绒球尾",
         "大蓬尾"
+      ],
+      "fish": "小鱼互动预览",
+      "fishPresets": [
+        "金鱼",
+        "小丑鱼",
+        "斗鱼",
+        "神仙鱼",
+        "锦鲤",
+        "河豚",
+        "蓝鲸"
+      ],
+      "shape": "体型",
+      "shapes": [
+        "圆滚滚",
+        "椭圆",
+        "扁高",
+        "修长",
+        "鲸鱼"
+      ],
+      "fishTails": [
+        "小圆尾",
+        "分叉尾",
+        "双层裙尾",
+        "大纱尾",
+        "鲸尾"
+      ],
+      "fin": "背鳍",
+      "fins": [
+        "小圆鳍",
+        "高帆",
+        "波浪",
+        "尖刺",
+        "没有"
+      ],
+      "extra": "特征",
+      "extras": [
+        "没有",
+        "胡须",
+        "小刺",
+        "喷水"
+      ],
+      "fishPatterns": [
+        "纯色",
+        "肚皮",
+        "条纹",
+        "花脸",
+        "锦鲤块",
+        "圆点",
+        "前后双色",
+        "双色背"
+      ],
+      "bodyColor": "身体颜色",
+      "marks": "花纹颜色",
+      "edges": "鳍边颜色",
+      "fishEyes": [
+        "大圆眼",
+        "小圆眼",
+        "慵懒眼"
       ]
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "在插件详情里挑小猫或小狗，装扮和取名，并在支持的聊天输入框上陪伴。",
-      "whenToUse": "当用户想把聊天宠物换成小猫或小狗，或给它换毛色、耳朵、尾巴、头发、花纹、眼睛、项圈、名字时使用。",
+      "description": "在插件详情里挑小猫、小狗或小鱼，装扮和取名，并在支持的聊天输入框上陪伴。",
+      "whenToUse": "当用户想把聊天宠物换成小猫、小狗或小鱼，或给它换毛色、耳朵、尾巴、头发、花纹、眼睛、项圈、体型、鱼鳍、名字时使用。",
       "tools": {
         "pet_profile": {
-          "description": "读取或保存本实例的宠物（小猫或小狗）、装扮、名字、落点，以及上次早安伸懒腰的日期，供宠物及装扮页面使用。"
+          "description": "读取或保存本实例的宠物（小猫、小狗或小鱼）、装扮、名字、落点，以及上次早安伸懒腰的日期，供宠物及装扮页面使用。"
         }
       }
     }
@@ -160,7 +219,8 @@
       "pet": "寵物",
       "pets": [
         "小貓",
-        "小狗"
+        "小狗",
+        "小魚"
       ],
       "dog": "小狗互動預覽",
       "ears": "耳朵",
@@ -198,15 +258,73 @@
         "捲尾",
         "絨球尾",
         "大蓬尾"
+      ],
+      "fish": "小魚互動預覽",
+      "fishPresets": [
+        "金魚",
+        "小丑魚",
+        "鬥魚",
+        "神仙魚",
+        "錦鯉",
+        "河豚",
+        "藍鯨"
+      ],
+      "shape": "體型",
+      "shapes": [
+        "圓滾滾",
+        "橢圓",
+        "扁高",
+        "修長",
+        "鯨魚"
+      ],
+      "fishTails": [
+        "小圓尾",
+        "分叉尾",
+        "雙層裙尾",
+        "大紗尾",
+        "鯨尾"
+      ],
+      "fin": "背鰭",
+      "fins": [
+        "小圓鰭",
+        "高帆",
+        "波浪",
+        "尖刺",
+        "沒有"
+      ],
+      "extra": "特徵",
+      "extras": [
+        "沒有",
+        "鬍鬚",
+        "小刺",
+        "噴水"
+      ],
+      "fishPatterns": [
+        "純色",
+        "肚皮",
+        "條紋",
+        "花臉",
+        "錦鯉塊",
+        "圓點",
+        "前後雙色",
+        "雙色背"
+      ],
+      "bodyColor": "身體顏色",
+      "marks": "花紋顏色",
+      "edges": "鰭邊顏色",
+      "fishEyes": [
+        "大圓眼",
+        "小圓眼",
+        "慵懶眼"
       ]
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "在插件詳情裡挑小貓或小狗，裝扮和取名，並在支援的聊天輸入框上陪伴。",
-      "whenToUse": "當使用者想把聊天寵物換成小貓或小狗，或替牠更換毛色、耳朵、尾巴、頭髮、花紋、眼睛、項圈、名字時使用。",
+      "description": "在插件詳情裡挑小貓、小狗或小魚，裝扮和取名，並在支援的聊天輸入框上陪伴。",
+      "whenToUse": "當使用者想把聊天寵物換成小貓、小狗或小魚，或替牠更換毛色、耳朵、尾巴、頭髮、花紋、眼睛、項圈、體型、魚鰭、名字時使用。",
       "tools": {
         "pet_profile": {
-          "description": "讀取或儲存此實例的寵物（小貓或小狗）、裝扮、名字、落點，以及上次早安伸懶腰的日期，供寵物及裝扮頁面使用。"
+          "description": "讀取或儲存此實例的寵物（小貓、小狗或小魚）、裝扮、名字、落點，以及上次早安伸懶腰的日期，供寵物及裝扮頁面使用。"
         }
       }
     }
@@ -266,7 +384,8 @@
       "pet": "Pet",
       "pets": [
         "Cat",
-        "Dog"
+        "Dog",
+        "Fish"
       ],
       "dog": "Interactive dog preview",
       "ears": "Ears",
@@ -304,15 +423,73 @@
         "Curly",
         "Pompom",
         "Fluffy"
+      ],
+      "fish": "Interactive fish preview",
+      "fishPresets": [
+        "Goldfish",
+        "Clownfish",
+        "Betta",
+        "Angelfish",
+        "Koi",
+        "Puffer",
+        "Blue whale"
+      ],
+      "shape": "Body",
+      "shapes": [
+        "Round",
+        "Oval",
+        "Tall",
+        "Slim",
+        "Whale"
+      ],
+      "fishTails": [
+        "Round",
+        "Forked",
+        "Skirt",
+        "Veil",
+        "Fluke"
+      ],
+      "fin": "Back fin",
+      "fins": [
+        "Small",
+        "Sail",
+        "Wavy",
+        "Spiky",
+        "None"
+      ],
+      "extra": "Special",
+      "extras": [
+        "None",
+        "Whiskers",
+        "Spines",
+        "Spout"
+      ],
+      "fishPatterns": [
+        "Solid",
+        "Belly",
+        "Bands",
+        "Mask",
+        "Koi",
+        "Spots",
+        "Halves",
+        "Back"
+      ],
+      "bodyColor": "Body color",
+      "marks": "Markings",
+      "edges": "Fin edges",
+      "fishEyes": [
+        "Big",
+        "Small",
+        "Sleepy"
       ]
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "Pick a cat or a dog, customize and name it in the plugin details, then keep it beside supported chat composers.",
-      "whenToUse": "Use when a user wants to switch the chat pet between cat and dog, or change its coat, ears, tail, hair, pattern, eyes, collar, or name.",
+      "description": "Pick a cat, a dog or a fish, customize and name it in the plugin details, then keep it beside supported chat composers.",
+      "whenToUse": "Use when a user wants to switch the chat pet between cat, dog and fish, or change its coat, ears, tail, hair, pattern, eyes, collar, body shape, fins, or name.",
       "tools": {
         "pet_profile": {
-          "description": "Read or save this instance’s pet (cat or dog), its appearance, name, perch position, and the date of its last morning stretch for the pet and wardrobe pages."
+          "description": "Read or save this instance’s pet (cat, dog or fish), its appearance, name, perch position, and the date of its last morning stretch for the pet and wardrobe pages."
         }
       }
     }
@@ -372,7 +549,8 @@
       "pet": "ペット",
       "pets": [
         "猫",
-        "犬"
+        "犬",
+        "魚"
       ],
       "dog": "犬のインタラクティブプレビュー",
       "ears": "耳",
@@ -410,15 +588,73 @@
         "巻き尾",
         "ポンポン",
         "ふさふさ"
+      ],
+      "fish": "魚のインタラクティブプレビュー",
+      "fishPresets": [
+        "金魚",
+        "クマノミ",
+        "ベタ",
+        "エンゼル",
+        "錦鯉",
+        "フグ",
+        "シロナガス"
+      ],
+      "shape": "体型",
+      "shapes": [
+        "まんまる",
+        "だ円",
+        "縦長",
+        "細長",
+        "クジラ"
+      ],
+      "fishTails": [
+        "丸尾",
+        "二股",
+        "フリル",
+        "ベール",
+        "クジラ"
+      ],
+      "fin": "背びれ",
+      "fins": [
+        "小さめ",
+        "帆",
+        "波形",
+        "とげ",
+        "なし"
+      ],
+      "extra": "特徴",
+      "extras": [
+        "なし",
+        "ひげ",
+        "とげ",
+        "潮吹き"
+      ],
+      "fishPatterns": [
+        "単色",
+        "おなか",
+        "しま",
+        "顔",
+        "錦鯉",
+        "水玉",
+        "前後",
+        "背中"
+      ],
+      "bodyColor": "体の色",
+      "marks": "模様の色",
+      "edges": "ひれの縁の色",
+      "fishEyes": [
+        "大きい",
+        "小さい",
+        "ねむそう"
       ]
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "プラグイン詳細で猫か犬を選んで着せ替えや名前付けをし、対応するチャット入力欄に表示します。",
-      "whenToUse": "チャットのペットを猫と犬で切り替えたり、毛色、耳、しっぽ、髪型、模様、目、首輪、名前を変更したいときに使います。",
+      "description": "プラグイン詳細で猫、犬、魚から選んで着せ替えや名前付けをし、対応するチャット入力欄に表示します。",
+      "whenToUse": "チャットのペットを猫・犬・魚で切り替えたり、毛色、耳、しっぽ、髪型、模様、目、首輪、体型、ひれ、名前を変更したいときに使います。",
       "tools": {
         "pet_profile": {
-          "description": "このインスタンスのペット（猫または犬）の外見、名前、配置位置、最後に朝の伸びをした日付を、ペットと着せ替えページ用に読み取り・保存します。"
+          "description": "このインスタンスのペット（猫、犬または魚）の外見、名前、配置位置、最後に朝の伸びをした日付を、ペットと着せ替えページ用に読み取り・保存します。"
         }
       }
     }
@@ -478,7 +714,8 @@
       "pet": "펫",
       "pets": [
         "고양이",
-        "강아지"
+        "강아지",
+        "물고기"
       ],
       "dog": "강아지 인터랙티브 미리보기",
       "ears": "귀",
@@ -516,15 +753,73 @@
         "말린",
         "방울",
         "풍성한"
+      ],
+      "fish": "물고기 인터랙티브 미리보기",
+      "fishPresets": [
+        "금붕어",
+        "흰동가리",
+        "베타",
+        "에인절",
+        "비단잉어",
+        "복어",
+        "대왕고래"
+      ],
+      "shape": "체형",
+      "shapes": [
+        "동글",
+        "타원",
+        "높은",
+        "날씬",
+        "고래"
+      ],
+      "fishTails": [
+        "둥근",
+        "갈래",
+        "치마",
+        "베일",
+        "고래"
+      ],
+      "fin": "등지느러미",
+      "fins": [
+        "작은",
+        "돛",
+        "물결",
+        "가시",
+        "없음"
+      ],
+      "extra": "특징",
+      "extras": [
+        "없음",
+        "수염",
+        "가시",
+        "물뿜기"
+      ],
+      "fishPatterns": [
+        "단색",
+        "배",
+        "줄무늬",
+        "얼굴",
+        "비단잉어",
+        "점박이",
+        "앞뒤",
+        "등"
+      ],
+      "bodyColor": "몸 색",
+      "marks": "무늬 색",
+      "edges": "지느러미 끝 색",
+      "fishEyes": [
+        "큰 눈",
+        "작은 눈",
+        "졸린 눈"
       ]
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "플러그인 상세에서 고양이나 강아지를 골라 꾸미고 이름을 정한 뒤 지원되는 채팅 입력창에 곁에 둘 수 있습니다.",
-      "whenToUse": "채팅 펫을 고양이나 강아지로 바꾸거나 털 색, 귀, 꼬리, 머리털, 무늬, 눈, 목걸이, 이름을 바꾸고 싶을 때 사용합니다.",
+      "description": "플러그인 상세에서 고양이, 강아지, 물고기 중 하나를 골라 꾸미고 이름을 정한 뒤 지원되는 채팅 입력창에 곁에 둘 수 있습니다.",
+      "whenToUse": "채팅 펫을 고양이, 강아지, 물고기로 바꾸거나 털 색, 귀, 꼬리, 머리털, 무늬, 눈, 목걸이, 체형, 지느러미, 이름을 바꾸고 싶을 때 사용합니다.",
       "tools": {
         "pet_profile": {
-          "description": "이 인스턴스의 펫(고양이 또는 강아지) 외형, 이름, 위치와 마지막 아침 기지개 날짜를 펫과 꾸미기 페이지용으로 읽고 저장합니다."
+          "description": "이 인스턴스의 펫(고양이, 강아지 또는 물고기) 외형, 이름, 위치와 마지막 아침 기지개 날짜를 펫과 꾸미기 페이지용으로 읽고 저장합니다."
         }
       }
     }
@@ -584,7 +879,8 @@
       "pet": "Mascota",
       "pets": [
         "Gato",
-        "Perro"
+        "Perro",
+        "Pez"
       ],
       "dog": "Vista previa interactiva del perro",
       "ears": "Orejas",
@@ -622,15 +918,73 @@
         "Rizada",
         "Pompón",
         "Peluda"
+      ],
+      "fish": "Vista previa interactiva del pez",
+      "fishPresets": [
+        "Dorado",
+        "Payaso",
+        "Betta",
+        "Ángel",
+        "Koi",
+        "Globo",
+        "Ballena"
+      ],
+      "shape": "Cuerpo",
+      "shapes": [
+        "Redondo",
+        "Oval",
+        "Alto",
+        "Esbelto",
+        "Ballena"
+      ],
+      "fishTails": [
+        "Redonda",
+        "Bífida",
+        "Falda",
+        "Velo",
+        "Ballena"
+      ],
+      "fin": "Aleta dorsal",
+      "fins": [
+        "Pequeña",
+        "Vela",
+        "Ondas",
+        "Púas",
+        "Ninguna"
+      ],
+      "extra": "Rasgo",
+      "extras": [
+        "Ninguno",
+        "Bigotes",
+        "Púas",
+        "Chorro"
+      ],
+      "fishPatterns": [
+        "Sólido",
+        "Vientre",
+        "Franjas",
+        "Cara",
+        "Koi",
+        "Lunares",
+        "Mitades",
+        "Lomo"
+      ],
+      "bodyColor": "Color del cuerpo",
+      "marks": "Color de las manchas",
+      "edges": "Borde de las aletas",
+      "fishEyes": [
+        "Grandes",
+        "Pequeños",
+        "Soñolientos"
       ]
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "Elige un gato o un perro, personalízalo y ponle nombre desde los detalles del complemento, y mantenlo junto a los compositores de chat compatibles.",
-      "whenToUse": "Úsalo cuando alguien quiera cambiar la mascota del chat entre gato y perro, o su pelaje, orejas, cola, pelo, patrón, ojos, collar o nombre.",
+      "description": "Elige un gato, un perro o un pez, personalízalo y ponle nombre desde los detalles del complemento, y mantenlo junto a los compositores de chat compatibles.",
+      "whenToUse": "Úsalo cuando alguien quiera cambiar la mascota del chat entre gato, perro y pez, o su pelaje, orejas, cola, pelo, patrón, ojos, collar, cuerpo, aletas o nombre.",
       "tools": {
         "pet_profile": {
-          "description": "Lee o guarda la mascota (gato o perro) de esta instancia, su aspecto, nombre y posición, y la fecha de su último estiramiento matutino para la mascota y el vestidor."
+          "description": "Lee o guarda la mascota (gato, perro o pez) de esta instancia, su aspecto, nombre y posición, y la fecha de su último estiramiento matutino para la mascota y el vestidor."
         }
       }
     }
@@ -690,7 +1044,8 @@
       "pet": "Animal",
       "pets": [
         "Chat",
-        "Chien"
+        "Chien",
+        "Poisson"
       ],
       "dog": "Aperçu interactif du chien",
       "ears": "Oreilles",
@@ -728,15 +1083,73 @@
         "Enroulée",
         "Pompon",
         "Touffue"
+      ],
+      "fish": "Aperçu interactif du poisson",
+      "fishPresets": [
+        "Rouge",
+        "Clown",
+        "Betta",
+        "Scalaire",
+        "Koï",
+        "Globe",
+        "Baleine"
+      ],
+      "shape": "Corps",
+      "shapes": [
+        "Rond",
+        "Ovale",
+        "Haut",
+        "Élancé",
+        "Baleine"
+      ],
+      "fishTails": [
+        "Ronde",
+        "Fourchue",
+        "Jupe",
+        "Voile",
+        "Baleine"
+      ],
+      "fin": "Nageoire dorsale",
+      "fins": [
+        "Petite",
+        "Voile",
+        "Vagues",
+        "Épines",
+        "Aucune"
+      ],
+      "extra": "Particularité",
+      "extras": [
+        "Aucune",
+        "Barbillons",
+        "Épines",
+        "Jet"
+      ],
+      "fishPatterns": [
+        "Uni",
+        "Ventre",
+        "Bandes",
+        "Masque",
+        "Koï",
+        "Pois",
+        "Moitiés",
+        "Dos"
+      ],
+      "bodyColor": "Couleur du corps",
+      "marks": "Couleur des motifs",
+      "edges": "Bord des nageoires",
+      "fishEyes": [
+        "Grands",
+        "Petits",
+        "Endormis"
       ]
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "Choisissez un chat ou un chien, personnalisez-le et nommez-le dans les détails du plugin, puis gardez-le près des compositeurs de chat compatibles.",
-      "whenToUse": "À utiliser pour passer du chat au chien, ou modifier le pelage, les oreilles, la queue, les poils, le motif, les yeux, le collier ou le nom de l’animal.",
+      "description": "Choisissez un chat, un chien ou un poisson, personnalisez-le et nommez-le dans les détails du plugin, puis gardez-le près des compositeurs de chat compatibles.",
+      "whenToUse": "À utiliser pour passer du chat au chien ou au poisson, ou modifier le pelage, les oreilles, la queue, les poils, le motif, les yeux, le collier, le corps, les nageoires ou le nom de l’animal.",
       "tools": {
         "pet_profile": {
-          "description": "Lire ou enregistrer l’animal (chat ou chien) de cette instance, son apparence, son nom, sa position et la date de son dernier étirement matinal pour l’animal et la garde-robe."
+          "description": "Lire ou enregistrer l’animal (chat, chien ou poisson) de cette instance, son apparence, son nom, sa position et la date de son dernier étirement matinal pour l’animal et la garde-robe."
         }
       }
     }
@@ -796,7 +1209,8 @@
       "pet": "Haustier",
       "pets": [
         "Katze",
-        "Hund"
+        "Hund",
+        "Fisch"
       ],
       "dog": "Interaktive Hundevorschau",
       "ears": "Ohren",
@@ -834,15 +1248,73 @@
         "Geringelt",
         "Bommel",
         "Buschig"
+      ],
+      "fish": "Interaktive Fischvorschau",
+      "fishPresets": [
+        "Goldfisch",
+        "Clownfisch",
+        "Betta",
+        "Skalar",
+        "Koi",
+        "Kugelfisch",
+        "Blauwal"
+      ],
+      "shape": "Körper",
+      "shapes": [
+        "Rund",
+        "Oval",
+        "Hoch",
+        "Schlank",
+        "Wal"
+      ],
+      "fishTails": [
+        "Rund",
+        "Gegabelt",
+        "Rock",
+        "Schleier",
+        "Fluke"
+      ],
+      "fin": "Rückenflosse",
+      "fins": [
+        "Klein",
+        "Segel",
+        "Wellen",
+        "Stachel",
+        "Keine"
+      ],
+      "extra": "Besonderheit",
+      "extras": [
+        "Keine",
+        "Barteln",
+        "Stacheln",
+        "Fontäne"
+      ],
+      "fishPatterns": [
+        "Einfarbig",
+        "Bauch",
+        "Streifen",
+        "Maske",
+        "Koi",
+        "Punkte",
+        "Hälften",
+        "Rücken"
+      ],
+      "bodyColor": "Körperfarbe",
+      "marks": "Zeichnung",
+      "edges": "Flossenrand",
+      "fishEyes": [
+        "Groß",
+        "Klein",
+        "Verschlafen"
       ]
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "Wähle Katze oder Hund, gestalte und benenne dein Haustier in den Plugin-Details und zeige es in unterstützten Chat-Eingabefeldern.",
-      "whenToUse": "Verwende es, wenn das Chat-Haustier zwischen Katze und Hund gewechselt oder Fellfarbe, Ohren, Schwanz, Haare, Muster, Augen, Halsband oder Name geändert werden sollen.",
+      "description": "Wähle Katze, Hund oder Fisch, gestalte und benenne dein Haustier in den Plugin-Details und zeige es in unterstützten Chat-Eingabefeldern.",
+      "whenToUse": "Verwende es, wenn das Chat-Haustier zwischen Katze, Hund und Fisch gewechselt oder Fellfarbe, Ohren, Schwanz, Haare, Muster, Augen, Halsband, Körperform, Flossen oder Name geändert werden sollen.",
       "tools": {
         "pet_profile": {
-          "description": "Liest oder speichert das Haustier (Katze oder Hund) dieser Instanz, sein Aussehen, seinen Namen und seine Position sowie das Datum seines letzten morgendlichen Streckens für Haustier und Garderobe."
+          "description": "Liest oder speichert das Haustier (Katze, Hund oder Fisch) dieser Instanz, sein Aussehen, seinen Namen und seine Position sowie das Datum seines letzten morgendlichen Streckens für Haustier und Garderobe."
         }
       }
     }
@@ -902,7 +1374,8 @@
       "pet": "Animal",
       "pets": [
         "Gato",
-        "Cão"
+        "Cão",
+        "Peixe"
       ],
       "dog": "Pré-visualização interativa do cão",
       "ears": "Orelhas",
@@ -940,15 +1413,73 @@
         "Enrolada",
         "Pompom",
         "Felpuda"
+      ],
+      "fish": "Pré-visualização interativa do peixe",
+      "fishPresets": [
+        "Dourado",
+        "Palhaço",
+        "Betta",
+        "Escalar",
+        "Koi",
+        "Balão",
+        "Baleia"
+      ],
+      "shape": "Corpo",
+      "shapes": [
+        "Redondo",
+        "Oval",
+        "Alto",
+        "Esguio",
+        "Baleia"
+      ],
+      "fishTails": [
+        "Redonda",
+        "Bifurcada",
+        "Saia",
+        "Véu",
+        "Baleia"
+      ],
+      "fin": "Barbatana dorsal",
+      "fins": [
+        "Pequena",
+        "Vela",
+        "Ondas",
+        "Espinhos",
+        "Nenhuma"
+      ],
+      "extra": "Particularidade",
+      "extras": [
+        "Nenhuma",
+        "Bigodes",
+        "Espinhos",
+        "Jato"
+      ],
+      "fishPatterns": [
+        "Sólido",
+        "Barriga",
+        "Faixas",
+        "Máscara",
+        "Koi",
+        "Pintas",
+        "Metades",
+        "Dorso"
+      ],
+      "bodyColor": "Cor do corpo",
+      "marks": "Cor das manchas",
+      "edges": "Borda das barbatanas",
+      "fishEyes": [
+        "Grandes",
+        "Pequenos",
+        "Sonolentos"
       ]
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "Escolha um gato ou um cão, personalize-o e dê-lhe um nome nos detalhes do plugin e mantenha-o junto aos compositores de chat compatíveis.",
-      "whenToUse": "Use quando quiser trocar o animal do chat entre gato e cão, ou alterar a pelagem, as orelhas, a cauda, o pelo, o padrão, os olhos, a coleira ou o nome.",
+      "description": "Escolha um gato, um cão ou um peixe, personalize-o e dê-lhe um nome nos detalhes do plugin e mantenha-o junto aos compositores de chat compatíveis.",
+      "whenToUse": "Use quando quiser trocar o animal do chat entre gato, cão e peixe, ou alterar a pelagem, as orelhas, a cauda, o pelo, o padrão, os olhos, a coleira, o corpo, as barbatanas ou o nome.",
       "tools": {
         "pet_profile": {
-          "description": "Lê ou guarda o animal (gato ou cão) desta instância, o aspeto, o nome, a posição e a data do último espreguiçar matinal para o animal e o guarda-roupa."
+          "description": "Lê ou guarda o animal (gato, cão ou peixe) desta instância, o aspeto, o nome, a posição e a data do último espreguiçar matinal para o animal e o guarda-roupa."
         }
       }
     }
@@ -1008,7 +1539,8 @@
       "pet": "Pet",
       "pets": [
         "Gato",
-        "Cachorro"
+        "Cachorro",
+        "Peixe"
       ],
       "dog": "Prévia interativa do cachorro",
       "ears": "Orelhas",
@@ -1046,15 +1578,73 @@
         "Enrolado",
         "Pompom",
         "Peludo"
+      ],
+      "fish": "Prévia interativa do peixe",
+      "fishPresets": [
+        "Dourado",
+        "Palhaço",
+        "Betta",
+        "Acará",
+        "Koi",
+        "Baiacu",
+        "Baleia"
+      ],
+      "shape": "Corpo",
+      "shapes": [
+        "Redondo",
+        "Oval",
+        "Alto",
+        "Esguio",
+        "Baleia"
+      ],
+      "fishTails": [
+        "Redonda",
+        "Bifurcada",
+        "Saia",
+        "Véu",
+        "Baleia"
+      ],
+      "fin": "Nadadeira dorsal",
+      "fins": [
+        "Pequena",
+        "Vela",
+        "Ondas",
+        "Espinhos",
+        "Nenhuma"
+      ],
+      "extra": "Detalhe",
+      "extras": [
+        "Nenhum",
+        "Bigodes",
+        "Espinhos",
+        "Jato"
+      ],
+      "fishPatterns": [
+        "Sólido",
+        "Barriga",
+        "Faixas",
+        "Máscara",
+        "Koi",
+        "Pintas",
+        "Metades",
+        "Dorso"
+      ],
+      "bodyColor": "Cor do corpo",
+      "marks": "Cor das manchas",
+      "edges": "Borda das nadadeiras",
+      "fishEyes": [
+        "Grandes",
+        "Pequenos",
+        "Sonolentos"
       ]
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "Escolha um gato ou um cachorro, personalize e dê um nome a ele nos detalhes do plugin e mantenha-o junto aos compositores de chat compatíveis.",
-      "whenToUse": "Use quando quiser trocar o pet do chat entre gato e cachorro, ou mudar a pelagem, as orelhas, o rabo, o pelo, o padrão, os olhos, a coleira ou o nome.",
+      "description": "Escolha um gato, um cachorro ou um peixe, personalize e dê um nome a ele nos detalhes do plugin e mantenha-o junto aos compositores de chat compatíveis.",
+      "whenToUse": "Use quando quiser trocar o pet do chat entre gato, cachorro e peixe, ou mudar a pelagem, as orelhas, o rabo, o pelo, o padrão, os olhos, a coleira, o corpo, as nadadeiras ou o nome.",
       "tools": {
         "pet_profile": {
-          "description": "Lê ou salva o pet (gato ou cachorro) desta instância, a aparência, o nome, a posição e a data da última espreguiçada matinal para o pet e o guarda-roupa."
+          "description": "Lê ou salva o pet (gato, cachorro ou peixe) desta instância, a aparência, o nome, a posição e a data da última espreguiçada matinal para o pet e o guarda-roupa."
         }
       }
     }
@@ -1114,7 +1704,8 @@
       "pet": "Peliharaan",
       "pets": [
         "Kucing",
-        "Anjing"
+        "Anjing",
+        "Ikan"
       ],
       "dog": "Pratinjau anjing interaktif",
       "ears": "Telinga",
@@ -1152,15 +1743,73 @@
         "Melingkar",
         "Pompom",
         "Lebat"
+      ],
+      "fish": "Pratinjau ikan interaktif",
+      "fishPresets": [
+        "Mas koki",
+        "Badut",
+        "Cupang",
+        "Manfish",
+        "Koi",
+        "Buntal",
+        "Paus biru"
+      ],
+      "shape": "Badan",
+      "shapes": [
+        "Bulat",
+        "Oval",
+        "Tinggi",
+        "Ramping",
+        "Paus"
+      ],
+      "fishTails": [
+        "Bulat",
+        "Cabang",
+        "Rok",
+        "Kerudung",
+        "Paus"
+      ],
+      "fin": "Sirip punggung",
+      "fins": [
+        "Kecil",
+        "Layar",
+        "Ombak",
+        "Duri",
+        "Tanpa"
+      ],
+      "extra": "Ciri khas",
+      "extras": [
+        "Tanpa",
+        "Kumis",
+        "Duri",
+        "Semburan"
+      ],
+      "fishPatterns": [
+        "Polos",
+        "Perut",
+        "Loreng",
+        "Topeng",
+        "Koi",
+        "Bintik",
+        "Dua warna",
+        "Punggung"
+      ],
+      "bodyColor": "Warna badan",
+      "marks": "Warna corak",
+      "edges": "Tepi sirip",
+      "fishEyes": [
+        "Besar",
+        "Kecil",
+        "Mengantuk"
       ]
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "Pilih kucing atau anjing, sesuaikan dan beri nama di detail plugin, lalu tampilkan di kolom chat yang didukung.",
-      "whenToUse": "Gunakan saat pengguna ingin mengganti peliharaan chat antara kucing dan anjing, atau mengubah bulu, telinga, ekor, rambut, pola, mata, kalung, atau nama.",
+      "description": "Pilih kucing, anjing, atau ikan, sesuaikan dan beri nama di detail plugin, lalu tampilkan di kolom chat yang didukung.",
+      "whenToUse": "Gunakan saat pengguna ingin mengganti peliharaan chat antara kucing, anjing, dan ikan, atau mengubah bulu, telinga, ekor, rambut, pola, mata, kalung, bentuk badan, sirip, atau nama.",
       "tools": {
         "pet_profile": {
-          "description": "Baca atau simpan peliharaan (kucing atau anjing) pada instans ini, tampilan, nama, posisi, dan tanggal peregangan pagi terakhirnya untuk peliharaan dan halaman pakaian."
+          "description": "Baca atau simpan peliharaan (kucing, anjing, atau ikan) pada instans ini, tampilan, nama, posisi, dan tanggal peregangan pagi terakhirnya untuk peliharaan dan halaman pakaian."
         }
       }
     }

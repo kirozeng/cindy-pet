@@ -4,7 +4,7 @@ import { patterns, type CatCoat } from '../profile.ts'
 import type { Look } from './gl.ts'
 
 export const rgb = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
-const blend = (a: number[], b: number[], t: number) => a.map((v, i) => v + (b[i] - v) * t)
+export const blend = (a: number[], b: number[], t: number) => a.map((v, i) => v + (b[i] - v) * t)
 
 export function lookOf(cat: CatCoat, dark: boolean): Look {
   const fur = rgb(cat.fur), line = rgb(ink(cat.fur))

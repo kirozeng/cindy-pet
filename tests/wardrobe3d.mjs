@@ -115,6 +115,31 @@ try {
   await both.page.reload(); await both.page.waitForSelector('.eight'); assert.equal(await both.page.inputValue('#nickname'), '豆豆')
   await both.page.close(); console.log('dog OK')
 
+  // So has the fish, and no collar. The whale is one of the ready-made ones.
+  const sea = await open(), choose = name => sea.page.getByRole('button', { name, exact: true }).click(), chosen = () => sea.page.locator('.card[aria-pressed=true]').allTextContents()
+  await sea.page.fill('#nickname', 'Mai')
+  for (const [name, now] of [['', ['金鱼', '圆滚滚', '大圆眼', '双层裙尾', '小圆鳍', '没有', '肚皮']], ['大蓝', ['蓝鲸', '鲸鱼', '大圆眼', '鲸尾', '没有', '喷水', '肚皮']]]) {
+    await choose('小鱼'); assert.equal(await sea.page.inputValue('#nickname'), name); assert.deepEqual(await chosen(), now)
+    assert.equal(await sea.page.locator('canvas.still').count(), 37); assert.equal(await sea.page.getByText('铃铛').count(), 0)
+    await choose('蓝鲸'); assert.deepEqual(await chosen(), ['蓝鲸', '鲸鱼', '大圆眼', '鲸尾', '没有', '喷水', '肚皮'])
+    await sea.page.fill('#nickname', '大蓝'); await sea.page.waitForTimeout(300); await sea.page.screenshot({ path: resolve(root, 'dist/cat3d/wardrobe-fish.png') })
+    await choose('小狗'); await choose('小猫'); assert.equal(await sea.page.inputValue('#nickname'), 'Mai'); assert.equal(await sea.page.locator('canvas.still').count(), 9)
+  }
+  await choose('小鱼'); await sea.page.waitForTimeout(500)
+  assert.equal(await sea.page.locator('canvas.cat3d').count(), 1); assert.equal(await sea.page.locator('[data-absent]').count(), 0)
+  // It is lifted and turned like the others, and the draft shows at once.
+  const pool = await sea.page.locator('.landscape').boundingBox(), px = pool.x+pool.width/2, py = pool.y+pool.height*.52
+  await sea.page.mouse.move(px, py); await sea.page.mouse.down(); await sea.page.mouse.move(px, py-70, { steps: 10 }); await sea.page.waitForTimeout(200)
+  assert(await sea.page.locator('.portrait').evaluate(el => parseFloat(el.style.marginBottom) > 20)); await sea.page.mouse.up()
+  await sea.page.waitForFunction(() => !parseFloat(document.querySelector('.portrait').style.marginBottom), null, { timeout: 4000 })
+  await choose('分叉尾'); assert.deepEqual(await chosen(), ['鲸鱼', '大圆眼', '分叉尾', '没有', '喷水', '肚皮']); await choose('鲸尾')
+  await choose('慵懒眼'); assert.deepEqual(await chosen(), ['鲸鱼', '慵懒眼', '鲸尾', '没有', '喷水', '肚皮'])
+  for (let i = 0; i < 20; i++) { await choose('随机搭配'); const [body, , tail] = (await chosen()).slice(-6); assert.equal(body === '鲸鱼', tail === '鲸尾') }
+  await choose('蓝鲸'); assert.equal(sea.state.writes, 0); await sea.page.locator('[type=submit]').click(); await sea.page.waitForTimeout(300)
+  assert.deepEqual([sea.state.data.pet, sea.state.data.nickname, sea.state.data.fishName, sea.state.data.fishBody, sea.state.data.fishExtra, sea.state.data.fishColor], ['fish', 'Mai', '大蓝', 'whale', 'spout', '#4d6bfe'])
+  await sea.page.reload(); await sea.page.waitForSelector('.seven'); assert.equal(await sea.page.inputValue('#nickname'), '大蓝')
+  await sea.page.close(); console.log('fish OK')
+
   // The graphics process restarts: the cat comes back in the coat of the draft, and new pictures can be drawn.
   const reset = await open()
   await reset.page.evaluate(() => window.lose()); await reset.page.locator('.cards.whole .card').nth(4).click(); await reset.page.waitForTimeout(300)
@@ -163,7 +188,7 @@ try {
   console.log('view OK', await host.evaluate(() => window.size))
   await host.screenshot({ path: resolve(root, 'dist/cat3d/wardrobe-view.png') }); await host.close()
 
-  for (const locale of Object.keys(locales)) for (const [width, height, pet] of [[656, 620, 'cat'], [320, 900, 'cat'], [656, 620, 'dog'], [320, 900, 'dog']]) {
+  for (const locale of Object.keys(locales)) for (const [width, height, pet] of [[656, 620, 'cat'], [320, 900, 'cat'], [656, 620, 'dog'], [320, 900, 'dog'], [656, 620, 'fish'], [320, 900, 'fish']]) {
     const { page } = await open({ locale, width, height, data: { pet } })
     assert.equal(await page.locator('h1').textContent(), locales[locale].ui.pageTitle)
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), locale+' overflows')

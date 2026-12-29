@@ -1,7 +1,7 @@
 /* The 3D wardrobe, on top of the tokens and controls of ../wardrobe.css. */
 .studio-page { max-width:720px; }
 .studio-page > header { margin-bottom:12px; }
-.studio-page > header .options { flex:none; grid-template-columns:1fr 1fr; }
+.studio-page > header .options { flex:none; grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:1fr; }
 .studio-page > header .options button { padding:0 14px; }
 .studio-page form { display:grid; gap:18px; }
 .studio-page h2 { font-size:12px; font-weight:500; color:var(--muted); margin:0 0 6px; }
@@ -31,6 +31,7 @@
 .cards { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
 .cards.three { grid-template-columns:repeat(3,minmax(0,1fr)); }
 .cards:is(.whole,.five) { grid-template-columns:repeat(5,minmax(0,1fr)); }
+.cards.seven { grid-template-columns:repeat(7,minmax(0,1fr)); }
 .cards.eight { grid-template-columns:repeat(8,minmax(0,1fr)); }
 .card { position:relative; flex-direction:column; justify-content:flex-end; gap:0; height:76px; padding:0 0 5px; border-radius:10px; overflow:hidden; font-size:12px; line-height:16px; color:var(--muted); }
 .card > span:last-child { max-width:100%; padding:0 3px; overflow:hidden; text-overflow:ellipsis; }
@@ -49,6 +50,6 @@
 @media(max-width:539px) {
   .studio-page > header { margin-bottom:6px; }
   .studio-page fieldset { grid-template-columns:minmax(0,1fr); gap:12px; } /* The host scrolls beyond 800px. */
-  .cards.eight { grid-template-columns:repeat(4,minmax(0,1fr)); }
-  .cards:is(.whole,.five,.eight) .card { font-size:11px; }
+  .cards:is(.seven,.eight) { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .cards:is(.whole,.five,.seven,.eight) .card { font-size:11px; }
 }

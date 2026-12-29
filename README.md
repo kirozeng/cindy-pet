@@ -1,6 +1,6 @@
 # Cindy Pet
 
-Cindy 聊天输入框上的 3D 宠物。现在有小猫和小狗，在插件详情的「装扮与取名」里换宠物、取名字、改样子。猫和狗各自记住名字和装扮，来回换不会丢。
+Cindy 聊天输入框上的 3D 宠物。现在有小猫、小狗和小鱼（蓝鲸也在里面），在插件详情的「装扮与取名」里换宠物、取名字、改样子。每只各自记住名字和装扮，来回换不会丢。
 
 这里是源码。发布用的包在 [cindy-official-plugins](https://github.com/makecindy/cindy-official-plugins) 的 `cindy-pet/`，由这里的 `npm run build` 生成到 `dist/official`，内容逐字节一致。想做一只新宠物，看下面的「做一只新宠物」。
 
@@ -16,7 +16,7 @@ npm test          # 类型、构建、宠物生命周期、装扮页和 11 种�
 | 目录 | 用途 |
 | --- | --- |
 | `dist/official` | 正式包，内容就是官方仓库的 `cindy-pet/`。清单语言只放官方仓库要求的四种，界面文案有 11 种。 |
-| `dist/cat3d` | 只供开发：猫狗并排的 `pets.html` 和装扮页离线预览 `wardrobe.html`。 |
+| `dist/cat3d` | 只供开发：猫狗并排的 `pets.html`、七种现成的鱼 `fish.html` 和装扮页离线预览 `wardrobe.html`。 |
 
 版本号和更新说明写在 `ghost.json`。
 
@@ -37,18 +37,18 @@ npm test          # 类型、构建、宠物生命周期、装扮页和 11 种�
 - 显卡进程重置或电脑睡眠会让 WebGL 上下文短暂丢失。期间动作、拖放和睡眠照常计时，恢复后接着画。3 秒后仍没恢复就换一张新画布。
 - 完全拿不到 WebGL2 时不显示猫，并发 `cindy:pet-visibility` 让宿主释放点击区。WebGL 回来后猫也会回来。装扮页收起展示区，名字和选项照常可改可存。
 - 猫狗共用骨架、弹簧、上色、项圈、调度和任务判断，不同的都在 `rig.ts` 的 `Animal` 里：身体尺寸、耳朵、尾巴、姿势（`poses`）和动作（`moves`）。`stage.ts` 只按 `Animal` 办事，着色器只在 `DOG` 处分开。`dog.ts` 是狗的身体、耳朵、头发、花纹和姿势，`dogClips.ts` 是动作，`dogTasks.ts` 是任务状态和庆祝。小狗由耳朵、尾巴、花纹、头发和两个颜色搭成，`dogAccent` 管耳朵、尾巴、蓬蓬头和花斑，呆毛跟头同色。`bodyOf` 按装扮给出身体，用到时才生成。加一种耳朵、尾巴、花纹或头发要改 `dog.ts`、`profile.ts` 和 `locales.json`。
-- [猫狗并排](dist/cat3d/pets.html) 可以直接打开，只供开发。`node tests/pets.mjs` 出动作总览、任务状态对照、搭配图和动图到 `dist/dog`。`node tests/dogs.mjs` 按 60 Hz 逐帧检查小狗的每个动作有没有跳帧、出框，结束后有没有回到原位。`node tests/sameCat.mjs <另一版的 pet.html> [种子]`（`PET=dog` 比小狗）让两版宠物收同样的操作，逐帧逐像素比较，改共用代码后用它确认小猫没变。
+- [猫狗并排](dist/cat3d/pets.html) 可以直接打开，只供开发。`node tests/pets.mjs` 出动作总览、任务状态对照、搭配图和动图到 `dist/dog`。`node tests/dogs.mjs` 按 60 Hz 逐帧检查小狗的每个动作有没有跳帧、出框，结束后有没有回到原位。`node tests/sameCat.mjs <另一版的 pet.html> [种子]`（`PET=dog` 比小狗，`PET=fish` 比小鱼）让两版宠物收同样的操作，逐帧逐像素比较，改共用代码后用它确认小猫没变。
 - `node tests/wardrobe3d.mjs` 检查 3D 装扮页的转圈、拎起、保存、上下文恢复、无 WebGL 和 11 种语言的排版。`node tests/picker.mjs` 检查取色面板。
-- `node tests/cat3d.mjs` 检查静止、隐藏、减弱动态、资源释放、无 WebGL，以及静坐、拎着、睡着时丢失再恢复。`node tests/actions3d.mjs` 用宿主事件逐个触发全部动作，检查每个都会开始、画出来并自己结束，后面加 `dog` 检查小狗。`PET=dog node tests/status3d.mjs` 用小狗走任务状态。`node tests/cat3dPerf.mjs` 对比猫和狗的帧数、CPU 和体积。隔离宿主测试加 `--absent` 检查拖动中丢失上下文，以及无 WebGL 时点击能否穿到聊天。
+- `node tests/cat3d.mjs` 检查静止、隐藏、减弱动态、资源释放、无 WebGL，以及静坐、拎着、睡着时丢失再恢复。`node tests/actions3d.mjs` 用宿主事件逐个触发全部动作，检查每个都会开始、画出来并自己结束，后面加 `dog` 检查小狗。`PET=dog node tests/status3d.mjs` 用小狗走任务状态，`PET=fish` 用小鱼。`node tests/cat3dPerf.mjs` 对比各宠物的帧数、CPU 和体积。隔离宿主测试加 `--absent` 检查拖动中丢失上下文，以及无 WebGL 时点击能否穿到聊天。
 - `node tests/upgrade.mjs <0.1.4 包目录>` 先用线上 0.1.4 保存装扮和落点，再用正式包读同一份数据，检查外观、名字和位置不变。
 
 ## 做一只新宠物
 
-小狗就是这样加进来的，照着它做。所有宠物共用骨架、弹簧、上色、项圈、调度和任务判断，一只宠物自己的东西都在 `rig.ts` 的 `Animal` 里。
+小狗就是这样加进来的，照着它做。没有腿和脖子的（像小鱼）用不上这副骨架，另写一个舞台，见「小鱼和蓝鲸」。有腿的宠物共用骨架、弹簧、上色、项圈、调度和任务判断，一只宠物自己的东西都在 `rig.ts` 的 `Animal` 里。
 
 1. **身体**：新建 `cat3d/<宠物>.ts`，参照 `cat3d/dog.ts` 写出 `Animal`：头（`skull`，在头部空间里的外壳）、耳朵（`ear`，含点中判断 `hit`）、尾巴（`tail`）、姿势（`poses`，`sit`、`stand`、`sleep`、`held`、`fall` 等全套）、上色（`look`）和眼睛（`eye`）。着色器里要分开画的地方用 `shader` 打开一个宏，像小狗的 `#define DOG`。
 2. **动作**：`moves` 给出这只宠物的反应、问候、任务姿势和庆祝。参照 `cat3d/dogClips.ts` 和 `cat3d/dogTasks.ts`，没写的沿用小猫的。
-3. **装扮和保存**：在 `profile.ts` 的 `pets` 里加上它，自己的字段加前缀（像 `dogName`、`dogFur`），小猫的字段保持原名，老用户升级后不受影响。`ghost.json` 里 `pet_profile` 的 `patch` 也要列出新字段。`bodyOf` 按装扮给出身体。装扮页在 `cat3d/Wardrobe.tsx`，文案在 `locales.json`，11 种语言都要有。
+3. **装扮和保存**：在 `profile.ts` 的 `pets` 里加上它，自己的字段加前缀（像 `dogName`、`dogFur`），小猫的字段保持原名，老用户升级后不受影响，名字和项圈存在哪个字段写进 `fieldsOf`。`ghost.json` 里 `pet_profile` 的 `patch` 也要列出新字段。`bodyOf` 按装扮给出身体。装扮页在 `cat3d/Wardrobe.tsx`，文案在 `locales.json`，11 种语言都要有。
 4. **清单不要动的地方**：聊天里的点击区 `hitArea` 和右键菜单 `menu` 改了会让所有人重新授权，所以新宠物沿用小猫的。
 5. **检查**：`node tests/sameCat.mjs <改之前的 pet.html>`（`PET=dog` 比小狗）确认猫狗一个像素都没变；照 `tests/dogs.mjs` 和 `tests/pets.mjs` 给新宠物做逐帧检查和总览图；`node tests/cat3dPerf.mjs` 看帧数和 CPU。
 
@@ -105,6 +105,27 @@ npm test          # 类型、构建、宠物生命周期、装扮页和 11 种�
 
 聊天里的点击区由清单的 `hitArea` 决定，改动它会让所有人重新授权，所以沿用小猫的。垂耳伸出去的一小截点不到，点靠近头的那半边。框内的耳朵和尾巴按狗的外形判断。
 
+## 小鱼和蓝鲸
+
+计时和触发方式还是同一套，样子换成在输入框上方的水里游。蓝鲸是小鱼的一种现成搭配：鲸鱼体型、横着的鲸尾、没有背鳍、会喷水。
+
+| 情境 | 小鱼的样子 |
+| --- | --- |
+| 干活中 | 游得更快，隔 20 到 35 秒绕一圈 |
+| 等你确认 | 低头看下面的卡片，进来时用鼻子点两下，之后间隔和小猫一样越来越长。动两三秒、停六到九秒 |
+| 失败 | 沉到输入框边上侧躺着，鳍收起来。之后偶尔叹口气 |
+| 完成 | 一般任务跃起、绕圈或扭动，不连着重复。干得久连着两段大的 |
+| 摸它、点它 | 靠过来眯眼、凑近亲一下、绕一圈。河豚会鼓起来，蓝鲸会喷水 |
+| 长按 | 靠着手指闭上眼 |
+| 拎起 | 甩着尾巴挣扎，松手落回水里 |
+| 自己待着 | 游四到六秒，滑行停住，歇五到九秒，再掉头游回来。约 12 秒没人理就睡着 |
+
+- 鱼没有腿和脖子，不用猫狗的骨架。`cat3d/fish.ts` 是身体、鳍、花纹和上色，一道波从头传到鳍尖。`cat3d/fishMoves.ts` 是动作表，每个动作是叠在泳姿上的一组数。`cat3d/fishStage.ts` 是它的舞台，回应的调用和 `stage.ts` 一样，所以计时、拎放和任务判断不用改。`cat3d/stages.ts` 在换宠物时换舞台。着色器只在 `FISH` 处分开。
+- 歇着时画面没变就不重画，只为眨眼醒来。改动时用 `PET=fish node tests/cat3dPerf.mjs` 看 CPU。
+- 随机搭配时蓝鲸总是整套出现，自己选可以混搭。加一种体型、尾巴、背鳍、特征或花纹要改 `fish.ts`、`profile.ts`、`ghost.json` 和 `locales.json`。
+- 点击区沿用小猫的，所以鱼头和鱼尾伸出去的部分点不到。
+- `node tests/fish.mjs` 用正式包的聊天页检查换宠物、干活、点击、拎放、睡着和没有 WebGL。`node tests/fishActs.mjs` 检查所有外形搭配的网格，再按 60 Hz 逐帧检查每种鱼的每个动作有没有跳帧、出框，结束后有没有回到原位，后面加名字（如 `whale`）只查一种。
+
 ## 聊天宠物落点
 
 同一插件实例的所有对话共用最近一次主动拖放的落点。等小猫落稳再切换对话，打开后会按新输入框可移动宽度恢复原来的比例。Cindy 0.1.184 不向宠物传递任务标识。初始布局、取消拖动、宽度为零时都不会保存。窗口过窄时等宽度恢复再移动，开启减弱动态仍可记住位置。旧版没有存过位置，升级后需要先拖放一次。
@@ -121,7 +142,7 @@ npm test          # 类型、构建、宠物生命周期、装扮页和 11 种�
 
 ## 数据与挂载
 
-插件通过顶层 `settingsHtml` 嵌入装扮页。详情页通过同源 `/kv` 读写原实例顶层的 `nickname`、`fur`、`eyes`、`pattern`、`collar`。`pet` 是现在养的（`cat` 或 `dog`，没存过就是猫），小狗用自己的 `dogName`、`dogEars`、`dogTail`、`dogHair`、`dogPattern`、`dogFur`、`dogAccent`、`dogCollar`。PUT 会替换整份数据，因此写入前重读并合并改动字段。读取失败时禁用保存，保存失败保留草稿。多个页面同时写入同一字段可能相互覆盖。
+插件通过顶层 `settingsHtml` 嵌入装扮页。详情页通过同源 `/kv` 读写原实例顶层的 `nickname`、`fur`、`eyes`、`pattern`、`collar`。`pet` 是现在养的（`cat`、`dog` 或 `fish`，没存过就是猫），小狗用自己的 `dogName`、`dogEars`、`dogTail`、`dogHair`、`dogPattern`、`dogFur`、`dogAccent`、`dogCollar`，小鱼用 `fishName`、`fishBody`、`fishEyes`、`fishTail`、`fishFin`、`fishExtra`、`fishPattern`、`fishColor`、`fishAccent`、`fishTrim`。PUT 会替换整份数据，因此写入前重读并合并改动字段。读取失败时禁用保存，保存失败保留草稿。多个页面同时写入同一字段可能相互覆盖。
 
 聊天宠物使用页面私有工具 `pet_profile`，让宠物和右键装扮页访问同一份实例数据。除上述各项外，宠物在收到主动拖放的落地确认后，保存相对位置 petPerch.ratio 和用于丢弃旧请求的时间戳 at。早上伸过懒腰后，再存一个当天日期 petMorning（如 `Fri Dec 25 2026`），每天覆盖，不记录时刻和其他行为。工具对模型不可见。插件不请求网络、文件或聊天正文权限。空配置直接渲染无名黑猫，SDK 连接后读取外观，可见时每 5 秒刷新，悬停也会触发刷新。悬停时不显示名字。右键菜单只有一项「Cindy Pet」，打开装扮页。
 

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { collars, dogAccents, dogEars, dogFurs, dogHairs, dogPatterns, dogTails, furs, initial, irises, patterns, profile, type Profile } from './profile.ts'
+import { collars, dogAccents, dogEars, dogFurs, dogHairs, dogPatterns, dogTails, fishBodies, fishExtras, fishEyes, fishFins, fishPaints, fishPatterns, fishTails, furs, initial, irises, patterns, profile, type Profile } from './profile.ts'
 import { canReload, createProfileReader, sameProfile, type EditStatus } from './profileSync.ts'
 import type { Store } from './bridge.ts'
+import { species, wornBy } from './cat3d/fish.ts'
 
 const pick = <T,>(items: readonly T[]) => items[Math.floor(Math.random() * items.length)]
 
@@ -49,6 +50,12 @@ export function useWardrobe(store: Store, visible: boolean) {
     undo: () => { if (saved) edit(saved) },
     shuffle: () => {
       if (cat.pet === 'cat') return edit({ fur: pick(furs), eyes: pick(irises), pattern: pick(patterns), collar: pick(collars) })
+      if (cat.pet === 'fish') {
+        // Now and then a whale, and that one whole.
+        const [fishColor, fishAccent, fishTrim] = pick(fishPaints), fish = <T extends string>(items: readonly T[]) => pick(items.filter(item => !['whale', 'fluke', 'spout'].includes(item)))
+        const body = Math.random() < 1/6 ? wornBy(species.whale) : { fishBody: fish(fishBodies), fishTail: fish(fishTails), fishFin: fish(fishFins), fishExtra: fish(fishExtras) }
+        return edit({ ...body, fishEyes: pick(fishEyes), fishPattern: pick(fishPatterns), fishColor, fishAccent, fishTrim })
+      }
       const dogFur = pick(dogFurs)
       edit({ dogEars: pick(dogEars), dogTail: pick(dogTails), dogHair: pick(dogHairs), dogPattern: pick(dogPatterns), dogFur, dogAccent: pick(dogAccents.filter(color => color !== dogFur)), dogCollar: pick(collars) })
     },

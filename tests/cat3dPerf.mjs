@@ -27,7 +27,7 @@ const scenes = [
   ['睡眠', async l => { await l.send(0, { kind: 'leave' }); await touch(l); await l.page.waitForTimeout(24000) }, 9600, null],
   ['干活中', async l => { await l.send(0, { kind: 'activity', state: 'running' }); await touch(l); await l.page.waitForTimeout(4000) }, 20000, null],
 ]
-for (const kind of ['none', 'cat', 'dog']) {
+for (const kind of process.env.PET ? [process.env.PET] : ['none', 'cat', 'dog', 'fish']) {
   const l = await lab([{ profile: { pet: kind === 'none' ? 'cat' : kind } }], { columns: 1, live: true })
   if (kind === 'none') await l.page.evaluate(() => { window.frames_[0].remove(); window.send = () => {} ; window.layout = () => {} })
   const cdp = await l.browser.newBrowserCDPSession()
