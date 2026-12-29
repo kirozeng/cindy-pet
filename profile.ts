@@ -1,12 +1,23 @@
 export const patterns = ['solid', 'tabby', 'bib', 'calico'] as const
 export const collars = ['none', 'bell', 'bow', 'scarf'] as const
-export const pets = ['cat', 'dog'] as const
+export const pets = ['cat', 'dog', 'lizard'] as const
 /** What a dog is put together from. */
 export const dogEars = ['hanging', 'long', 'short', 'woolly', 'button', 'small', 'tall', 'round'] as const
 export const dogTails = ['short', 'thin', 'curl', 'pompon', 'plume'] as const
 export const dogPatterns = ['solid', 'patch', 'mask', 'blaze', 'muzzle', 'saddle', 'spots', 'patches'] as const
 export const dogHairs = ['none', 'curls', 'tuft'] as const
-/** The fields of the cat are the ones it has always had. The dog keeps its own next to them. */
+/** Skin, markings, belly, spike and eyelids of a lizard. The first one is the lizard as it was made. */
+export const lizardSkins = {
+  sage: ['#a2ab74', '#79854f', '#adb681', '#8c9660', '#4e7680'],
+  reef: ['#55bfae', '#23899a', '#74cebc', '#ee8b3e', '#e58a45'],
+  coral: ['#ea7d52', '#bd5433', '#f0946c', '#cb5f3c', '#4d7488'],
+  berry: ['#dd8fab', '#b4557f', '#e8a6bc', '#a864a8', '#7d62b0'],
+  lemon: ['#ecc65a', '#c78f2e', '#f3d57d', '#dd8a3f', '#5a9a8c'],
+  night: ['#5a66ae', '#363d80', '#6d79bd', '#434c96', '#e0a94c'],
+} as const
+export const lizardSkinNames = Object.keys(lizardSkins) as (keyof typeof lizardSkins)[]
+export const lizardPatterns = ['plain', 'spots', 'stripes'] as const
+/** The fields of the cat are the ones it has always had. The dog and the lizard keep their own next to them. */
 export type Profile = {
   nickname: string
   fur: string
@@ -23,6 +34,10 @@ export type Profile = {
   /** Ears, hair and markings. */
   dogAccent: string
   dogCollar: typeof collars[number]
+  lizardName: string
+  lizardSkin: keyof typeof lizardSkins
+  lizardPattern: typeof lizardPatterns[number]
+  lizardCollar: typeof collars[number]
 }
 /** What a coat of the cat is made of. */
 export type CatCoat = Pick<Profile, 'fur' | 'eyes' | 'pattern' | 'collar'>
@@ -38,7 +53,8 @@ export const presets: CatCoat[] = [
   { fur: furs[0], eyes: irises[2], pattern: 'bib', collar: 'none' },
   { fur: furs[2], eyes: irises[6], pattern: 'calico', collar: 'bell' },
 ]
-export const initial: Profile = { ...presets[0], nickname: '', pet: 'cat', dogName: '', dogEars: 'hanging', dogTail: 'short', dogHair: 'none', dogPattern: 'patch', dogFur: dogFurs[0], dogAccent: dogAccents[0], dogCollar: 'none' }
+export const initial: Profile = { ...presets[0], nickname: '', pet: 'cat', dogName: '', dogEars: 'hanging', dogTail: 'short', dogHair: 'none', dogPattern: 'patch', dogFur: dogFurs[0], dogAccent: dogAccents[0], dogCollar: 'none',
+  lizardName: '', lizardSkin: 'sage', lizardPattern: 'plain', lizardCollar: 'none' }
 
 /** 宿主原生设置可以单独修改每个字段，逐项校验后再绘制。 */
 export function profile(raw: unknown): Profile {
@@ -63,7 +79,13 @@ export function profile(raw: unknown): Profile {
     dogFur: color(data.dogFur, initial.dogFur),
     dogAccent: color(data.dogAccent, initial.dogAccent),
     dogCollar: one(collars, data.dogCollar, initial.dogCollar),
+    lizardName: name(data.lizardName),
+    lizardSkin: one(lizardSkinNames, data.lizardSkin, initial.lizardSkin),
+    lizardPattern: one(lizardPatterns, data.lizardPattern, initial.lizardPattern),
+    lizardCollar: one(collars, data.lizardCollar, initial.lizardCollar),
   }
 }
 /** What the pet of a profile wears around its neck. */
-export const collarOf = ({ pet, collar, dogCollar }: Profile) => pet === 'dog' ? dogCollar : collar
+export const collarOf = ({ pet, collar, dogCollar, lizardCollar }: Profile) => pet === 'dog' ? dogCollar : pet === 'lizard' ? lizardCollar : collar
+/** Where each pet keeps its name and its collar. */
+export const fieldsOf = (pet: Profile['pet']) => pet === 'dog' ? { name: 'dogName', collar: 'dogCollar' } as const : pet === 'lizard' ? { name: 'lizardName', collar: 'lizardCollar' } as const : { name: 'nickname', collar: 'collar' } as const

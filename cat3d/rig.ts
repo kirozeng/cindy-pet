@@ -8,10 +8,10 @@ import { greetings, pulses, reactions, type Moves } from './clips.ts'
 import { party } from './party.ts'
 import { patience, recover, stance } from './stances.ts'
 
-export const TAIL = 8
-// The pose names eight guide points. The tail itself is a chain of short equal
-// links that only ever turn, so it can neither crumple nor change its length.
-const LINKS = 16
+/** Guide points of the longest tail there is. A pet with fewer leaves the rest at zero. */
+export const TAIL = 18
+// A pose names the guide points, eight for a cat. The tail itself is a chain of short
+// equal links that only ever turn, so it can neither crumple nor change its length.
 // Flat channel layout. Every channel gets its own spring, so a pose change
 // travels through the body instead of cross-fading.
 export const H = 0, M = 4, C = 8, N = 12, HEAD = 16          // hip, mid, chest, neck: x y z r. head: x y z
@@ -117,11 +117,13 @@ export type Root = {
   drift: { x: number, y: number }         // how far the whole page moved since the last frame
 }
 export type HeadPose = { yaw: number, pitch: number, roll: number, ears: number[] } // ears: L out, L back, R out, R back
-export type Extras = { collar: number, bell: number, bow: number, scarf: number, pads: number[] }
+export type Extras = { collar: number, bell: number, bow: number, scarf: number, pads: number[],
+  /** Tongue out, 0 to about 1.4, and its angle in degrees: 0 straight down, 140 round to the eye. */
+  flick?: number, flickTo?: number }
 
 // Materials 0–4 are told apart in the shader, the rest index the palette directly.
 const FUR = 0, EAR = 2, LEG = 3, BRUSH = 4, RED = 5, SCARF = 7, BOW = 8, CLAPPER = 10, WING = 11
-export const SKULL = 1, BELL = 9, PAD = 12
+export const SKULL = 1, BELL = 9, PAD = 12, TONGUE = 13
 
 // Closed shapes that only ever get moved around: position and normal per vertex.
 type Shell = { data: Float32Array, rows: number, columns: number }
@@ -157,8 +159,10 @@ export type Animal = {
   /** In head space, all moved as one. */
   skull: { shell: Shell, mat: number }[]
   /** Right ear from root to tip, turning about `root`. `open`: how far it faces sideways, seen from the front and from the side.
-   *  `folded` is the same ear when it is down, on the left side or on `both`. */
-  ear: { path: P4[], root: [x: number, y: number], flat: number, open: [number, number], folded?: P4[], both?: boolean,
+   *  `folded` is the same ear when it is down, on the left side or on `both`. Without a `path` there are no ears to draw. */
+  ear: { path?: P4[], root: [x: number, y: number], flat?: number, open?: [number, number], folded?: P4[], both?: boolean,
+    /** Spikes on the head instead, from root to tip in head space. */
+    crown?: { shell: Shell, at: V3, tip: V3, r: number, mat: number }[]
     /** So long that it comes to lie on the floor when the head is down. */
     trails?: boolean
     /** How much of a gesture reaches it, 1 by default. */
@@ -166,8 +170,22 @@ export type Animal = {
     /** Whether a point is on it: from the middle of the head, up being positive, `side` −1 for the left one. */
     hit(x: number, y: number, side: number, yaw: number): boolean }
   /** Length on the ground and in the air, radius along it. `inward`: how much of a wag goes back behind the body, 1 by default. */
-  tail: { long: [number, number], radius(u: number): number, inward?: number }
+  tail: { long: [number, number], radius(u: number): number, inward?: number,
+    /** Guide points in a pose and links in the chain, 8 and 16 by default. */
+    points?: number, links?: number
+    /** Where the tip goes when the tail is up, one point per guide. */
+    raised?: V3[]
+    /** Rings and sides of the tube, and which way its first ring faces. */
+    tube?: [rings: number, sides: number, up: V3]
+    /** A curl rolls it up joint by joint, instead of lifting the tip. `yaw` turns it ahead of the hips. */
+    coils?: boolean, yaw?(hip: number): number }
   paw: number
+  /** Toed hands of this size instead of paws, and how thick the leg is just above them. */
+  hand?: number, wrist?: number
+  /** Puts its tongue out, see `Extras.flick`. */
+  flicks?: boolean
+  /** A whole scene shader of its own, with the uniforms of its `look`. */
+  fragment?: string
   /** How far the back rounds, seen from the side. */
   arch: number
   moves: Moves
@@ -221,6 +239,7 @@ function facing(yaw: number) {
 const xyz = (c: ArrayLike<number>, i = 0): V3 => [c[i], c[i + 1], c[i + 2]]
 
 export function createRig(animal: Animal) {
+  const { points: TAIL_POINTS = 8, links: LINKS = 16, raised: lifted = raised, tube: [rings, sides, tubeUp] = [48, 14, [0, .3, 1]] } = animal.tail
   const mesh = new Float32Array(MAX_VERTS * STRIDE)
   let verts = 0, grids: number[][] = [], shape = '', indices = new Uint16Array(0)
   let links: V3[] = [], spins: V3[] = [], long = 0
@@ -267,6 +286,7 @@ export function createRig(animal: Animal) {
   }
 
   function paw(p: V3, yaw: number, pads: number, lift: number, along: number) {
+    if (animal.hand) return hand(p, yaw, pads, lift, along, animal.hand)
     // A raised paw tips over, so its pads show for a moment.
     const tip = Math.min(1.25, Math.max(0, lift) * .035 + pads * 1.1), c = Math.cos(tip), s = Math.sin(tip)
     const to = facing(yaw), side = to(1, 0, 0), top = to(0, c, -s), toe = to(0, s, c), at = add(p, to(0, .6, 1.6))
@@ -275,6 +295,37 @@ export function createRig(animal: Animal) {
     const k = Math.min(1, pads * 1.4), sole = add(at, top, -3.6)
     for (const [x, z, r] of [[0,-1.1,2.5], [-2.9,2.9,1.15], [0,3.9,1.2], [2.9,2.9,1.15]])
       stamp(globe, add(add(sole, side, x), toe, z), scale(side, r*k), scale(top, -1.7*k), scale(toe, r*k), PAD)
+  }
+
+  /** A small palm and three toes that fan out, a little wider when the hand opens. */
+  function hand(p: V3, yaw: number, open: number, lift: number, along: number, r: number) {
+    const tip = Math.min(1.1, Math.max(0, lift) * .03 + open * .9), c = Math.cos(tip), s = Math.sin(tip)
+    const to = facing(yaw), side = to(1, 0, 0), top = to(0, c, -s), ahead = to(0, s, c), at = add(p, to(0, .2, .9))
+    stamp(globe, at, scale(side, r * .82), scale(top, r * .66), scale(ahead, r * .9), LEG, 1, along)
+    for (const toe of [-1, 0, 1]) {
+      const a = toe * (.78 + open * .25), dir = add(scale(ahead, Math.cos(a)), side, Math.sin(a)), across = add(scale(side, Math.cos(a)), ahead, -Math.sin(a))
+      stamp(globe, add(add(at, dir, r * 1.25), top, -.4), scale(across, r * .42), scale(top, r * .42), scale(dir, r * 1.1), LEG, 1, along)
+    }
+  }
+  /** A spike from `a` to its tip, `r` half its width, thin across its own plane. */
+  function spike(form: Shell, a: V3, tip: V3, r: number, side: V3, mat: number) {
+    const axis = add(tip, a, -1), across = unit(add(side, axis, -dot(side, axis) / dot(axis, axis))), front = unit(cross(across, axis))
+    stamp(form, a, scale(across, r * .62), axis, scale(front, r), mat, 1)
+  }
+  /** Bends every joint more (k > 0, rolls up) or less (k < 0, unrolls), most towards the tip. */
+  function coil(points: V3[], k: number) {
+    const steps = points.slice(1).map((p, i) => add(p, points[i], -1)), turned = [steps[0]], out = [points[0], points[1]]
+    for (let i = 1; i < steps.length; i++) {
+      const amount = Math.max(0, 1 + k * smooth(.15, .6, i / steps.length)), axis = turn(unit(steps[i-1]), unit(steps[i])), angle = size(axis) * amount
+      let dir = unit(turned[i-1])
+      if (angle > 1e-5) {
+        const n = unit(axis), c = Math.cos(angle), s = Math.sin(angle)
+        dir = add(add(scale(dir, c), cross(n, dir), s), n, dot(n, dir) * (1 - c))
+      }
+      const step = scale(dir, size(steps[i]))
+      turned.push(step); out.push(add(out[i], step))
+    }
+    return out
   }
 
   // A B-spline through the guide points gives the wanted curve, with no corner
@@ -325,7 +376,7 @@ export function createRig(animal: Animal) {
       // The page ends 24 px below the ledge. Ease the curve flat well before it.
       const u = i / LINKS, low = -34 + z*.158 - y
       return [x, low > 0 ? y + low - 12.5*(1 - Math.exp(-low/12.5)) : y, z, animal.tail.radius(u)]
-    }), 48, 14, BRUSH, [0, .3, 1])
+    }), rings, sides, BRUSH, tubeUp)
     return { energy, points }
   }
 
@@ -396,18 +447,27 @@ export function createRig(animal: Animal) {
       // The elbow gives whatever length the shoulder–paw distance leaves over.
       const slack = Math.sqrt(Math.max(0, 25*25 - size(add(a, b, -1))**2)) * .30
       const elbow = add(mix(a, b, .5), body(m*.55, -.12, -.75), slack)
-      hose([[b[0], b[1]+.8, b[2], 5.1], [...elbow, c[fs+3]*.74], [...a, c[fs+3]]], 12, 12, LEG, front)
+      hose([[b[0], b[1]+.8, b[2], animal.wrist ?? 5.1], [...elbow, c[fs+3]*.74], [...a, c[fs+3]]], 12, 12, LEG, front)
       paw(b, turned, extra.pads[side], c[fp+1]-2.6, .1)
 
       const hj = HJ+side*4, hk = HK+side*4, hp = HP+side*3, planted = root.feet[2+side]
       const foot = place(xyz(c, hp), planted, 0), knee = place(xyz(c, hk), (root.hip+planted)/2, 0), joint = place(xyz(c, hj), root.hip, 0)
-      hose([[foot[0], foot[1]+.8, foot[2], 5], [...knee, c[hk+3]], [...joint, c[hj+3]]], 14, 14, LEG, front, -1)
+      hose([[foot[0], foot[1]+.8, foot[2], animal.wrist === undefined ? 5 : animal.wrist + .4], [...knee, c[hk+3]], [...joint, c[hj+3]]], 14, 14, LEG, front, -1)
       paw(foot, planted, extra.pads[2+side], c[hp+1]-2.6, .2)
     }
 
     const start = place(xyz(c, TL), root.hip, 0), guide = [mix(xyz(hip), start, .5), start]
-    for (let i = 1; i < TAIL; i++) {
-      const u = i/(TAIL-1), [x, y, z] = add(place(mix(xyz(c, TL+i*3), raised[i], root.raise), root.hip, 0), start, -1)
+    if (animal.tail.coils) {
+      // Joint by joint in its own plane, swung ahead of the hips, then rolled up or let go.
+      const swung = (animal.tail.yaw?.(root.hip) ?? root.hip) - root.hip
+      let joints = Array.from({ length: TAIL_POINTS }, (_, i) => add(place(mix(xyz(c, TL+i*3), lifted[i], root.raise), root.hip + swung*smooth(0, .16, i/(TAIL_POINTS-1)), 0), start, -1))
+      if (Math.abs(root.curl) > .01) joints = coil(joints, Math.min(.5, root.curl/16))
+      for (let i = 1; i < TAIL_POINTS; i++) {
+        const u = i/(TAIL_POINTS-1), [x, y, z] = joints[i], a = root.tail*u*(2-u), s = Math.sin(a), q = Math.cos(a)
+        guide.push(add(start, [x*q - y*s, x*s + y*q, z]))
+      }
+    } else for (let i = 1; i < TAIL_POINTS; i++) {
+      const u = i/(TAIL_POINTS-1), [x, y, z] = add(place(mix(xyz(c, TL+i*3), lifted[i], root.raise), root.hip, 0), start, -1)
       const a = root.tail*u*(2-u), s = Math.sin(a), q = Math.cos(a)
       guide.push(add(start, [x*q - y*s, x*s + y*q + root.curl*u*u*1.5, z]))
     }
@@ -420,9 +480,10 @@ export function createRig(animal: Animal) {
     const onHead = (p: ArrayLike<number>) => axes.reduce((at, axis, k) => add(at, axis, p[k]), skullAt), ground = loose > .5 ? -Infinity : root.y
     for (const { shell, mat } of animal.skull) stamp(shell, skullAt, ...axes, mat)
     // From the side an ear opens outwards. Edge on, the pair would look like horns.
-    const { path, root: [rx, ry], flat, open: [ahead, aside], folded, both, trails } = animal.ear, open = (ahead + (aside-ahead) * smooth(.42, .94, Math.abs(Math.sin(head.yaw)))) * DEG
+    const { path, root: [rx, ry], flat = 1, open: [ahead, aside] = [0, 0], folded, both, trails, crown = [] } = animal.ear, open = (ahead + (aside-ahead) * smooth(.42, .94, Math.abs(Math.sin(head.yaw)))) * DEG
     const swung = folded ? flop(head.yaw, skullAt[1], roll, dt) : 0
-    for (const [side, m] of [[0, -1], [1, 1]]) {
+    for (const { shell, at, tip, r, mat } of crown) spike(shell, onHead(at), onHead(tip), r*(animal.size ?? 1), axes[0], mat)
+    if (path) for (const [side, m] of [[0, -1], [1, 1]]) {
       const out = head.ears[side*2], back = head.ears[side*2+1], co = Math.cos(out), so = Math.sin(out), first = verts
       const folds = folded && (both || !side), ear = folds ? path.map((p, i) => p.map((v, k) => v + (folded[i][k]-v)*fold.x) as P4) : path
       hose(ear.map(([x, y, z, r]) => {
@@ -433,6 +494,14 @@ export function createRig(animal: Animal) {
       }), folded ? 20 : 12, 14, EAR, add(add(scale(axes[2], Math.cos(open)), axes[0], m*Math.sin(open)), axes[1], folded ? Math.sin(open) : 0), 0, flat, folded ? rump : dome) // a blunt tip is an outline of its own
       // x keeps the patch colour of that side, z runs up the ear, detail tells its front. A folded ear counts double.
       for (let o = first*STRIDE; o < verts*STRIDE; o += STRIDE) { mesh[o+10] = mesh[o+8]; mesh[o+8] = mesh[o+6]; mesh[o+6] = folds ? m*(1+fold.x) : m }
+    }
+    const { flick = 0, flickTo = 0 } = extra
+    if (animal.flicks && flick > .02) {
+      // Out of the mouth, along an angle from straight down round to the eye, forked at its end.
+      const a = flickTo*DEG, side = Math.sin(a), down = -Math.cos(a), long = 17*flick, fork = 4.6*Math.min(1, flick*1.6)
+      const along = (t: number): V3 => [side*long*t, -10.4 + down*long*t - 2.2*Math.sin(Math.PI*t), 19 + 5.5*Math.sin(Math.PI*Math.min(1, t*.8))], end = along(1)
+      hose([0, .3, .65, 1].map(t => [...onHead(along(t)), 1.75 - .35*t]), 14, 8, TONGUE, axes[2], 0, .75)
+      for (const f of [-.5, .5]) hose([end, [end[0] + Math.sin(a+f)*fork, end[1] - Math.cos(a+f)*fork, end[2]] as V3].map((q, i) => [...onHead(q), 1.35 - .75*i]), 4, 7, TONGUE, axes[2], 0, .8)
     }
     if (extra.collar) collar(ground, extra.collar, chest, neck, root.chest, head.yaw, root.roll, extra)
 

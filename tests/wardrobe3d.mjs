@@ -115,6 +115,20 @@ try {
   await both.page.reload(); await both.page.waitForSelector('.eight'); assert.equal(await both.page.inputValue('#nickname'), '豆豆')
   await both.page.close(); console.log('dog OK')
 
+  // The lizard keeps its own name and clothes next to both of them.
+  const third = await open({ data: { ...both.state.data, pet: 'cat' } }), choose = name => third.page.getByRole('button', { name, exact: true }).click()
+  await choose('小蜥蜴'); assert.equal(await third.page.inputValue('#nickname'), '')
+  for (const part of ['湖水青', '斑点', '铃铛']) await choose(part)
+  await third.page.waitForTimeout(150); assert.equal(await third.page.locator('canvas.still').count(), 9)
+  assert.deepEqual(await third.page.locator('.card[aria-pressed=true]').allTextContents(), ['湖水青', '斑点', '铃铛'])
+  await third.page.fill('#nickname', '阿绿'); await third.page.screenshot({ path: resolve(root, 'dist/cat3d/wardrobe-lizard.png') })
+  await third.page.locator('[type=submit]').click(); await third.page.waitForTimeout(300)
+  assert.deepEqual(['pet', 'lizardName', 'lizardSkin', 'lizardPattern', 'lizardCollar', 'dogName'].map(key => third.state.data[key]), ['lizard', '阿绿', 'reef', 'spots', 'bell', '豆豆'])
+  await choose('小狗'); assert.equal(await third.page.inputValue('#nickname'), '豆豆')
+  await choose('小蜥蜴'); assert.equal(await third.page.inputValue('#nickname'), '阿绿')
+  assert.equal(await third.page.locator('canvas.cat3d').count(), 1); assert.equal(await third.page.locator('[data-absent]').count(), 0)
+  await third.page.close(); console.log('lizard OK')
+
   // The graphics process restarts: the cat comes back in the coat of the draft, and new pictures can be drawn.
   const reset = await open()
   await reset.page.evaluate(() => window.lose()); await reset.page.locator('.cards.whole .card').nth(4).click(); await reset.page.waitForTimeout(300)

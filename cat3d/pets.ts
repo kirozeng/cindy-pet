@@ -1,4 +1,4 @@
-// Development page: the cat and the dog side by side, enlarged and at their real size, with everything they can do.
+// Development page: the cat, the dog and the lizard side by side, enlarged and at their real size, with everything they can do.
 import { collars, dogAccents, dogEars, dogFurs, dogHairs, dogPatterns, dogTails, initial, type Profile } from '../profile.ts'
 import locales from '../locales.json'
 import type { Reaction } from './reactions.ts'
@@ -13,7 +13,7 @@ const parts = { dogEars: [dogEars, copy.earKinds], dogTail: [dogTails, copy.tail
 type Kind = Profile['pet']
 let shown: Kind | 'both' = 'both', dark = matchMedia('(prefers-color-scheme: dark)').matches, collar: Profile['collar'] | null = null, side = 1, dog: Partial<Profile> = {}
 
-const pets = (['cat', 'dog'] as const).flatMap(kind => [$('#big'), $('#row')].map(room => {
+const pets = (['cat', 'dog', 'lizard'] as const).flatMap(kind => [$('#big'), $('#row')].map(room => {
   const box = document.createElement('div'), el = document.createElement('span')
   box.className = 'pet'; el.className = 'winter-mascot'; el.dataset.show = ''
   box.append(el); room.append(box)
@@ -100,7 +100,7 @@ function work(next: Task) {
 function dress() {
   document.documentElement.dataset.theme = dark ? 'dark' : 'light'
   $('#theme').textContent = dark ? '浅色' : '深色'
-  for (const { kind, stage } of pets) { const profile = { ...initial, ...dog, pet: kind, collar: collar ?? initial.collar, dogCollar: collar ?? 'none' }; stage.wear(bodyOf(profile), profile, dark) }
+  for (const { kind, stage } of pets) { const profile = { ...initial, ...dog, pet: kind, collar: collar ?? initial.collar, dogCollar: collar ?? 'none', lizardCollar: collar ?? 'none' }; stage.wear(bodyOf(profile), profile, dark) }
   const worn = { ...initial, ...dog }
   for (const button of document.querySelectorAll<HTMLElement>('#parts button')) button.setAttribute('aria-pressed', String(worn[button.dataset.key as keyof typeof parts] === button.dataset.v))
 }

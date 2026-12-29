@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { ArrowUp, Plus, Shuffle } from 'lucide-react'
-import { collars, dogAccents, dogEars, dogFurs, dogHairs, dogPatterns, dogTails, furs, initial, irises, patterns, pets, presets, type CatCoat, type Profile } from '../profile.ts'
+import { collars, dogAccents, dogEars, dogFurs, dogHairs, dogPatterns, dogTails, fieldsOf, furs, initial, irises, lizardPatterns, lizardSkinNames, patterns, pets, presets, type CatCoat, type Profile } from '../profile.ts'
 import { sameAppearance } from '../profileSync.ts'
 import { copyFor } from '../locale.ts'
 import { useDark } from '../useDark.ts'
@@ -25,14 +25,14 @@ export function Wardrobe({ store, locale, visible, preview = false, detail }: Wa
   const wardrobe = useWardrobe(store, visible), { cat: pet, edit, locked } = wardrobe
   const colors = { locale, visible: visible && !locked, custom: copy.custom }
   // Where this pet keeps what both of them have.
-  const dog = pet.pet === 'dog', name = dog ? 'dogName' : 'nickname', collar = dog ? 'dogCollar' : 'collar'
+  const dog = pet.pet === 'dog', lizard = pet.pet === 'lizard', { name, collar } = fieldsOf(pet.pet)
   const card = (key: string, label: string, picture: ReactNode, pressed: boolean, patch: Partial<Profile>) =>
     <button type="button" className="card" key={key} title={label} aria-pressed={pressed} onClick={() => edit(patch)}>
       {picture}<span>{label}</span>
     </button>
   const still = (patch: Partial<Profile>, frame: Frame) => <Portrait pet={{ ...initial, pet: pet.pet, ...patch }} dark={dark} frame={frame}/>
-  // The cards of the dog all show the one that is being put together, each with something else about it.
-  const { nickname: _, dogName: __, ...worn } = pet
+  // The cards of the dog and the lizard all show the one that is being put together, each with something else about it.
+  const { nickname: _, dogName: __, lizardName: ___, ...worn } = pet
   const choice = <K extends 'dogEars' | 'dogTail' | 'dogPattern' | 'dogHair'>(key: K, kinds: readonly Profile[K][], names: string[], frame: Frame = frames.dog) =>
     kinds.map((kind, i) => { const patch = { [key]: kind }; return card(kind, names[i], still({ ...worn, dogCollar: 'none', ...patch }, frame), pet[key] === kind, patch) })
   const shuffle = <button type="button" className="dice" onClick={wardrobe.shuffle}><Shuffle size={13}/>{copy.random}</button>
@@ -44,7 +44,7 @@ export function Wardrobe({ store, locale, visible, preview = false, detail }: Wa
     </header>
     <form id="wardrobe" onSubmit={e => { e.preventDefault(); void wardrobe.save() }}>
       <div className="stage">
-        <Scene cat={pet} label={dog ? copy.dog : copy.cat} hint={copy.turn} visible={visible} dark={dark} happy={wardrobe.status === 'saved'}/>
+        <Scene cat={pet} label={dog ? copy.dog : lizard ? copy.lizard : copy.cat} hint={copy.turn} visible={visible} dark={dark} happy={wardrobe.status === 'saved'}/>
         <label className="composer">
           <Plus size={16} aria-hidden="true"/>
           <input id="nickname" aria-label={copy.name} maxLength={24} autoComplete="off" placeholder={copy.placeholder} disabled={locked}
@@ -60,6 +60,13 @@ export function Wardrobe({ store, locale, visible, preview = false, detail }: Wa
           <section><h2>{copy.fur}</h2><Palette {...colors} label={copy.fur} values={dogFurs} current={pet.dogFur} select={dogFur => edit({ dogFur })}/></section>
           <section><h2>{copy.accent}</h2><Palette {...colors} label={copy.accent} values={dogAccents} current={pet.dogAccent} select={dogAccent => edit({ dogAccent })}/></section>
           <section><h2>{copy.hair}</h2><div className="cards three" role="group" aria-label={copy.hair}>{choice('dogHair', dogHairs, copy.hairs)}</div></section>
+        </> : lizard ? <>
+          <section><header><h2>{copy.skin}</h2>{shuffle}</header><div className="cards three" role="group" aria-label={copy.skin}>
+            {lizardSkinNames.map((kind, i) => card(kind, copy.skins[i], still({ ...worn, lizardSkin: kind, lizardCollar: 'none' }, frames.lizard), pet.lizardSkin === kind, { lizardSkin: kind }))}
+          </div></section>
+          <section><h2>{copy.pattern}</h2><div className="cards three" role="group" aria-label={copy.pattern}>
+            {lizardPatterns.map((kind, i) => card(kind, copy.lizardPatterns[i], still({ ...worn, lizardPattern: kind, lizardCollar: 'none' }, frames.lizard), pet.lizardPattern === kind, { lizardPattern: kind }))}
+          </div></section>
         </> : <>
           <section><header><h2>{copy.choose}</h2>{shuffle}</header>
             <div className="cards whole" role="group" aria-label={copy.choose}>

@@ -2,6 +2,7 @@
 import { contrast } from '../coat.ts'
 import type { CatCoat, Profile } from '../profile.ts'
 import { moves } from './dogTasks.ts'
+import { lizard } from './lizard.ts'
 import type { Look } from './gl.ts'
 import { lookOf, rgb } from './look.ts'
 import { DEG, smooth, type V3 } from './math.ts'
@@ -11,17 +12,18 @@ const HAIR = 13 // and ears, a colour of their own after those of rig.ts
 /** `fold`: how far up the inside shows while the ear is down. */
 type Ear = Animal['ear'] & { fold?: number }
 /** `floor` and `back`: where it is when lying down and on its back, if it does not just lie there. */
+type Path = NonNullable<Ear['path']>
 type Tail = Animal['tail'] & { guide: V3[], floor?: V3[], back?: V3[] }
 const SIZE = 1.1 // of the head
-const ear = (path: Ear['path'], more: Partial<Ear> = {}): Ear => ({ path, root: [15,10], flat: .6, open: [0,50], ...more,
+const ear = (path: Path, more: Partial<Ear> = {}): Ear => ({ path, root: [15,10], flat: .6, open: [0,50], ...more,
   // As it hangs. What lies over the head belongs to the head.
   hit: (x, y, side, yaw) => Math.hypot(x, y) > 20 && (more.folded && (more.both || side < 0) ? more.folded : path)
     .some(([a, b, c, r]) => Math.hypot(x - (side*a*Math.cos(yaw) + c*Math.sin(yaw))*SIZE, y - b*SIZE) < r*SIZE+1) })
 /** Hangs from the side of the head. A quick turn swings it halfway out, never up on end. */
-const drop = (folded: Ear['path'], more: Partial<Ear> = {}): Ear => {
+const drop = (folded: Path, more: Partial<Ear> = {}): Ear => {
   const [[rootX, rootY]] = folded
   let far = 0
-  const flung = folded.map(([x, y, z, r], i): Ear['path'][number] => {
+  const flung = folded.map(([x, y, z, r], i): Path[number] => {
     const [a, b] = folded[Math.max(0, i-1)]
     far += Math.hypot(x-a, y-b)
     return [x + (rootX+far*.94-x)*.55, y + (rootY+3+far*.12-y)*.55, z, r*.97]
@@ -40,7 +42,7 @@ const ears: Record<Profile['dogEars'], Ear> = {
   // As wide as half the head, opening outwards.
   tall: ear([[17,8,-1,13], [19.8,17.5,-1.2,12.8], [22.6,26,-1.1,9.8], [24.6,31.6,-.8,6], [25.5,34.2,-.7,3.4], [25.8,35.2,-.6,.4]]),
   // Two small half rounds close to the head.
-  round: ear([-20,0,20,40,60,75,88].map((a): Ear['path'][number] => { const up = 8.4*Math.sin(a*DEG); return [17+.7*up, 13+.71*up, -1, 8.4*Math.cos(a*DEG)] })),
+  round: ear([-20,0,20,40,60,75,88].map((a): Path[number] => { const up = 8.4*Math.sin(a*DEG); return [17+.7*up, 13+.71*up, -1, 8.4*Math.cos(a*DEG)] })),
 }
 
 // Out to the side and up, clear of long ears.
@@ -168,6 +170,7 @@ const grown = new Map<string, Animal>()
 /** The body that goes with a profile. A dog is only made once somebody asks for it. */
 export function bodyOf({ pet, dogEars, dogTail, dogHair }: Profile): Animal {
   if (pet === 'cat') return cat
+  if (pet === 'lizard') return lizard
   const key = dogEars+dogTail+dogHair, animal = grown.get(key) ?? dog(ears[dogEars], tails[dogTail], hairs[dogHair])
   grown.set(key, animal)
   return animal

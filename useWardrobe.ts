@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { collars, dogAccents, dogEars, dogFurs, dogHairs, dogPatterns, dogTails, furs, initial, irises, patterns, profile, type Profile } from './profile.ts'
+import { collars, dogAccents, dogEars, dogFurs, dogHairs, dogPatterns, dogTails, furs, initial, irises, lizardPatterns, lizardSkinNames, patterns, profile, type Profile } from './profile.ts'
 import { canReload, createProfileReader, sameProfile, type EditStatus } from './profileSync.ts'
 import type { Store } from './bridge.ts'
 
@@ -49,6 +49,7 @@ export function useWardrobe(store: Store, visible: boolean) {
     undo: () => { if (saved) edit(saved) },
     shuffle: () => {
       if (cat.pet === 'cat') return edit({ fur: pick(furs), eyes: pick(irises), pattern: pick(patterns), collar: pick(collars) })
+      if (cat.pet === 'lizard') return edit({ lizardSkin: pick(lizardSkinNames), lizardPattern: pick(lizardPatterns), lizardCollar: pick(collars) })
       const dogFur = pick(dogFurs)
       edit({ dogEars: pick(dogEars), dogTail: pick(dogTails), dogHair: pick(dogHairs), dogPattern: pick(dogPatterns), dogFur, dogAccent: pick(dogAccents.filter(color => color !== dogFur)), dogCollar: pick(collars) })
     },

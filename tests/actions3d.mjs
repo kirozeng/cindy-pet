@@ -49,13 +49,15 @@ await scene('cheek', ['cheek', 'flinch'], async () => { for (let i = 0; i < 3; i
 await scene('back', ['back'], () => dog ? tap(27, 21) : tap(31, 28))
 await scene('tail', ['tail'], () => dog ? tap(34, 28) : tap(32, 38))
 await scene('wash', ['groom'], () => tap(10, 34))
-await scene('ear', ['nuzzle', 'petted'], () => tap(8, 5))
+// A lizard has no ears. What answers in their place is the top of its eyes.
+const [ex, ey] = pet === 'lizard' ? [11, 10] : [8, 5]
+await scene('ear', ['nuzzle', 'petted'], () => tap(ex, ey))
 await scene('taps', ['playful', 'cheek', 'sniff', 'knead', 'play'], async () => { for (let i = 0; i < 4; i++) { await tap(18, 22); await pass(1700) } })
 await scene('double tap', ['delighted'], () => at('doubletap', 19, 19))
 await scene('half a stroke', ['lean', 'peek'], () => path([7, 15, 115], [13, 15, 1000]))
 await scene('stroke on', ['trust'], () => path([7, 15, 115], [13, 15, 300], [23, 15]))
 await scene('stroke', ['affection'], () => path([6, 14, 80], [11, 14, 80], [18, 14]))
-await scene('ear hair', ['brushed'], () => path([8, 5, 60], [19, 30]))
+await scene('ear hair', ['brushed'], () => path([ex, ey, 60], [19, 30]))
 await scene('nearby', ['listening'], () => path([48, 12, 500]))
 await scene('rush', ['startle'], () => path([-12, 15], [11, 15]))
 await scene('pass', ['pass'], () => path([-2, 23], [36, 23]))

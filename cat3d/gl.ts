@@ -4,7 +4,7 @@
 // Everything is drawn in "cat units": the 86 × 84 space of the SVG cat, y up,
 // origin on the ledge. Orthographic, so the head never changes size.
 export const STRIDE = 11 // position 3, normal 3, material-space 3, material, detail
-export const MAX_VERTS = 10000
+export const MAX_VERTS = 14000
 
 type Uniforms = Record<string, number | ArrayLike<number>>
 /** Shader inputs by name: the coat changes when the cat is dressed, the face every frame. */
@@ -20,6 +20,8 @@ export type Face = {
   uTongue: number
   /** 1 raises the brows in the middle. Only for an animal that has them. */
   uWorry?: number
+  /** Which way the face turns, −1 to 1. Only for a shader that draws eyes on the side of the head. */
+  uFacing?: number
 }
 /** A round-ended stroke next to the cat, a dot when both ends meet. */
 export type Fx = { uSeg: number[], uR: number, uSoft: number, uTint: number[] }
@@ -335,8 +337,8 @@ void main(){ vec2 a=vP-uSeg.xy, b=uSeg.zw-uSeg.xy; if(uSoft>0.) a.y*=uSoft; floa
   float d=length(a-b*h)-uR; float c=uSoft>0.?pow(smoothstep(0.,-uR,d),1.2):clamp(.5-d/max(fwidth(d),1e-4),0.,1.);
   c*=uTint.a; oColor=vec4(uTint.rgb*c,c); }`
 
-/** `define` picks the markings and features of an animal, the cat's by default. */
-export function createRenderer(canvas: HTMLCanvasElement, define = '') {
+/** `define` picks the markings and features of an animal, the cat's by default. `fragment` replaces the whole scene shader. */
+export function createRenderer(canvas: HTMLCanvasElement, define = '', fragment = sceneFs) {
   const gl = canvas.getContext('webgl2', { antialias: false, depth: false, powerPreference: 'low-power' })
   if (!gl) return null
   const program = (vs: string, fs: string) => {
@@ -362,7 +364,7 @@ export function createRenderer(canvas: HTMLCanvasElement, define = '') {
       for (const group of groups) for (const name in group) { const v = group[name]; set[name](typeof v === 'number' ? [v] : v as number[]) }
     }
   }
-  const scene = program(sceneVs, sceneFs.replace('\n', '\n' + define)), post = program(postVs, postFs), fx = program(fxVs, fxFs)
+  const scene = program(sceneVs, fragment.replace('\n', '\n' + define)), post = program(postVs, postFs), fx = program(fxVs, fxFs)
 
   const sceneVao = gl.createVertexArray(), vbo = gl.createBuffer()
   gl.bindVertexArray(sceneVao)

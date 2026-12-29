@@ -68,10 +68,10 @@ try {
   const solid = { left: was.left, flat: undefined, solid: coat.tabby, fur: '82c7a9' }
   if (was.flat) assert.equal(was.flat, 'tabby'); else assert.deepEqual(was, solid)
   assert.deepEqual(now, solid)
-  // The new fields only have their defaults, and nothing asks for a dog.
+  // The new fields only have their defaults, and nothing asks for a dog or a lizard.
   const get = async plugin => JSON.parse(JSON.stringify((await plugin.call({ operation: 'get' })).result.structuredContent.state))
-  const { value: { pet, dogName, dogEars, dogTail, dogHair, dogPattern, dogFur, dogAccent, dogCollar, ...value }, ...rest } = await get(after)
-  assert.deepEqual({ value, ...rest }, await get(before)); assert.deepEqual([pet, dogName], ['cat', ''])
+  const { value: { pet, dogName, dogEars, dogTail, dogHair, dogPattern, dogFur, dogAccent, dogCollar, lizardName, lizardSkin, lizardPattern, lizardCollar, ...value }, ...rest } = await get(after)
+  assert.deepEqual({ value, ...rest }, await get(before)); assert.deepEqual([pet, dogName, lizardName, lizardSkin, lizardCollar], ['cat', '', '', 'sage', 'none'])
   await after.settings()
   assert.equal(await after.page.inputValue('#nickname'), 'Mai')
   assert.equal(await after.page.locator('.picker').first().getAttribute('data-color'), '#82c7a9')
@@ -91,6 +91,8 @@ try {
   assert.deepEqual(await before.chat(), was)
   assert.equal((await after.call({ operation: 'update', patch: { pet: 'dog' } })).ok, true); assert.equal(kv.pet, 'dog')
   assert.equal((await after.call({ operation: 'update', patch: { pet: 'bird' } })).ok, false); assert.equal((await after.call({ operation: 'update', patch: { dogPattern: 'plaid' } })).ok, false)
+  assert.equal((await after.call({ operation: 'update', patch: { pet: 'lizard', lizardSkin: 'night' } })).ok, true); assert.deepEqual([kv.pet, kv.lizardSkin], ['lizard', 'night'])
+  assert.equal((await after.call({ operation: 'update', patch: { lizardSkin: 'plaid' } })).ok, false)
   assert.deepEqual(errors, [])
   console.log('PASS upgrade', JSON.stringify(saved), JSON.stringify(now))
 } finally { await browser.close() }

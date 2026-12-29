@@ -6,13 +6,13 @@ import { createRenderer } from './gl.ts'
 import { DEG } from './math.ts'
 import { createRig, type Animal } from './rig.ts'
 
-// One hidden canvas draws every still picture and hands out copies. The cat's pictures and the dog's are never shown together.
-function createStudio(shader: Animal['shader']) {
-  const canvas = document.createElement('canvas'), renderer = createRenderer(canvas, shader), rigs = new Map<Animal, ReturnType<typeof createRig>>()
+// One hidden canvas draws every still picture and hands out copies. Pictures of two kinds of pet are never shown together.
+function createStudio(shader: Animal['shader'], fragment: Animal['fragment']) {
+  const canvas = document.createElement('canvas'), renderer = createRenderer(canvas, shader, fragment), rigs = new Map<Animal, ReturnType<typeof createRig>>()
   if (!renderer) return null
   const body = -40*DEG, root = { chest: body, hip: body, feet: new Float64Array(4).fill(body), x: 0, y: 0, roll: 0, px: 0, py: 0, sway: 0, shake: 0, tail: 0, curl: 0, raise: 0, drift: { x: 0, y: 0 } }
   return {
-    shader, close() { renderer.dispose() },
+    shader, fragment, close() { renderer.dispose() },
     get lost() { return canvas.getContext('webgl2')!.isContextLost() },
     /** Frames the picture around x, y with room for so many cat units each way. */
     draw(to: HTMLCanvasElement, animal: Animal, pet: Profile, dark: boolean, [x, y, across, tall]: Frame) {
@@ -31,18 +31,18 @@ function createStudio(shader: Animal['shader']) {
 }
 let studio: ReturnType<typeof createStudio> = null
 /** Opens again for another animal, or after the graphics process was reset. */
-function open(shader: Animal['shader']) {
-  if (!studio || studio.lost || studio.shader !== shader) {
+function open({ shader, fragment }: Animal) {
+  if (!studio || studio.lost || studio.shader !== shader || studio.fragment !== fragment) {
     studio?.close()
-    try { studio = createStudio(shader) } catch { studio = null }
+    try { studio = createStudio(shader, fragment) } catch { studio = null }
   }
   return studio
 }
 
 export type Frame = [x: number, y: number, across: number, tall: number]
-export const frames = { whole: [6, 34, 104, 100], face: [1, 50, 84, 80], dog: [0, 56, 94, 84], tail: [2.5, 45.6, 104, 108] } satisfies Record<string, Frame>
+export const frames = { whole: [6, 34, 104, 100], face: [1, 50, 84, 80], dog: [0, 56, 94, 84], tail: [2.5, 45.6, 104, 108], lizard: [4, 40, 104, 96] } satisfies Record<string, Frame>
 
-/** A still of the cat or of a dog. */
+/** A still of the cat, a dog or the lizard. */
 export function Portrait({ pet, dark, frame }: { pet: Profile, dark: boolean, frame: Frame }) {
   const ref = useRef<HTMLCanvasElement>(null), animal = bodyOf(pet), worn = JSON.stringify(pet)
   useEffect(() => {
@@ -51,7 +51,7 @@ export function Portrait({ pet, dark, frame }: { pet: Profile, dark: boolean, fr
       const dpr = window.devicePixelRatio || 1, w = Math.round(canvas.clientWidth*dpr), h = Math.round(canvas.clientHeight*dpr)
       if (!w || !h) return
       canvas.width = w; canvas.height = h
-      open(animal.shader)?.draw(canvas, animal, pet, dark, frame)
+      open(animal)?.draw(canvas, animal, pet, dark, frame)
     }
     const observer = new ResizeObserver(draw) // also reports once at the start
     observer.observe(canvas)
