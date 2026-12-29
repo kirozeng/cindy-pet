@@ -63,5 +63,65 @@
       [41.85, 45.0, "Build your own good dog"],
       [46.5, 99, "Cat or dog? You pick"]
     ]
+  },
+  "fish": {
+    "lang": "en",
+    "placeholder": "Message Cindy",
+    "prompt": "Plan a beach day",
+    "working": "Working…",
+    "waiting": "Needs your OK",
+    "failed": "Failed",
+    "done": "Done",
+    "captions": [
+      [0, 2.1, "There’s a cat on my input box"],
+      [3.45, 5.75, "And now there’s a fish"],
+      [5.85, 7.75, "The cat is very interested"],
+      [8.0, 10.15, "It keeps an eye on you"],
+      [10.3, 12.25, "Go on, give it a poke"],
+      [12.65, 15.6, "Double-click, and up it leaps"],
+      [16.0, 19.0, "Never poke a pufferfish"],
+      [19.4, 22.25, "Pick it up, and it wriggles"],
+      [22.35, 23.6, "…and let go"],
+      [23.9, 26.5, "Cindy works, it swims along"],
+      [26.75, 29.2, "Needs you? It taps twice"],
+      [29.6, 32.6, "Task failed? It sinks"],
+      [32.95, 36.0, "All done? Up, up and around"],
+      [36.3, 39.4, "Go quiet, and it drifts off"],
+      [39.7, 42.8, "Pick a favorite"],
+      [43.05, 46.2, "Or mix your own"],
+      [46.5, 48.3, "Think bigger"],
+      [48.5, 51.8, "Yes, there’s a whale"],
+      [53.2, 99, "Cat, dog or fish? You pick"]
+    ]
+  },
+  "fish-zh": {
+    "lang": "zh",
+    "placeholder": "给 Cindy 发消息",
+    "prompt": "安排一天去海边",
+    "working": "正在处理…",
+    "waiting": "等你确认",
+    "failed": "失败",
+    "done": "完成",
+    "captions": [
+      [0, 2.1, "我的输入框上，住了只猫"],
+      [3.45, 5.75, "现在，又来了条鱼"],
+      [5.85, 7.75, "猫，很感兴趣"],
+      [8.0, 10.15, "鼠标去哪，它看哪"],
+      [10.3, 12.25, "来，戳一下"],
+      [12.65, 15.6, "双击，它就跃起来"],
+      [16.0, 19.0, "河豚，可别乱戳"],
+      [19.4, 22.25, "拎起来，它会扑腾"],
+      [22.35, 23.6, "再放手"],
+      [23.9, 26.5, "Cindy 干活，它陪着游"],
+      [26.75, 29.2, "等你确认，它来敲一敲"],
+      [29.6, 32.6, "出错了，它沉下去"],
+      [32.95, 36.0, "做完了，跳起来庆祝"],
+      [36.3, 39.4, "没人理它，就慢慢睡着"],
+      [39.7, 42.8, "挑一条喜欢的"],
+      [43.05, 46.2, "或者，自己搭一条"],
+      [46.5, 48.3, "再大一点？"],
+      [48.5, 51.8, "有，蓝鲸"],
+      [53.2, 99, "猫、狗还是鱼，随你挑"]
+    ]
   }
 }
