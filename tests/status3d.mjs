@@ -26,7 +26,7 @@ async function cat(first = {}, { reduced = false } = {}) {
     async drop() { await self.at('up', 19, 20, { left: 140, lift: 90 }); await pass(2600) },
     end: async () => { assert.deepEqual([l.errors, l.noise], [[], []]); await l.browser.close() } }
   // Opened again with the task in some state already, the way a switch of chats does it.
-  if (first.activity || reduced) { await show(false); await show(true); await layout(first); await pass(900) }
+  if (first.activity || reduced) { await show(false); await layout(first); await show(true); await pass(900) }
   await self.seen()
   return self
 }
@@ -91,7 +91,7 @@ const cases = {
   async 'while the page was hidden'() {
     const c = await cat(); await c.is('running'); await c.pass(20000)
     for (const [activity, stance] of [['idle', ''], ['running', 'running'], ['waiting', 'waiting'], ['failed', 'failed'], ['idle', '']]) {
-      await c.show(false); await c.seen(); await c.skip(5000); await c.show(true); await c.layout({ activity }); await c.pass(2000)
+      await c.show(false); await c.seen(); await c.skip(5000); await c.layout({ activity }); await c.show(true); await c.pass(2000)
       assert.deepEqual((await c.seen()).filter(n => [...parties, 'knock', 'begin'].includes(n)), [], activity); assert.equal(await c.stance(), stance)
     }
     await c.end()

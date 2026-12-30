@@ -369,14 +369,6 @@ export function winterCatCarry(el: HTMLElement, hooks: CarryHooks) {
       el.toggleAttribute('data-falling',true);
       mode = 'falling'; hooks.gesture?.('brace'); paint(); run();
     },
-    suspend() {
-      if (mode !== 'falling') return false;
-      generation++; cancelAnimationFrame(frame); frame = 0;
-      return true;
-    },
-    resume() {
-      if (mode === 'falling') run();
-    },
     landed() {
       if (mode !== 'falling') return;
       generation++; cancelAnimationFrame(frame); frame = 0;

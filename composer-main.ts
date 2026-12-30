@@ -1,3 +1,4 @@
+import { clientOf, createLease } from './lease.ts'
 import { parsePerch } from './perch.ts'
 import { storage } from './storage.ts'
 import { initial, profile, type Profile } from './profile.ts'
@@ -16,13 +17,24 @@ function validatedPatch(raw: unknown): Partial<Profile> {
   }
   return patch
 }
+const lease = createLease()
+let requests = 0
 cindy.onHostMessage(async ({type,callId,tool,args})=>{
   if (type !== 'tool-call') return
-  const reply = { type:'tool-result',callId }
+  const reply = { type:'tool-result',callId }, sequence = ++requests
   try {
     if (tool !== 'pet_profile' || !args) throw Error('Invalid request')
     const result = (state:object)=>cindy.send({...reply,ok:true,result:{ structuredContent:{state}, content:[] }})
-    if (args.operation === 'get') return result(await storage.snapshot())
+    const { clientId, focused } = args, client = clientOf(clientId)
+    if (args.operation === 'release') {
+      if (!client || ['focused','ratio','at','patch'].some(name=>args[name] !== undefined)) throw Error('Invalid request')
+      return result({lease:lease.release(client,sequence)})
+    }
+    if (args.operation === 'get') {
+      if (clientId !== undefined && !client || focused !== undefined && typeof focused !== 'boolean') throw Error('Invalid request')
+      const snapshot = await storage.snapshot()
+      return result(client ? {...snapshot,lease:lease.claim(client,focused === true,sequence)} : snapshot)
+    }
     if (args.operation === 'update') return result({value:await storage.write(validatedPatch(args.patch))})
     if (args.operation === 'morning') return result({value:await storage.morning()})
     const perch=parsePerch(args)

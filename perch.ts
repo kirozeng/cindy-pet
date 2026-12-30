@@ -43,10 +43,9 @@ export function createPerch(move:(left:number)=>void, save:(value:Perch)=>Promis
     return true
   }
   return {
-    visible(next:boolean,suspended=false){
+    visible(next:boolean){
       visible=next
       if(!next){
-        if(suspended && phase==='dropping')return
         phase='idle';max=0;expected=null;restoreDue=true
       }
       else {restore();void flush()}

@@ -110,16 +110,19 @@ assert.equal((await editProfile({privateKey:'overwrite'})).ok,false)
 assert.equal((await editProfile({collar:'invalid'})).ok,false)
 assert.deepEqual(saved,{nickname:'小麦',collar:'bow',privateKey:'keep'})
 saved={}
-let absent=false,seq=0,queue=[],reads=0,opened=0
+let absent=false,seq=0,queue=[],reads=0,opened=0,holder
+// Without a mode the lease of a page that is gone has to run out. With one it is let go, those are about something else.
+const letGo=process.argv.length>3
 async function rpc(input) {
   if(input.op==='poll') return queue.splice(0)
   const {id,method,params}=input.message
   let result
+  if(method==='ui/initialize' && letGo && holder) await onHostMessage({type:'tool-call',tool:'pet_profile',callId:'gone',args:{operation:'release',clientId:holder}})
   if(method==='ui/initialize') result={protocolVersion:params.protocolVersion,hostInfo:{name:'test',version:'1.0'},hostCapabilities:{serverTools:{}},hostContext:{theme:'dark',locale:'zh-CN'}}
   if(method==='tools/call') {
     if(params.name==='cindy.ui.open'){opened++;result={content:[]}}
     else {
-      if(params.arguments.operation==='get') reads++
+      if(params.arguments.operation==='get'){reads++;holder=params.arguments.clientId}
       if(flight)history.push({at:Date.now(),kind:params.arguments.operation,ratio:params.arguments.ratio,stored:saved.petPerch})
       await onHostMessage({type:'tool-call',tool:params.name,callId:id,args:params.arguments})
       assert.equal(toolResult.ok,true);result=toolResult.result
@@ -150,7 +153,10 @@ try {
   const enable=async()=>{
     await page.evaluate(entry=>window.enable(entry),entry)
     await page.waitForSelector('#ready[data-active=true]',{state:'attached'})
-    await page.waitForSelector('[data-pet-hit]')
+    // A page that was simply taken away has not let go of the lease. The next one waits until it runs out.
+    const asked=Date.now()
+    await page.waitForSelector('[data-pet-hit]',{timeout:12_000})
+    console.log('shown after',Date.now()-asked,'ms')
     const frame=page.frameLocator('iframe').frameLocator('iframe')
     await frame.locator('.winter-cat-art, canvas.cat3d').waitFor({state:'attached'})
     return frame
