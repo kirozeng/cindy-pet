@@ -64,7 +64,7 @@ export function createFishStage(el: HTMLElement, wearing: Outfit) {
   let spout: { start: number, ms: number, power: number } | null = null, nextSpout = 0
   let turning = false, homing = false, turnedAt = 0
   let pointer: Point | null = null, caret: Point | null = null, caretUntil = 0
-  let carryLook = { x: 0, y: 0 }, carrying = false, queued = false, heldAt = 0, dark = false
+  let carryLook = { x: 0, y: 0 }, carrying = false, queued = false, heldAt = 0, freeAt = 0, above = 0, dark = false
   let posture: Stance | null = null, reminded = 0, thinking = false, mouth: Point = { x: -25, y: HOVER }, tail: Point = { x: 30, y: HOVER }
 
   // ————— Moves —————
@@ -144,7 +144,10 @@ export function createFishStage(el: HTMLElement, wearing: Outfit) {
       g.pitch = -9 + 6*fight*Math.sin(e/92); g.roll = 6*fight*Math.sin(e/110); g.bend = .24*fight*Math.sin(e/98)
       g.stretch = 1.05; g.fold = .6; g.jaw = .3 + .4*fight; g.smile = -.6; g.gy = -.7
     } else if (has('falling')) {
-      g.x = 2 - 11.7*Math.sin(heading*DEG); g.amp = 2; g.pace = 3; g.stroke = 2.2; g.pitch = -20; g.stretch = 1.04; g.fold = .75; g.jaw = .75; g.smile = -.6; g.gy = -.7
+      // Let go it swims down, nose first, and levels out as it gets there.
+      const deep = smooth(0, 70, above)
+      g.x = 2 - 11.7*Math.sin(heading*DEG)*deep + 5*deep*Math.sin((t-freeAt)/300); g.pitch = -30*deep; g.roll = 5*deep*Math.sin((t-freeAt)/300)
+      g.amp = 1 + .5*deep; g.pace = 1.2 + .8*deep; g.stroke = 1 + .5*deep; g.stretch = 1 + .03*deep; g.fold = .3*deep; g.gy = -.5*deep
     } else if (has('napping')) {
       g.pitch = -4; g.roll = 7; g.y = under(4, 7) + 6; g.amp = .22; g.pace = .34; g.stroke = .25; g.fold = .6; g.open = 0
     } else if (posture === 'running') {
@@ -206,6 +209,7 @@ export function createFishStage(el: HTMLElement, wearing: Outfit) {
       let [w, z] = rates[c] ?? [9, .9]
       if (c === 'y' && has('napping')) { w = 2.6; z = .9 }
       if (c === 'y' && has('held')) { w = 16; z = .8 }
+      if (c === 'y' && has('falling')) { w = 4; z = 1 }
       if (c === 'y' && posture === 'failed') { w = 3.4; z = .8 }
       const n = Math.max(1, Math.ceil(dt/.008)), h = dt/n
       for (let i = 0; i < n; i++) { speed[c] += ((goal[c]-at[c])*w*w - 2*z*w*speed[c])*h; at[c] += speed[c]*h }
@@ -407,12 +411,10 @@ export function createFishStage(el: HTMLElement, wearing: Outfit) {
   // ————— Inputs —————
   const pulse = (move: Move) => (on: boolean) => { if (on && !reduced) begin(move, 1, 'ambient') }
   const states: Record<string, (on: boolean) => void> = {
-    falling() {}, carry() {}, task() {},
+    falling(on) { if (on) freeAt = now() }, carry() {}, task() {},
     held(on) { if (on) heldAt = now() },
     napping(on) { if (!on) stop('ambient') },
     thinking(on) { thinking = on },
-    // A dip into the water it floats on.
-    landed(on) { if (on) { speed.y -= 120; speed.stretch += 1.2; speed.puff += .8 } },
     bored(on) { on ? pulse(pulses.bored)(on) : stop('ambient') },
     yawn: pulse(pulses.yawn), typing: pulse(pulses.typing), listening: pulse(pulses.listening), 'context-menu': pulse(pulses.startle),
     affection(on) { if (on) begin(pulses.affection, parseFloat(el.style.getPropertyValue('--rub')) || 1, 'ambient') },
@@ -483,6 +485,7 @@ export function createFishStage(el: HTMLElement, wearing: Outfit) {
     earAt: (_x: number, _y: number): 'left' | 'right' | null => null,
     hangs: () => false,
     climbs: () => false,
+    swims: () => true,
     tailAt(x: number, y: number) { return Math.hypot((x-ORIGIN_X)/UNIT-tail.x, (37-y)/UNIT-tail.y) < 16 },
     point(x: number, y: number) {
       if (has('napping') || reduced) return
@@ -492,7 +495,8 @@ export function createFishStage(el: HTMLElement, wearing: Outfit) {
     leave() { pointer = null; wake() },
     typed(where: Point | null) { if (!reduced && where) { caret = where; caretUntil = now()+720; wake() } },
     carryLook(x: number, y: number) { carryLook = { x, y } },
-    carry(_x: number, _y: number) {
+    carry(_x: number, y: number) {
+      above = -y
       if (!carrying) { carrying = true; cancelAnimationFrame(frame); frame = 0; window.clearTimeout(timers.next) }
       if (queued) return
       queued = true

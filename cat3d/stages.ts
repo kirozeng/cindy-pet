@@ -7,7 +7,7 @@ import { createFishStage } from './fishStage.ts'
 import { createStage, type Stage } from './stage.ts'
 
 /** What the controller asks of a stage, whoever is on it. */
-const calls = ['front', 'turn', 'visible', 'motion', 'react', 'stopReaction', 'greet', 'stopGreeting', 'touched', 'earAt', 'hangs', 'climbs', 'tailAt',
+const calls = ['front', 'turn', 'visible', 'motion', 'react', 'stopReaction', 'greet', 'stopGreeting', 'touched', 'earAt', 'hangs', 'climbs', 'swims', 'tailAt',
   'point', 'leave', 'typed', 'carryLook', 'carry', 'drop', 'dispose'] as const
 type Shared = Pick<Stage, typeof calls[number]>
 

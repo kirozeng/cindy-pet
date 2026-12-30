@@ -760,6 +760,7 @@ export function createStage(el: HTMLElement, animal = feline) {
     },
     hangs: () => !!animal.ear.folded,
     climbs: () => !!animal.climbs,
+    swims: () => false,
     /** Within 4 px of the tail, wherever that is by now. */
     tailAt(at: number, down: number) {
       const { x, y } = toCat({ x: at, y: down })

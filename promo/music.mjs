@@ -51,7 +51,7 @@ const dog = [
   ['soft', 'Bb C7', 'D5 F5 E5 G5'], ['bare', 'F6', 'F5 . C5 D5'], ['bare', 'Gm7 C7', 'Bb4 D5 E5 G5'], ['end', 'F6', 'F5 . . .'],
 ]
 const fish = [
-  // hello again, a look up, and a splash
+  // hello again, a look up, and down it comes
   ['bare', 'F6', 'F4 A4 C5 D5'], ['bare', 'Dm7', 'C5 . A4 .'], ['stop', 'C7', 'E5 . . .'], ['rest', 'F6', ''], ['full', 'F6 D7', 'A4 C5 D5 F#4'], ['bare', 'Bo', 'B4 . D5 .'], ['stop', 'C7', 'Bb4 . . E5'],
   // here and there, and a poke
   ['soft', 'Bb', 'D5 F5 . D5'], ['soft', 'Am7 D7', 'C5 E5 . F#5'], ['full', 'Gm7', 'G5 . D5 Bb4'], ['full', 'C7', 'C5 E5 G5 .'],
@@ -171,7 +171,7 @@ const effects = {
   pop: t => { play(t, glide(380, 1100, .07), .2, 0, .2); play(t + .03, block(900), .1, 0, .2) },
   // the fish
   bubbles: t => bubbling(t, 5, .1),
-  splash: t => { play(t, hiss(.11, .22), .3, 0, .4); play(t + .03, breath(.5, .12, .6), .42, 0, .4); play(t, glide(420, 130, .16), .3, 0, .2); bubbling(t + .16, 6, .09) },
+  arrive: t => { play(t, breath(.6, .3, .7), .2, 0, .4); bubbling(t + .12, 4, .07) },
   up: t => { play(t, glide(300, 1250, .42), .12, 0, .4); play(t + .05, breath(.4, .3, 1.5), .12, 0, .4) },
   puff: t => { play(t, glide(170, 520, .26), .3, 0, .2); play(t + .2, block(700), .2, 0, .2) },
   deflate: t => { play(t, breath(.42, .6, .7), .26, .1, .2); play(t, glide(620, 210, .4), .07, .1, .2) },
@@ -179,7 +179,7 @@ const effects = {
   knock: t => play(t, block(980), .3, -.1, .25),
   spout: t => { play(t, breath(1.1, .5, .8), .26, 0, .5); play(t, glide(260, 900, .34), .1, 0, .3); for (let i = 0; i < 7; i++) play(t + .5 + i * .085, musicbox(hertz(['C7', 'A6', 'F6', 'D6'][i % 4])), .03, i % 2 ? .5 : -.5, .7) },
 }
-if (film.startsWith('fish')) effects.land = () => {} // on water, the splash has said it all
+if (film.startsWith('fish')) Object.assign(effects, { land() {}, drop: t => { play(t, glide(760, 300, .9), .09, 0, .4); play(t + .05, breath(.9, .4, 1), .12, 0, .4) } }) // it swims down and arrives without a sound
 for (const [name, time] of marks) effects[name](time)
 
 // ————— The room, the level, the file —————

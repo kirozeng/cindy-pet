@@ -7,6 +7,7 @@ export function winterCatCarry(el: HTMLElement, hooks: Parameters<typeof flat>[1
   return flat(el, {
     ...hooks,
     climbs: stage.climbs,
+    swims: stage.swims,
     position(x, y, falling) { hooks.position(x, y, falling); stage.carry(x, y) },
     onSettle(completed) { hooks.onSettle(completed); stage.drop() },
   })

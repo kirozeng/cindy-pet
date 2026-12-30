@@ -21,6 +21,8 @@ const RIGHTING_DAMPING = .62;
 // Cindy forces land at 1800 ms. Include two RAF hops and the bounce.
 const MAX_FLIGHT_MS = 930;
 const SLIDE_MS = 1180;
+// One that swims takes its time, but is there before Cindy forces land.
+const SWIM_MS = 1450, SWIM_LEAST_MS = 450, SWIM_HEIGHT = 140, STROKE_MS = 440, STROKE = .35;
 const RELEASE_PAWS_MS = 110;
 const LOAD_SHARE = .018;
 const BOUNCE_SPEED = 320;
@@ -64,6 +66,8 @@ interface CarryHooks {
   onSettle(completed:boolean): void;
   /** Whether it may catch hold of the wall on its way down. */
   climbs?(): boolean;
+  /** Whether it swims down instead of falling. */
+  swims?(): boolean;
   gesture?(phase:'lift'|'grip'|'brace'|'soft'|'firm'):void;
   look(turn: number, x: number, y: number): void;
 }
@@ -81,6 +85,15 @@ function fallTime(height: number, speed: number) {
   return Math.min(1.2, Math.max(.12, (-speed + Math.sqrt(speed * speed - 2 * GRAVITY * height)) / GRAVITY));
 }
 
+const swimTime = (height: number) => SWIM_MS - (SWIM_MS - SWIM_LEAST_MS) * Math.exp(-height / SWIM_HEIGHT);
+
+/** Gently off, stroke by stroke, and slower again towards the end. */
+function swum(t: number, duration: number) {
+  const turn = 2 * Math.PI * Math.max(1, Math.round(duration / STROKE_MS));
+  const u = t + STROKE * Math.sin(turn * t) / turn;
+  return u * u * (3 - 2 * u);
+}
+
 function struggle(held: number) {
   const t = held - STRUGGLE_DELAY;
   if (t <= 0) return { power: 0, phase: 0 };
@@ -94,7 +107,7 @@ export function winterCatCarry(el: HTMLElement, hooks: CarryHooks) {
   let ox = 0, oy = 0, px = 0, py = 0, last = 0, frame = 0, heldAt = 0;
   let direction = 0;
   // Only the articulated parts use integrated springs. Travel uses the release clock.
-  let flight: { start:number; duration:number; x:number; y:number; slope:number; catchAt:number; sentContact?:boolean } | null = null;
+  let flight: { start:number; duration:number; x:number; y:number; slope:number; catchAt:number; swims:boolean; sentContact?:boolean } | null = null;
   let contact: { start:number; height:number; duration:number } | null = null;
   let generation = 0;
   let slide: {start:number; x:number; height:number; bracing:boolean} | null = null;
@@ -281,15 +294,17 @@ export function winterCatCarry(el: HTMLElement, hooks: CarryHooks) {
       if (now < slide.start + SLIDE_MS) return false;
       impactSpeed = slide.height*(1-LOAD_SHARE)*1000/SLIDE_MS;
     } else {
-      const t = Math.min(1,elapsed/f.duration);
-      tx = f.x * (1-t);
-      ty = f.y * (1-t) * (1+t*(1-f.slope));
+      const t = Math.min(1,elapsed/f.duration), left = f.swims ? 1-swum(t,f.duration) : 1-t;
+      tx = f.x * left;
+      ty = f.swims ? f.y * left : f.y * (1-t) * (1+t*(1-f.slope));
       ease(BRACING, 0, dt); reachStretch(FALL_STRETCH, dt); lookAround(0, 1, dt);
       if (t<1) return false;
       impactSpeed = Math.max(0,-f.y)*(2-f.slope)*1000/f.duration;
     }
     // The parent paints the zero-height position on its next RAF.
     if (hooks.deferredPosition && !f.sentContact) f.sentContact=true;
+    // Water does not bounce.
+    else if (f.swims) { hooks.gesture?.('soft'); return true; }
     else touchdown(now, impactSpeed);
     return false;
   }
@@ -337,7 +352,8 @@ export function winterCatCarry(el: HTMLElement, hooks: CarryHooks) {
       pivotTo(WIDTH * BODY_X, HEIGHT * BODY_Y);
       // Bound fling velocity independently of the latest pointer displacement.
       const speed = Math.max(-180,Math.min(650,vy));
-      const duration = Math.min(MAX_FLIGHT_MS, 1000*fallTime(-Math.abs(ty),speed));
+      const swims = hooks.swims?.() ?? false;
+      const duration = swims ? swimTime(Math.abs(ty)) : Math.min(MAX_FLIGHT_MS, 1000*fallTime(-Math.abs(ty),speed));
       const slope = ty < 0 ? Math.max(0,Math.min(1.2,speed*duration/(-ty*1000))) : 1;
       // Momentum is only a wall-grip eligibility check. Never project the
       // landing point: a short reversal could otherwise undo the whole drag.
@@ -349,7 +365,7 @@ export function winterCatCarry(el: HTMLElement, hooks: CarryHooks) {
       const catchAt = eligible && (roll ?? Math.random()) < GRIP_CHANCE ? Math.min(95,duration*.44) : 0;
       tx -= target;
       last = performance.now();
-      flight = {start:last, duration, x:tx, y:ty, slope, catchAt};
+      flight = {start:last, duration, x:tx, y:ty, slope, catchAt, swims};
       el.toggleAttribute('data-falling',true);
       mode = 'falling'; hooks.gesture?.('brace'); paint(); run();
     },
@@ -364,7 +380,7 @@ export function winterCatCarry(el: HTMLElement, hooks: CarryHooks) {
     landed() {
       if (mode !== 'falling') return;
       generation++; cancelAnimationFrame(frame); frame = 0;
-      if (!contact && !hooks.reduced()) touchdown(performance.now(), 0);
+      if (!contact && !flight?.swims && !hooks.reduced()) touchdown(performance.now(), 0);
       settle();
     },
     stop() {

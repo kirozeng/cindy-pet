@@ -16,9 +16,9 @@ const worlds = { duo, day, puff, task, party, night, looks, line, big, end }
 const cuts = [['duo', '#f4e9d6', 7], ['day', '#bfe3ef', 4], ['day', '#f7c9b8', 3], ['puff', '#d9d2f2', 3], ['day', '#bfe0d6', 4], ['task', '#cfdcf6', 5], ['task', '#c6cad6', 3], ['party', '#f7c9b8', 3], ['night', '#191b26', 3], ['looks', '#f6c453', 3], ['line', '#f6c453', 3], ['big', '#bfe3ef', 5], ['end', '#f4e9d6', 4]]
 let sum = 0; for (const cut of cuts) { cut.unshift(bars(sum)); sum += cut[3] }
 const [, following, leaping, puffing, lifting, asking, sorry, cheering, dozing, dressing, lining, looming, ending] = cuts.map(c => c[0])
-const splash = bars(3)
+const arrive = bars(3)
 const shots = {
-  duo: [[0, 160, -8, 7.6], [1.9, 160, -8, 7.9], [2.7, 126, -34, 5.4], [splash, 126, -34, 5.4], [splash + .05, 126, -38, 5.4], [splash + .16, 126, -31, 5.4], [splash + .3, 126, -34, 5.4], [bars(5), 126, -34, 5.4], [bars(5.3), 128, -14, 6.4], [bars(7), 128, -14, 6.7]],
+  duo: [[0, 160, -8, 7.6], [1.9, 160, -8, 7.9], [2.7, 126, -34, 5.4], [bars(5), 126, -34, 5.4], [bars(5.3), 128, -14, 6.4], [bars(7), 128, -14, 6.7]],
   day: [[following, 105, -14, 7.2], [leaping, 105, -14, 7.5], [leaping + .01, 105, -22, 6.4], [puffing, 105, -22, 6.6], [lifting, 112, -10, 7.2], [lifting + .6, 105, -40, 4.4], [asking, 105, -40, 4.4]],
   puff: [[puffing, 105, -14, 7.8], [lifting, 105, -14, 8.3]],
   task: [[asking, 105, 2, 4.75], [asking + 2.5, 105, 2, 4.75], [asking + 3.2, 112, -8, 5.6], [sorry, 112, -8, 5.7], [sorry + 1, 112, -8, 5.7], [sorry + 1.7, 138, -8, 7.2], [cheering, 138, -8, 7.5]],
@@ -43,11 +43,11 @@ const stay = (p, from, x, y) => { for (let i = 0; i < 3; i++) at(from + i * .02,
 const [guest, puss] = duo.pets
 at(0, () => place(guest, 52, 250))
 at(1.7, () => { mark('whistle'); look(puss, 10, -30) })
-at(splash - 1.05, () => send(guest, { kind: 'down', x: 44, y: 34 }))
-at(splash - 1, () => { send(guest, { kind: 'dragstart', left: 52, lift: 250, x: 44, y: 34 }); send(guest, { kind: 'drag', left: 52, lift: 250, x: 44, y: 34 }) })
-at(splash - .5, () => send(guest, { kind: 'drop', left: 52, lift: 250, x: 44, y: 34 }))
-at(splash - .1, () => look(puss, 10, 0))
-at(splash + .01, () => { mark('splash'); look(puss, 20, 24) }) // so sudden that it starts
+at(arrive - 1.85, () => send(guest, { kind: 'down', x: 44, y: 34 }))
+at(arrive - 1.8, () => { send(guest, { kind: 'dragstart', left: 52, lift: 250, x: 44, y: 34 }); send(guest, { kind: 'drag', left: 52, lift: 250, x: 44, y: 34 }) })
+at(arrive - 1.3, () => send(guest, { kind: 'drop', left: 52, lift: 250, x: 44, y: 34 }))
+for (let i = 0; i <= 12; i++) at(arrive - 1.1 + i * .1, () => look(puss, 10 - i * 2, -30 + i * 5)) // it follows it all the way down
+at(arrive - .15, () => mark('arrive'))
 stay(guest, bars(3.9), 130, 30); for (const n of [3.7, 4.3, 4.9]) stay(puss, bars(n), -18, 36)
 at(bars(5.35) - .32, () => send(puss, { kind: 'tap', x: 41, y: 37 })); at(bars(5.4), () => mark('hm')) // a paw goes out
 at(bars(5.4), () => look(guest, 77, 42)); at(bars(5.45), () => { mark('bubbles'); look(guest, 49, 42) }) // too close
@@ -58,14 +58,14 @@ stay(puss, bars(6.5), -18, 36)
 const [star] = day.pets, [ball] = puff.pets
 at(following - 1.2, () => show(star))
 const nose = [104, -23], first = following + bars(2.35), second = leaping + bars(.55)
-poke(star, first); at(first + .75, () => mark('bubbles')); at(first + 1.3, () => mark('splash'))
-lucky(star, second - .02, 0); poke(star, second, 'doubletap'); at(second + .4, () => mark('up')); at(second + 1.3, () => mark('splash'))
+poke(star, first); at(first + .75, () => mark('bubbles')); at(first + 1.3, () => mark('arrive'))
+lucky(star, second - .02, 0); poke(star, second, 'doubletap'); at(second + .4, () => mark('up')); at(second + 2, () => mark('arrive'))
 at(puffing - 10, () => show(ball)); rehearse(ball, puffing - 9.2, 3, 34) // in the face, it is short and its tail close behind
 const prick = puffing + bars(1); poke(ball, prick, 'tap', 34); at(prick + .2, () => mark('puff')); at(prick + 1.5, () => mark('deflate'))
-const lift = lifting + .45, drop = lifting + bars(3) - .36
+const lift = lifting + .45, drop = lifting + bars(3) - .8
 carry(star, lift, drop, .001)
 for (let t = lift + .4; t < drop; t += .19) at(t, () => mark('wriggle'))
-at(lifting + bars(3), () => mark('splash'))
+at(drop + .95, () => mark('arrive'))
 const hands = [[following + .1, 196, -20], [following + .7, 180, -52], [following + 1.4, 24, -50], [following + 1.9, 18, -8], [first - .2, ...nose], [leaping, ...nose], [second + .1, ...nose], [second + .5, 176, 14], [puffing, 190, 20],
   [lifting + .1, 190, -30], [lift - .05, 106, -28], [lift + .05, 106, -28], [lift + .6, 100, -112], [lift + 1.2, 165, -118], [lift + 1.8, 45, -110], [lift + 2.4, 150, -116], [drop, 104, -120], [drop + .8, 230, -60], [drop + 1.1, 320, -20]]
 const finger = [[puffing + .1, 0, 34], [prick - .15, 95, -22], [prick + .15, 95, -22], [prick + .5, 30, 16], [lifting, 24, 20]]
@@ -79,7 +79,7 @@ at(question, () => { mark('ask'); task.send({ kind: 'activity', state: 'waiting'
 at(sorry, () => { mark('fail'); box(task).remove('running'); task.send({ kind: 'activity', state: 'failed' }) })
 lucky(cheerer, cheering - .06, .2)
 at(cheering - .32, () => { box(party).remove('running'); party.send({ kind: 'activity', state: 'idle' }) })
-at(cheering, () => mark('done')); at(cheering + .5, () => mark('cheer')); at(cheering + .35, () => mark('up')); at(cheering + 2.2, () => mark('splash'))
+at(cheering, () => mark('done')); at(cheering + .5, () => mark('cheer')); at(cheering + .35, () => mark('up')); at(cheering + 2.4, () => mark('arrive'))
 
 // ————— Good night —————
 night.pets.forEach((p, i) => at(dozing - [12.9, 11.7][i], () => show(p))) // twelve quiet seconds and they fall asleep
@@ -103,7 +103,7 @@ const [left, middle, right] = end.pets
 for (const p of end.pets) at(ending - .8, () => show(p))
 at(ending, () => end.text('', true)); for (let n = 1; n <= 9; n++) at(ending + .2 + n * .085, () => { mark('key'); end.text('Cindy Pet'.slice(0, n), true) })
 at(ending + bars(1.5), () => send(middle, { kind: 'tap', x: 34, y: 45 })); at(ending + bars(2.6), () => look(left, 120, 34))
-lucky(right, ending + bars(3) - .22, 0); at(ending + bars(3) - .2, () => send(right, { kind: 'doubletap', x: 43, y: 36 })); at(ending + bars(3) + .15, () => mark('up')); at(ending + bars(3) + 1.1, () => mark('splash'))
+lucky(right, ending + bars(3) - .22, 0); at(ending + bars(3) - .2, () => send(right, { kind: 'doubletap', x: 43, y: 36 })); at(ending + bars(3) + .15, () => mark('up')); at(ending + bars(3) + 1.75, () => mark('arrive'))
 at(ending + bars(2), () => mark('woof'))
 
 const said = (w, from, to, state, turning) => t => {
