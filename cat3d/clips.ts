@@ -63,7 +63,11 @@ export type Clip = {
   /** Turns count from where the cat was facing, on around the side of the touch. */
   spin?: boolean
   /** The tongue of an animal that flicks one: how far out, its angle in degrees (0 down, 140 to the eye). */
-  flick?: [at: number, long: number, angle: number][]
+  flick?: [at: number, long: number, angle: number, ahead?: number][]
+  /** A bearded dragon stands the spikes of its beard out, 0 to 1. */
+  puff?: [number, number][]
+  /** Pupils of a lizard, on top of what its mood makes of them: −1 a pinprick, 1 all the way open. */
+  pupil?: [number, number][]
   /** Each eye on its own: near eye x, y, far eye x, y. */
   stray?: [at: number, nx: number, ny: number, fx: number, fy: number][]
 }

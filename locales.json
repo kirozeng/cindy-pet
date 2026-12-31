@@ -95,20 +95,45 @@
         "大蓬尾"
       ],
       "lizard": "小蜥蜴互动预览",
-      "skin": "颜色",
-      "skins": [
-        "橄榄绿",
-        "湖水青",
-        "橘红",
-        "莓粉",
-        "柠檬黄",
-        "夜蓝"
-      ],
+      "skin": "身体颜色",
       "lizardPatterns": [
         "纯色",
         "斑点",
-        "条纹"
-      ]
+        "环纹",
+        "豹纹"
+      ],
+      "kind": "品种",
+      "head": "头型",
+      "back": "背脊",
+      "belly": "肚皮颜色",
+      "lizardKinds": [
+        "变色龙",
+        "守宫",
+        "鬃狮蜥"
+      ],
+      "lizardHeads": [
+        "守宫圆头",
+        "变色龙头盔",
+        "鬃狮刺须"
+      ],
+      "lizardEyes": [
+        "圆瞳",
+        "竖瞳"
+      ],
+      "lizardBacks": [
+        "光滑",
+        "背刺",
+        "锯齿冠"
+      ],
+      "lizardTails": [
+        "卷尾",
+        "胖尾",
+        "长尖尾"
+      ],
+      "pupil": "瞳孔",
+      "mark": "斑纹颜色",
+      "iris": "眼睛颜色",
+      "pupilColor": "瞳孔颜色"
     },
     "manifest": {
       "name": "Cindy Pet",
@@ -217,20 +242,45 @@
         "大蓬尾"
       ],
       "lizard": "小蜥蜴互動預覽",
-      "skin": "顏色",
-      "skins": [
-        "橄欖綠",
-        "湖水青",
-        "橘紅",
-        "莓粉",
-        "檸檬黃",
-        "夜藍"
-      ],
+      "skin": "身體顏色",
       "lizardPatterns": [
         "純色",
         "斑點",
-        "條紋"
-      ]
+        "環紋",
+        "豹紋"
+      ],
+      "kind": "品種",
+      "head": "頭型",
+      "back": "背脊",
+      "belly": "肚皮顏色",
+      "lizardKinds": [
+        "變色龍",
+        "守宮",
+        "鬃獅蜥"
+      ],
+      "lizardHeads": [
+        "守宮圓頭",
+        "變色龍頭盔",
+        "鬃獅刺鬚"
+      ],
+      "lizardEyes": [
+        "圓瞳",
+        "豎瞳"
+      ],
+      "lizardBacks": [
+        "光滑",
+        "背刺",
+        "鋸齒冠"
+      ],
+      "lizardTails": [
+        "捲尾",
+        "胖尾",
+        "長尖尾"
+      ],
+      "pupil": "瞳孔",
+      "mark": "斑紋顏色",
+      "iris": "眼睛顏色",
+      "pupilColor": "瞳孔顏色"
     },
     "manifest": {
       "name": "Cindy Pet",
@@ -339,20 +389,45 @@
         "Fluffy"
       ],
       "lizard": "Interactive lizard preview",
-      "skin": "Skin",
-      "skins": [
-        "Sage",
-        "Reef",
-        "Coral",
-        "Berry",
-        "Lemon",
-        "Night"
-      ],
+      "skin": "Body colour",
       "lizardPatterns": [
         "Plain",
         "Spots",
-        "Stripes"
-      ]
+        "Bands",
+        "Leopard"
+      ],
+      "kind": "Kind",
+      "head": "Head",
+      "back": "Back",
+      "belly": "Belly colour",
+      "lizardKinds": [
+        "Chameleon",
+        "Gecko",
+        "Bearded dragon"
+      ],
+      "lizardHeads": [
+        "Gecko",
+        "Chameleon helmet",
+        "Spiky beard"
+      ],
+      "lizardEyes": [
+        "Round pupils",
+        "Slit pupils"
+      ],
+      "lizardBacks": [
+        "Smooth",
+        "Spikes",
+        "Crest"
+      ],
+      "lizardTails": [
+        "Curled",
+        "Chunky",
+        "Long"
+      ],
+      "pupil": "Pupils",
+      "mark": "Marking colour",
+      "iris": "Eye colour",
+      "pupilColor": "Pupil colour"
     },
     "manifest": {
       "name": "Cindy Pet",
@@ -461,20 +536,45 @@
         "ふさふさ"
       ],
       "lizard": "トカゲのインタラクティブプレビュー",
-      "skin": "色",
-      "skins": [
-        "セージ",
-        "リーフ",
-        "コーラル",
-        "ベリー",
-        "レモン",
-        "ナイト"
-      ],
+      "skin": "体の色",
       "lizardPatterns": [
         "無地",
         "水玉",
-        "しま"
-      ]
+        "しま",
+        "ヒョウ柄"
+      ],
+      "kind": "種類",
+      "head": "頭",
+      "back": "背中",
+      "belly": "おなかの色",
+      "lizardKinds": [
+        "カメレオン",
+        "ヤモリ",
+        "フトアゴ"
+      ],
+      "lizardHeads": [
+        "ヤモリの丸頭",
+        "カメレオンのかぶと",
+        "トゲのあごひげ"
+      ],
+      "lizardEyes": [
+        "丸い瞳",
+        "縦長の瞳"
+      ],
+      "lizardBacks": [
+        "つるつる",
+        "トゲ",
+        "ギザギザ"
+      ],
+      "lizardTails": [
+        "くるりん",
+        "ぽってり",
+        "すらり"
+      ],
+      "pupil": "瞳",
+      "mark": "模様の色",
+      "iris": "目の色",
+      "pupilColor": "瞳の色"
     },
     "manifest": {
       "name": "Cindy Pet",
@@ -583,20 +683,45 @@
         "풍성한"
       ],
       "lizard": "도마뱀 인터랙티브 미리보기",
-      "skin": "색",
-      "skins": [
-        "세이지",
-        "리프",
-        "코랄",
-        "베리",
-        "레몬",
-        "나이트"
-      ],
+      "skin": "몸 색",
       "lizardPatterns": [
         "민무늬",
         "점무늬",
-        "줄무늬"
-      ]
+        "줄무늬",
+        "표범 무늬"
+      ],
+      "kind": "종류",
+      "head": "머리",
+      "back": "등",
+      "belly": "배 색",
+      "lizardKinds": [
+        "카멜레온",
+        "게코",
+        "비어디드래곤"
+      ],
+      "lizardHeads": [
+        "게코 둥근 머리",
+        "카멜레온 투구",
+        "가시 수염"
+      ],
+      "lizardEyes": [
+        "둥근 동공",
+        "세로 동공"
+      ],
+      "lizardBacks": [
+        "매끈",
+        "등가시",
+        "톱니 볏"
+      ],
+      "lizardTails": [
+        "말린 꼬리",
+        "통통 꼬리",
+        "긴 꼬리"
+      ],
+      "pupil": "동공",
+      "mark": "무늬 색",
+      "iris": "눈 색",
+      "pupilColor": "동공 색"
     },
     "manifest": {
       "name": "Cindy Pet",
@@ -705,20 +830,45 @@
         "Peluda"
       ],
       "lizard": "Vista previa interactiva de la lagartija",
-      "skin": "Color",
-      "skins": [
-        "Salvia",
-        "Arrecife",
-        "Coral",
-        "Baya",
-        "Limón",
-        "Noche"
-      ],
+      "skin": "Color del cuerpo",
       "lizardPatterns": [
         "Liso",
         "Manchas",
-        "Rayas"
-      ]
+        "Bandas",
+        "Leopardo"
+      ],
+      "kind": "Especie",
+      "head": "Cabeza",
+      "back": "Lomo",
+      "belly": "Color de la barriga",
+      "lizardKinds": [
+        "Camaleón",
+        "Geco",
+        "Dragón barbudo"
+      ],
+      "lizardHeads": [
+        "Geco",
+        "Casco de camaleón",
+        "Barba de púas"
+      ],
+      "lizardEyes": [
+        "Pupila redonda",
+        "Pupila rasgada"
+      ],
+      "lizardBacks": [
+        "Liso",
+        "Púas",
+        "Cresta"
+      ],
+      "lizardTails": [
+        "Enroscada",
+        "Gordita",
+        "Larga"
+      ],
+      "pupil": "Pupilas",
+      "mark": "Color de las manchas",
+      "iris": "Color de los ojos",
+      "pupilColor": "Color de las pupilas"
     },
     "manifest": {
       "name": "Cindy Pet",
@@ -827,20 +977,45 @@
         "Touffue"
       ],
       "lizard": "Aperçu interactif du lézard",
-      "skin": "Couleur",
-      "skins": [
-        "Sauge",
-        "Récif",
-        "Corail",
-        "Baie",
-        "Citron",
-        "Nuit"
-      ],
+      "skin": "Couleur du corps",
       "lizardPatterns": [
         "Uni",
         "Taches",
-        "Rayures"
-      ]
+        "Bandes",
+        "Léopard"
+      ],
+      "kind": "Espèce",
+      "head": "Tête",
+      "back": "Dos",
+      "belly": "Couleur du ventre",
+      "lizardKinds": [
+        "Caméléon",
+        "Gecko",
+        "Pogona"
+      ],
+      "lizardHeads": [
+        "Gecko",
+        "Casque de caméléon",
+        "Barbe à piquants"
+      ],
+      "lizardEyes": [
+        "Pupille ronde",
+        "Pupille fendue"
+      ],
+      "lizardBacks": [
+        "Lisse",
+        "Piquants",
+        "Crête"
+      ],
+      "lizardTails": [
+        "Enroulée",
+        "Dodue",
+        "Longue"
+      ],
+      "pupil": "Pupilles",
+      "mark": "Couleur des taches",
+      "iris": "Couleur des yeux",
+      "pupilColor": "Couleur des pupilles"
     },
     "manifest": {
       "name": "Cindy Pet",
@@ -949,20 +1124,45 @@
         "Buschig"
       ],
       "lizard": "Interaktive Echsenvorschau",
-      "skin": "Farbe",
-      "skins": [
-        "Salbei",
-        "Riff",
-        "Koralle",
-        "Beere",
-        "Zitrone",
-        "Nacht"
-      ],
+      "skin": "Körperfarbe",
       "lizardPatterns": [
         "Einfarbig",
         "Flecken",
-        "Streifen"
-      ]
+        "Ringe",
+        "Leopard"
+      ],
+      "kind": "Art",
+      "head": "Kopf",
+      "back": "Rücken",
+      "belly": "Bauchfarbe",
+      "lizardKinds": [
+        "Chamäleon",
+        "Gecko",
+        "Bartagame"
+      ],
+      "lizardHeads": [
+        "Gecko",
+        "Chamäleon-Helm",
+        "Stachelbart"
+      ],
+      "lizardEyes": [
+        "Runde Pupille",
+        "Schlitzpupille"
+      ],
+      "lizardBacks": [
+        "Glatt",
+        "Stacheln",
+        "Kamm"
+      ],
+      "lizardTails": [
+        "Eingerollt",
+        "Dick",
+        "Lang"
+      ],
+      "pupil": "Pupillen",
+      "mark": "Farbe der Zeichnung",
+      "iris": "Augenfarbe",
+      "pupilColor": "Pupillenfarbe"
     },
     "manifest": {
       "name": "Cindy Pet",
@@ -1071,20 +1271,45 @@
         "Felpuda"
       ],
       "lizard": "Pré-visualização interativa da lagartixa",
-      "skin": "Cor",
-      "skins": [
-        "Salva",
-        "Recife",
-        "Coral",
-        "Baga",
-        "Limão",
-        "Noite"
-      ],
+      "skin": "Cor do corpo",
       "lizardPatterns": [
         "Liso",
         "Manchas",
-        "Riscas"
-      ]
+        "Riscas",
+        "Leopardo"
+      ],
+      "kind": "Espécie",
+      "head": "Cabeça",
+      "back": "Dorso",
+      "belly": "Cor da barriga",
+      "lizardKinds": [
+        "Camaleão",
+        "Osga",
+        "Dragão-barbudo"
+      ],
+      "lizardHeads": [
+        "Osga",
+        "Capacete de camaleão",
+        "Barba de espinhos"
+      ],
+      "lizardEyes": [
+        "Pupila redonda",
+        "Pupila em fenda"
+      ],
+      "lizardBacks": [
+        "Liso",
+        "Espinhos",
+        "Crista"
+      ],
+      "lizardTails": [
+        "Enrolada",
+        "Gorducha",
+        "Comprida"
+      ],
+      "pupil": "Pupilas",
+      "mark": "Cor das manchas",
+      "iris": "Cor dos olhos",
+      "pupilColor": "Cor das pupilas"
     },
     "manifest": {
       "name": "Cindy Pet",
@@ -1193,20 +1418,45 @@
         "Peludo"
       ],
       "lizard": "Prévia interativa da lagartixa",
-      "skin": "Cor",
-      "skins": [
-        "Sálvia",
-        "Recife",
-        "Coral",
-        "Amora",
-        "Limão",
-        "Noite"
-      ],
+      "skin": "Cor do corpo",
       "lizardPatterns": [
         "Liso",
         "Manchas",
-        "Listras"
-      ]
+        "Listras",
+        "Leopardo"
+      ],
+      "kind": "Espécie",
+      "head": "Cabeça",
+      "back": "Dorso",
+      "belly": "Cor da barriga",
+      "lizardKinds": [
+        "Camaleão",
+        "Lagartixa-leopardo",
+        "Dragão-barbudo"
+      ],
+      "lizardHeads": [
+        "Lagartixa",
+        "Capacete de camaleão",
+        "Barba de espinhos"
+      ],
+      "lizardEyes": [
+        "Pupila redonda",
+        "Pupila em fenda"
+      ],
+      "lizardBacks": [
+        "Liso",
+        "Espinhos",
+        "Crista"
+      ],
+      "lizardTails": [
+        "Enrolado",
+        "Gordinho",
+        "Comprido"
+      ],
+      "pupil": "Pupilas",
+      "mark": "Cor das manchas",
+      "iris": "Cor dos olhos",
+      "pupilColor": "Cor das pupilas"
     },
     "manifest": {
       "name": "Cindy Pet",
@@ -1315,20 +1565,45 @@
         "Lebat"
       ],
       "lizard": "Pratinjau kadal interaktif",
-      "skin": "Warna",
-      "skins": [
-        "Sage",
-        "Karang",
-        "Koral",
-        "Beri",
-        "Lemon",
-        "Malam"
-      ],
+      "skin": "Warna badan",
       "lizardPatterns": [
         "Polos",
         "Bintik",
-        "Garis"
-      ]
+        "Belang",
+        "Macan tutul"
+      ],
+      "kind": "Jenis",
+      "head": "Kepala",
+      "back": "Punggung",
+      "belly": "Warna perut",
+      "lizardKinds": [
+        "Bunglon",
+        "Tokek",
+        "Bearded dragon"
+      ],
+      "lizardHeads": [
+        "Tokek",
+        "Helm bunglon",
+        "Janggut duri"
+      ],
+      "lizardEyes": [
+        "Pupil bulat",
+        "Pupil celah"
+      ],
+      "lizardBacks": [
+        "Mulus",
+        "Duri",
+        "Jambul"
+      ],
+      "lizardTails": [
+        "Melingkar",
+        "Gemuk",
+        "Panjang"
+      ],
+      "pupil": "Pupil",
+      "mark": "Warna corak",
+      "iris": "Warna mata",
+      "pupilColor": "Warna pupil"
     },
     "manifest": {
       "name": "Cindy Pet",

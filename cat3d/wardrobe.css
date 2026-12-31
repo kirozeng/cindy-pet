@@ -1,7 +1,7 @@
 /* The 3D wardrobe, on top of the tokens and controls of ../wardrobe.css. */
 .studio-page { max-width:720px; }
 .studio-page > header { margin-bottom:12px; }
-.studio-page > header .options { flex:none; grid-template-columns:1fr 1fr; }
+.studio-page > header .options { flex:none; grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:1fr; }
 .studio-page > header .options button { padding:0 14px; }
 .studio-page form { display:grid; gap:18px; }
 .studio-page h2 { font-size:12px; font-weight:500; color:var(--muted); margin:0 0 6px; }
@@ -29,6 +29,7 @@
 .studio-page:has([data-absent]) .still { display:none; }
 
 .cards { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+.cards.two { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .cards.three { grid-template-columns:repeat(3,minmax(0,1fr)); }
 .cards:is(.whole,.five) { grid-template-columns:repeat(5,minmax(0,1fr)); }
 .cards.eight { grid-template-columns:repeat(8,minmax(0,1fr)); }

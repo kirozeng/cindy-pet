@@ -3,7 +3,7 @@ import type { BackBeat, Beat, Clip } from './clips.ts'
 import { bed, ears, greetings, list, pulses, reactions, steps } from './dogClips.ts'
 import { between } from './math.ts'
 import type { Moves } from './clips.ts'
-import type { Party, Size } from './party.ts'
+import { partyOf } from './party.ts'
 import { patience, type Stance } from './stances.ts'
 
 // ————— While a task goes on. A stance has no end. —————
@@ -73,15 +73,7 @@ const ideas: Record<Idea, (joy: number, slow: number) => Clip> = {
       ...ears([[200,10,.2],[up-40,10,.2],[up+220,-10],[up+450,0]]), back: [...list(n).map((i): BackBeat => [420+(i+.5)*beat,i%2 ? -3 : 3,0]),[up,0,0,0,1.05,.93],[up+240,0,0,0,.95,1.07],[up+500,0,0]], head: [...list(n).map((i): Beat => [420+(i+.5)*beat,i%2 ? 1 : -1,0,i%2 ? -8 : 8]),[up,0,0],[up+300,0,-3,0,0,7],[up+1100,0,0]], charm: [260,1.2] }
   },
 }
-const pools: Record<Size, Idea[]> = { any: Object.keys(ideas) as Idea[], small: ['wriggle', 'bow', 'beg', 'leap'], big: ['leap', 'whirl', 'roll', 'wriggle'] }
-let before = ''
-/** Never the same idea twice in a row. */
-export function party(size: Size = 'any', wish?: Idea): Party {
-  const names = pools[size].filter(name => name !== before), name = wish ?? names[Math.floor(between(0, names.length))]
-  before = name
-  const joy = size === 'big' ? between(.6, 1) : size === 'small' ? between(0, .6) : Math.random()
-  return { name, side: Math.random() < .5 ? -1 : 1, clip: { ...ideas[name](joy, between(.94, 1.08)), own: [0, FOREVER] } }
-}
+const party = partyOf(ideas, { any: Object.keys(ideas) as Idea[], small: ['wriggle', 'bow', 'beg', 'leap'], big: ['leap', 'whirl', 'roll', 'wriggle'] })
 
 export const moves: Moves = {
   reactions, greetings, pulses, stance, recover, party, bed,

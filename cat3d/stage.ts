@@ -59,7 +59,7 @@ function current<T>(steps: [number, T][] | undefined, t: number) { return steps?
 function nextChange(c: Clip, e: number) {
   let next = c.ms
   const edge = (ms: number) => { if (ms > e && ms < next) next = ms }
-  for (const beats of [c.head, c.back, c.ear, c.otherEar, c.paw, c.otherPaw, c.foot, c.pads, c.otherPads, c.tail, c.curl, c.raise, c.eyes, c.worry, c.flick, c.stray] as (Beats | undefined)[]) {
+  for (const beats of [c.head, c.back, c.ear, c.otherEar, c.paw, c.otherPaw, c.foot, c.pads, c.otherPads, c.tail, c.curl, c.raise, c.eyes, c.worry, c.flick, c.stray, c.puff, c.pupil] as (Beats | undefined)[]) {
     const [from, to] = beats ? around(beats, e) : []
     if (!to) continue
     if (to.some((v, k) => k && (v ?? 0) !== (from?.[k] ?? (beats === c.back && k > 3 ? 1 : 0)))) return 0
@@ -76,7 +76,7 @@ function nextChange(c: Clip, e: number) {
 }
 
 // Gesture offsets, added on top of the sprung skeleton.
-const O = { hx: 0, hy: 1, hr: 2, hyaw: 3, hpitch: 4, bx: 5, broll: 6, bw: 7, bh: 8, earL: 9, foldL: 10, earR: 11, foldR: 12, pawL: 13, pawR: 16, padL: 19, padR: 20, tail: 21, curl: 22, ex: 23, ey: 24, shake: 25, raise: 26, kick: 27, wag: 28, hop: 29, swish: 30, worry: 31, footL: 32, footR: 35, flick: 38, flickTo: 39, stray: 40, size: 44 }
+const O = { hx: 0, hy: 1, hr: 2, hyaw: 3, hpitch: 4, bx: 5, broll: 6, bw: 7, bh: 8, earL: 9, foldL: 10, earR: 11, foldR: 12, pawL: 13, pawR: 16, padL: 19, padR: 20, tail: 21, curl: 22, ex: 23, ey: 24, shake: 25, raise: 26, kick: 27, wag: 28, hop: 29, swish: 30, worry: 31, footL: 32, footR: 35, flick: 38, flickTo: 39, stray: 40, ahead: 44, puff: 45, pupil: 46, size: 47 }
 
 type Slot = 'task' | 'reaction' | 'greeting' | 'ambient' | 'ear' | 'blink'
 type Playing = { clip: Clip, side: number, start: number, from: number, slot: Slot, done?: () => void, reach?: [number, number], rung?: boolean }
@@ -104,9 +104,11 @@ export function createStage(el: HTMLElement, animal = feline) {
   // The turntable of the wardrobe. It stays where it was let go.
   const view = spring()
   let turning = false, homing = false, turnedAt = 0
-  const charm = spring(), squash = spring(), sway = spring(), spin = spring(), tilt = spring()
+  const charm = spring(), squash = spring(), sway = spring(), spin = spring(), tilt = spring(), hang = spring()
   const lids = [moods.open.slice(), moods.open.slice()], gaze = { x: 0, y: 0 }
-  const face: Face = { uLid: new Float32Array(8), uIris: new Float32Array(8), uArc: new Float32Array(2), uTongue: 0 }
+  // Where a lizard's head was last pointed. It stays there until the pointer has gone far enough, then snaps over.
+  const held = { yaw: REST_HEAD, pitch: 0, at: 0 }, uTone = new Float32Array(3)
+  const face: Face = { uLid: new Float32Array(8), uIris: new Float32Array(8), uArc: new Float32Array(2), uTongue: 0, uTone }
   let pointer: Point | null = null, caret: Point | null = null, caretUntil = 0
   let behind = false, wantTurn = 0, movedAt = 0, peekSide = 1, looksAt = 0
   let carryLook = { x: 0, y: 0 }, carrying = false, carryQueued = false
@@ -305,9 +307,15 @@ export function createStage(el: HTMLElement, animal = feline) {
       ears: [o[O.earL]*DEG*swing + droop + flap, o[O.foldL]*swing, o[O.earR]*DEG*swing + droop - flap, o[O.foldR]*swing],
     }
     const hind = s.held ? .35 : 0
+    // Something that clings rolls its tail up tight while held. Only then: even adding nothing turns a −0 into a 0, and
+    // the cat would not be quite the same cat.
+    if (animal.clings) {
+      springTo(hang, s.held ? 1 : 0, 11, .5, reduced ? 1 : dt)
+      root.curl += animal.clings*clamp(hang.x, 0, 1.1)
+    }
     const cat = rig.build(out, root, head, {
       collar, bell: charm.x - angle*.4, bow: -Math.abs(charm.x)*.35 + charm.x*.15, scarf: charm.x*1.2 - angle*.5,
-      pads: [o[O.padL], o[O.padR], hind, hind], flick: o[O.flick], flickTo: o[O.flickTo],
+      pads: [o[O.padL], o[O.padR], hind, hind], flick: o[O.flick], flickTo: o[O.flickTo], ahead: o[O.ahead], puff: o[O.puff],
     }, reduced ? 0 : dt, air ? .55 : sleeping ? .35 : 0)
     headBox = { x: cat.head[0], y: cat.head[1] }; tail = cat.tail
     energy = Math.max(energy, cat.energy*.07, expression(t, dt, s, cat.axes))
@@ -365,7 +373,9 @@ export function createStage(el: HTMLElement, animal = feline) {
       add[O.bx] += at(c.back,e,1)*m; add[O.broll] -= at(c.back,e,3)*m; add[O.bw] += at(c.back,e,4,1)-1; add[O.bh] += at(c.back,e,5,1)-1
       add[O.tail] += at(c.tail,e,1)*m; add[O.curl] += at(c.curl,e,1); add[O.raise] += at(c.raise,e,1)
       add[O.ex] += at(c.eyes,e,1)*m; add[O.ey] += at(c.eyes,e,2); add[O.worry] += at(c.worry,e,1)
-      if (c.flick) { add[O.flick] += at(c.flick,e,1); add[O.flickTo] += at(c.flick,e,2)*m }
+      if (c.flick) { add[O.flick] += at(c.flick,e,1); add[O.flickTo] += at(c.flick,e,2)*m; add[O.ahead] += at(c.flick,e,3) }
+      if (c.puff) add[O.puff] += at(c.puff,e,1)
+      if (c.pupil) add[O.pupil] += at(c.pupil,e,1)
       // The near eye is the one on the side of the touch.
       if (c.stray) for (const eye of [0, 1]) { const from = (m > 0 ? eye : 1-eye)*2; add[O.stray+eye*2] += at(c.stray,e,from+1)*m; add[O.stray+eye*2+1] += at(c.stray,e,from+2) }
       for (const [dir, ear, paw, pads, foot] of [[m, c.ear, c.paw, c.pads, c.foot], [-m, c.otherEar, c.otherPaw, c.otherPads, undefined]] as const) {
@@ -463,9 +473,11 @@ export function createStage(el: HTMLElement, animal = feline) {
   function aim(t: number, dt: number, s: State) {
     const target = t < caretUntil ? caret : pointer, carried = has('carry')
     const away = Math.abs(wrap(chest.x)), idle = away > 110*DEG && t-movedAt > 1100
-    let want = REST_HEAD, pitch = 0, body = REST_YAW, eager = false
+    const [restYaw, restHead] = animal.rest ? [animal.rest[0]*DEG, animal.rest[1]*DEG] : [REST_YAW, REST_HEAD]
+    let want = restHead, pitch = 0, body = restYaw, eager = false
     looksAt = 0
-    if (s.held || s.falling) { body = (-14 + carryLook.x*16)*DEG; want = body*.5 + carryLook.x*34*DEG; pitch = -Math.max(0,carryLook.y)*13*DEG }
+    if (s.held && animal.carried) { body = (animal.carried[0] + carryLook.x*12)*DEG; want = (animal.carried[1] + carryLook.x*24)*DEG; pitch = -Math.max(0,carryLook.y)*13*DEG }
+    else if (s.held || s.falling) { body = (-14 + carryLook.x*16)*DEG; want = body*.5 + carryLook.x*34*DEG; pitch = -Math.max(0,carryLook.y)*13*DEG }
     else if (s.gripping) { const way = chest.x < 0 ? -1 : 1; body = Math.PI*way; want = body - way*(98 + carryLook.x*8)*DEG; pitch = -.30*carryLook.y - .02 }
     else if (s.sleeping) { body = SLEEP_YAW; want = SLEEP_YAW + 20*DEG; pitch = -5*DEG }
     else if (s.lying) { body = 0; want = 6*DEG; pitch = -.04 }
@@ -492,7 +504,7 @@ export function createStage(el: HTMLElement, animal = feline) {
       body = want - Math.sign(wrap(want))*20*DEG
       eager = !show
       // On show it keeps its seat, and its face never turns away for good.
-      if (show) { body = REST_YAW; want = clamp(want, -30*DEG, 30*DEG)-view.x }
+      if (show) { body = restYaw; want = clamp(want, -30*DEG, 30*DEG)-view.x }
       // Back turned and nothing moves: check over the shoulder now and then.
       if (idle) { want = chest.x + peekSide*98*DEG; pitch = .04 }
       else if (behind) looksAt = movedAt + 1150
@@ -517,19 +529,27 @@ export function createStage(el: HTMLElement, animal = feline) {
       return 0
     }
     const rapid = s.gripping ? 24 : s.falling ? 20 : s.lead !== null ? 13 : s.held ? 7 : s.sleeping ? 2.8 : 8.2
-    springTo(chest, heading, rapid, s.falling || s.gripping ? .9 : .74, dt); springTo(hip, chest.x, rapid*1.35, .78, dt)
+    springTo(chest, heading, rapid, s.falling || s.gripping ? .9 : .74, dt); springTo(hip, chest.x, rapid*1.35/(animal.lag ?? 1), .78, dt)
     // Half rise while the feet have to walk around. It keeps the haunches clear of the ledge.
-    const up = clamp((Math.abs(heading-hip.x)-.30)*1.5, 0, 1)
+    // A lizard's hips trail on purpose (`lag`): it bends round low instead of getting up.
+    const up = animal.lag ? 0 : clamp((Math.abs(heading-hip.x)-.30)*1.5, 0, 1)
     rise += (up-rise)*(1-Math.exp(-dt*(up > rise ? 14 : 5)))
     // Going through the back of the neck is never the short way.
-    const limited = chest.x + clamp(wrap(want-chest.x), -102*DEG, 102*DEG), quick = s.sleeping ? 3 : s.gripping || s.lead !== null ? 20 : carried ? 9 : s.own ? 8 : 4+9*heed
-    springTo(skull.yaw, limited, quick, .70, dt); springTo(skull.pitch, pitch, quick, .72, dt)
+    let snap = false
+    if (animal.darts && target && !s.own && s.lead === null && !s.sleeping && !carried && !idle) {
+      const off = Math.max(Math.abs(wrap(want-held.yaw)), Math.abs(pitch-held.pitch)*1.4)
+      if (off > 15*DEG || (off > 3*DEG && t-held.at > 1100)) { held.yaw = want; held.pitch = pitch; held.at = t }
+      want = held.yaw; pitch = held.pitch; snap = t-held.at < 280
+    } else { held.yaw = want; held.pitch = pitch }
+    const limited = chest.x + clamp(wrap(want-chest.x), -102*DEG, 102*DEG), quick = snap ? 26 : s.sleeping ? 3 : s.gripping || s.lead !== null ? 20 : carried ? 9 : s.own ? 8 : 4+9*heed
+    springTo(skull.yaw, limited, quick, snap ? .84 : .70, dt); springTo(skull.pitch, pitch, quick, snap ? .86 : .72, dt)
     skull.yaw.x = chest.x + clamp(skull.yaw.x-chest.x, -112*DEG, 112*DEG)
     const energy = Math.max(Math.abs(heading-hip.x)*14, Math.abs(chest.v)*3, Math.abs(limited-skull.yaw.x)*12, Math.abs(skull.yaw.v)*2, Math.abs(pitch-skull.pitch.x)*12, Math.abs(skull.pitch.v)*2, Math.abs(tilt.v)*3, rise > .01 ? rise*4 : 0)
     // Keep numbers near zero after a full circle.
     if (Math.abs(chest.x) > 2*Math.PI && Math.abs(chest.v) < .4) {
       const turn = chest.x-wrap(chest.x)
       for (const state of [chest, hip, skull.yaw]) state.x -= turn
+      held.yaw -= turn
       heading -= turn
       feet.forEach((_, i) => { feet[i] -= turn })
       for (const step of steps) if (step) { step.from -= turn; step.to -= turn }
@@ -596,21 +616,25 @@ export function createStage(el: HTMLElement, animal = feline) {
     const gx = lx*amount*3.0 + o[O.ex]*1.1, gy = ly*amount*2.7 - o[O.ey]*1.1
     gaze.x += (gx-gaze.x)*ease(.034); gaze.y += (gy-gaze.y)*ease(.034)
     let energy = Math.max(Math.abs(gx-gaze.x), Math.abs(gy-gaze.y)), tongue = 0
-    if (animal.shader) face.uWorry = clamp(o[O.worry],0,1)
-    if (animal.fragment) {
-      // Eyes on the sides of the head: the far one goes out of sight as the face turns.
-      const facing = Math.atan2(axes[2][0], axes[2][2]), away = Math.abs(facing)
-      face.uFacing = Math.sign(facing)*.95*smooth(.12,1.5,away)*(1-smooth(1.9,2.7,away))
+    face.uWorry = clamp(o[O.worry],0,1)
+    // Eyes on the sides of the head: the far one goes out of sight as the face turns.
+    const facing = Math.atan2(axes[2][0], axes[2][2]), away = Math.abs(facing)
+    face.uFacing = Math.sign(facing)*.95*smooth(.12,1.5,away)*(1-smooth(1.9,2.7,away))
+    if (animal.tones) {
+      // Slowly, the way a chameleon's skin goes: darker at work, grey after a failure, bright when it is glad.
+      const glad = posture === 'done' || playing.some(p => p.slot === 'reaction' || p.slot === 'greeting') || has('petted') || has('affection')
+      const goal = [posture === 'running' && !glad ? .6 : 0, posture === 'failed' ? 1 : 0, glad && posture !== 'failed' ? 1 : 0]
+      for (let i = 0; i < 3; i++) { uTone[i] += (goal[i]-uTone[i])*ease(.7); energy = Math.max(energy, Math.abs(goal[i]-uTone[i]) > .01 ? .2 : 0) }
     }
     for (const p of playing) tongue = current(p.clip.tongue, t-p.start) ?? tongue
-    if (animal.shader || tongue < 0 || face.uTongue < 0) {
+    if (animal.jaw || tongue < 0 || face.uTongue < 0) {
       // The jaw takes a moment, the cat's tongue does not.
       // A lick, from 2 to 3, starts and ends with the mouth shut and never passes through a laugh.
       if (tongue >= 2 && face.uTongue < 2) face.uTongue = 2
       else if (tongue < 2 && face.uTongue > 2.04) tongue = 2
       else if (face.uTongue >= 2 && tongue < 2) face.uTongue = 0
-      const to = animal.shader ? tongue : Math.min(0,tongue), d = to-face.uTongue
-      face.uTongue = Math.abs(d) < .02 ? to : face.uTongue + d*ease(animal.shader ? .045 : .075)
+      const to = animal.jaw ? tongue : Math.min(0,tongue), d = to-face.uTongue
+      face.uTongue = Math.abs(d) < .02 ? to : face.uTongue + d*ease(animal.jaw ? .045 : .075)
       energy = Math.max(energy, Math.abs(d))
     } else face.uTongue = tongue
     lids.forEach((lid, i) => {
@@ -620,7 +644,7 @@ export function createStage(el: HTMLElement, animal = feline) {
         lid[k] += d*ease(k < 4 ? .030 : .055)
         energy = Math.max(energy, Math.abs(d))
       })
-      const [wide, upper, lower, open, irisX, irisY] = animal.eye(lid)
+      const [wide, upper, lower, open, irisX, irisY] = animal.eye(lid, o[O.pupil])
       if (!want[3]) face.uArc[i] = mood === 'smile' ? -1 : 1
       face.uLid.set([wide*1.12, upper*1.12, lower*1.12, open], i*4)
       // Keep the pupil inside narrowed lids.
@@ -696,7 +720,7 @@ export function createStage(el: HTMLElement, animal = feline) {
   /** Paints on a new canvas, if the browser grants one. */
   function connect() {
     const next = document.createElement('canvas'), begin = () => {
-      try { renderer = createRenderer(next, animal.shader, animal.fragment) } catch (error) { renderer = null; if (!absent && !next.getContext('webgl2')?.isContextLost()) console.warn(error) }
+      try { renderer = createRenderer(next, animal.shader) } catch (error) { renderer = null; if (!absent && !next.getContext('webgl2')?.isContextLost()) console.warn(error) }
       if (renderer) { window.clearTimeout(timers.retry); page = null; appear(true) }
       return !!renderer
     }
@@ -719,16 +743,16 @@ export function createStage(el: HTMLElement, animal = feline) {
   connect() || appear(false)
 
   return {
-    /** Another animal starts afresh, though a nap and the posture of a task go on. Other ears only change its shape. */
+    /** Another animal starts afresh, though a nap and the posture of a task go on. Other parts only change its shape. */
     wear(next: Animal, profile: Profile, dark: boolean) {
       if (next !== animal) {
-        const other = next.moves !== moves
+        const other = next.shader !== animal.shader
         animal = next; ({ poses, moves } = next); rig = createRig(next)
+        if (!next.tones) uTone.fill(0)
         if (other) {
           const over = playing
           playing = []; posture = null; settledAsleep = false; o.fill(0); rest.fill(0); speed.fill(0); value.set(poses[has('napping') ? 'sleep' : 'sit'])
           for (const p of over) p.done?.()
-          delete face.uWorry; delete face.uFacing // not every shader knows them
           renderer?.dispose(); renderer = null
           connect() || appear(false)
           fidget()

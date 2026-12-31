@@ -20,8 +20,10 @@ export type Face = {
   uTongue: number
   /** 1 raises the brows in the middle. Only for an animal that has them. */
   uWorry?: number
-  /** Which way the face turns, −1 to 1. Only for a shader that draws eyes on the side of the head. */
+  /** Which way the face turns, −1 to 1. For eyes on the side of the head. */
   uFacing?: number
+  /** How far the skin has gone darker, grey and brighter, 0 to 1 each. For an animal that changes colour. */
+  uTone?: Float32Array
 }
 /** A round-ended stroke next to the cat, a dot when both ends meet. */
 export type Fx = { uSeg: number[], uR: number, uSoft: number, uTint: number[] }
@@ -39,10 +41,30 @@ void main(){
   gl_Position = vec4(p.xy*uView.xy + uView.zw, -p.z/220., 1.);
 }`
 
-const sceneFs = `#version 300 es
+/** Every scene shader begins with this. */
+export const head = `#version 300 es
 precision highp float; precision highp int;
 in vec3 vNor; in vec3 vUv; flat in int vMat; in float vDetail; in float vDepth;
 layout(location=0) out vec4 oColor; layout(location=1) out vec4 oData;
+float cover(float d){ return clamp(.5 - d/max(fwidth(d),1e-4), 0., 1.); }
+`
+/** Cartoon light on `col`, material `m`, normal `n`: one soft-edged shadow step and a faint top plane. */
+export const light = `
+  float l = dot(n, normalize(vec3(-.42,.78,.52)));
+  float lit = smoothstep(-.20,-.08,l);
+  bool front = m==1 && vUv.z>4.;
+  col *= mix(front ? mix(1.,uShade,.35) : uShade, 1., lit);
+  if(m<5 && !front) col += uSheen*smoothstep(.70,.86,l);
+  float far = vDepth;
+`
+/** Colour and depth, packed the way postFs reads them. */
+export const output = `
+  float d = clamp(far/240.+.5, 0., 1.)*255.;
+  oColor = vec4(col, 1.);
+  oData = vec4(floor(d)/255., fract(d), m==1?1.:0., 1.);
+`
+/** The cat's scene shader, and with DOG defined the dog's. */
+export const sceneFs = `${head}
 #ifdef DOG
 uniform vec3 uPal[14];
 #else
@@ -51,7 +73,6 @@ uniform vec3 uPal[13];
 uniform int uPattern;
 uniform vec3 uEye, uPupil, uInk, uNose; uniform float uEyeRim, uGloss, uShade, uSheen, uTongue;
 uniform vec4 uLid[2]; uniform vec4 uIris[2]; uniform float uArc[2];
-float cover(float d){ return clamp(.5 - d/max(fwidth(d),1e-4), 0., 1.); }
 #ifdef DOG
 const vec2 EYE = vec2(10.8, 2.0), TILT = vec2(1., 0.);
 // How far each marking reaches, 0 for none.
@@ -265,21 +286,11 @@ void main(){
     if(uPattern==4) col = uPal[4];
   }
   else { col = uPal[m]; if(m==7 && vDetail>.5) col = mix(col, vec3(.737,.894,.831), cover(abs(abs(vUv.x-.76)-.13)-.045)); }
-  // Cartoon light: one soft-edged shadow step and a faint top plane.
-  float l = dot(n, normalize(vec3(-.42,.78,.52)));
-  float lit = smoothstep(-.20,-.08,l);
-  bool face = m==1 && vUv.z>4.;
-  col *= mix(face ? mix(1.,uShade,.35) : uShade, 1., lit);
-  if(m<5 && !face) col += uSheen*smoothstep(.70,.86,l);
-  float far = vDepth;
-#ifdef DOG
+${light}#ifdef DOG
   if(m==12 && uTongue>1.99) col = lick(col, vUv.xy);
   if(m==12) far -= 5.; // the nose sits on the face without a contour, like the cat's
 #endif
-  float d = clamp(far/240.+.5, 0., 1.)*255.;
-  oColor = vec4(col, 1.);
-  oData = vec4(floor(d)/255., fract(d), m==1?1.:0., 1.);
-}`
+${output}}`
 
 const postVs = `#version 300 es
 layout(location=0) in vec2 aPos; out vec2 vUv; void main(){ vUv=aPos*.5+.5; gl_Position=vec4(aPos,0.,1.); }`
@@ -337,8 +348,8 @@ void main(){ vec2 a=vP-uSeg.xy, b=uSeg.zw-uSeg.xy; if(uSoft>0.) a.y*=uSoft; floa
   float d=length(a-b*h)-uR; float c=uSoft>0.?pow(smoothstep(0.,-uR,d),1.2):clamp(.5-d/max(fwidth(d),1e-4),0.,1.);
   c*=uTint.a; oColor=vec4(uTint.rgb*c,c); }`
 
-/** `define` picks the markings and features of an animal, the cat's by default. `fragment` replaces the whole scene shader. */
-export function createRenderer(canvas: HTMLCanvasElement, define = '', fragment = sceneFs) {
+/** `shader` paints the animal, the other passes are the same for all of them. */
+export function createRenderer(canvas: HTMLCanvasElement, shader: string) {
   const gl = canvas.getContext('webgl2', { antialias: false, depth: false, powerPreference: 'low-power' })
   if (!gl) return null
   const program = (vs: string, fs: string) => {
@@ -359,12 +370,13 @@ export function createRenderer(canvas: HTMLCanvasElement, define = '', fragment 
       const kind = ({ [gl.FLOAT]: '1fv', [gl.FLOAT_VEC2]: '2fv', [gl.FLOAT_VEC3]: '3fv', [gl.FLOAT_VEC4]: '4fv' } as const)[type] ?? '1iv'
       set[name.replace('[0]', '')] = value => gl[`uniform${kind}`](at, value as number[])
     }
+    // A face has more to say than some shaders ask for.
     return (...groups: Uniforms[]) => {
       gl.useProgram(p)
-      for (const group of groups) for (const name in group) { const v = group[name]; set[name](typeof v === 'number' ? [v] : v as number[]) }
+      for (const group of groups) for (const name in group) { const v = group[name]; set[name]?.(typeof v === 'number' ? [v] : v as number[]) }
     }
   }
-  const scene = program(sceneVs, fragment.replace('\n', '\n' + define)), post = program(postVs, postFs), fx = program(fxVs, fxFs)
+  const scene = program(sceneVs, shader), post = program(postVs, postFs), fx = program(fxVs, fxFs)
 
   const sceneVao = gl.createVertexArray(), vbo = gl.createBuffer()
   gl.bindVertexArray(sceneVao)

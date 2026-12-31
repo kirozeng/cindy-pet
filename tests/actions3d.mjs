@@ -46,18 +46,21 @@ const drop = async (left, high) => { await at('drag', 19, 17, { left, lift: high
 await scene('above', ['stand'], () => path([35, -10, 700]))
 await scene('below', ['extend'], () => path([5, 39, 700]))
 await scene('cheek', ['cheek', 'flinch'], async () => { for (let i = 0; i < 3; i++) await tap(9, 21) })
-await scene('back', ['back'], () => dog ? tap(27, 21) : tap(31, 28))
+await scene('back', ['back'], () => dog ? tap(27, 21) : pet === 'lizard' ? tap(28, 27) : tap(31, 28))
 await scene('tail', ['tail'], () => dog ? tap(34, 28) : tap(32, 38))
 await scene('wash', ['groom'], () => tap(10, 34))
 // A lizard has no ears. What answers in their place is the top of its eyes.
-const [ex, ey] = pet === 'lizard' ? [11, 10] : [8, 5]
+const [ex, ey] = pet === 'lizard' ? [14, 19] : [8, 5] // it lies low and side on: its near eye, well down the box
 await scene('ear', ['nuzzle', 'petted'], () => tap(ex, ey))
-await scene('taps', ['playful', 'cheek', 'sniff', 'knead', 'play'], async () => { for (let i = 0; i < 4; i++) { await tap(18, 22); await pass(1700) } })
+// Lying low, its eye and face are where a cat's chest is: a lizard is tapped higher up, clear of them.
+const [bx, by] = pet === 'lizard' ? [8, 12] : [18, 22]
+await scene('taps', ['playful', 'cheek', 'sniff', 'knead', 'play'], async () => { for (let i = 0; i < 4; i++) { await tap(bx, by); await pass(1700) } })
 await scene('double tap', ['delighted'], () => at('doubletap', 19, 19))
 await scene('half a stroke', ['lean', 'peek'], () => path([7, 15, 115], [13, 15, 1000]))
 await scene('stroke on', ['trust'], () => path([7, 15, 115], [13, 15, 300], [23, 15]))
 await scene('stroke', ['affection'], () => path([6, 14, 80], [11, 14, 80], [18, 14]))
-await scene('ear hair', ['brushed'], () => path([ex, ey, 60], [19, 30]))
+// Brushing past keeps the cat's fixed ear corners for anything whose ears do not hang, the lizard too.
+await scene('ear hair', ['brushed'], () => pet === 'lizard' ? path([8, 8, 60], [19, 30]) : path([ex, ey, 60], [19, 30]))
 await scene('nearby', ['listening'], () => path([48, 12, 500]))
 await scene('rush', ['startle'], () => path([-12, 15], [11, 15]))
 await scene('pass', ['pass'], () => path([-2, 23], [36, 23]))
@@ -76,7 +79,7 @@ await scene('typing', ['typing', 'keys', 'pause', 'ponder'], async () => { for (
 const work = async (ms, end = 'idle') => { await send(0, { kind: 'activity', state: 'running' }); await pass(2000); await page.clock.fastForward(ms); await pass(60); await send(0, { kind: 'activity', state: end }); await pass(1500) }
 await scene('task', ['begin', 'task-start', 'done', 'task-done', 'wake-stretch'], () => work(20_000))
 await scene('small task', ['begin', 'noted'], () => work(1000))
-await scene('long task', ['begin', 'triumph', 'task-done'], async () => { await work(6*60_000); if (dog) await pass(1200) })
+await scene('long task', ['begin', 'triumph', 'task-done'], async () => { await work(6*60_000); if (pet !== 'cat') await pass(1600) })
 await scene('approval', ['wait', 'thinking'], async () => { await send(0, { kind: 'status', status: { state: 'waiting', x: 10, y: -12 } }); await pass(1500); await send(0, { kind: 'status', status: null }) })
 await scene('working', ['paw-at-status'], async () => { await send(0, { kind: 'status', status: { state: 'working', x: 10, y: -12 } }); await pass(1500); await send(0, { kind: 'status', status: null }) })
 await scene('right click', ['context-menu'], () => send(0, { kind: 'contextmenu' }))

@@ -2,9 +2,10 @@
 import { collars, dogAccents, dogEars, dogFurs, dogHairs, dogPatterns, dogTails, initial, type Profile } from '../profile.ts'
 import locales from '../locales.json'
 import type { Reaction } from './reactions.ts'
-import { bodyOf } from './dog.ts'
+import { bodyOf } from './animals.ts'
 import type { Greeting } from './clips.ts'
 import { createStage } from './stage.ts'
+import { idles } from './lizardClips.ts'
 
 const $ = (q: string) => document.querySelector<HTMLElement>(q)!
 const copy = locales['zh-CN'].ui
@@ -49,8 +50,10 @@ function mark() {
   for (const button of document.querySelectorAll<HTMLElement>('#tasks button')) button.setAttribute('aria-pressed', String(button.dataset.v === task))
   $('#sleep').textContent = asleep ? '叫醒' : '睡觉'
 }
-function deed({ el, stage }: typeof pets[number], name: string) {
+function deed({ el, stage, kind }: typeof pets[number], name: string) {
   const [, id, sign, ms] = /^([\w-]+)([!:])?(\d+)?$/.exec(name)!
+  // `idle-rock` and the like: one of the lizard's habits, on demand.
+  if (id.startsWith('idle-')) { if (kind === 'lizard' && idles[id.slice(5)]) stage.act(idles[id.slice(5)], side); return }
   if (sign === '!') stage.greet(id as Greeting, side, () => {})
   else if (sign === ':' || id === 'held') {
     el.dataset[id.replace(/-(\w)/g, (_, c) => c.toUpperCase())] = ''

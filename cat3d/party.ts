@@ -121,3 +121,14 @@ export function party(size: Size = 'any'): Party {
   const tail = between(0, 110)
   return { name, side: Math.random() < .5 ? -1 : 1, clip: played(clip, between(.92, 1.1), { ear: between(0, 60), otherEar: between(0, 90), tail, raise: tail, curl: tail }) }
 }
+/** The party of an animal with ideas of its own, each made from how much joy there is and how slow it goes. `base` is for all of
+ *  them. Never the same idea twice in a row. */
+export function partyOf<Name extends string>(ideas: Record<Name, (joy: number, slow: number) => Clip>, pools: Record<Size, Name[]>, base: Partial<Clip> = {}) {
+  let before = ''
+  return (size: Size = 'any'): Party => {
+    const names = pools[size].filter(name => name !== before), name = names[Math.floor(between(0, names.length))]
+    before = name
+    const joy = size === 'big' ? between(.6, 1) : size === 'small' ? between(0, .6) : Math.random()
+    return { name, side: Math.random() < .5 ? -1 : 1, clip: { ...base, ...ideas[name](joy, between(.94, 1.08)), own: [0, Infinity] } }
+  }
+}

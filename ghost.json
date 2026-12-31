@@ -214,22 +214,65 @@
                 "type": "string",
                 "maxLength": 24
               },
-              "lizardSkin": {
+              "lizardHead": {
                 "enum": [
-                  "sage",
-                  "reef",
-                  "coral",
-                  "berry",
-                  "lemon",
-                  "night"
+                  "gecko",
+                  "chameleon",
+                  "dragon"
+                ]
+              },
+              "lizardEyes": {
+                "enum": [
+                  "round",
+                  "slit"
+                ]
+              },
+              "lizardBack": {
+                "enum": [
+                  "smooth",
+                  "spikes",
+                  "crest"
+                ]
+              },
+              "lizardTail": {
+                "enum": [
+                  "curl",
+                  "fat",
+                  "long"
                 ]
               },
               "lizardPattern": {
                 "enum": [
                   "plain",
                   "spots",
-                  "stripes"
+                  "bands",
+                  "leopard"
                 ]
+              },
+              "lizardSkin": {
+                "type": "string",
+                "description": "Colour as #rrggbb.",
+                "maxLength": 24
+              },
+              "lizardBelly": {
+                "type": "string",
+                "description": "Colour as #rrggbb.",
+                "maxLength": 24
+              },
+              "lizardMark": {
+                "type": "string",
+                "description": "Colour of the markings as #rrggbb.",
+                "maxLength": 24
+              },
+              "lizardIris": {
+                "type": "string",
+                "description": "Colour of the eyes as #rrggbb.",
+                "maxLength": 24
+              },
+              "lizardPupil": {
+                "type": "string",
+                "description": "Colour of the pupils as #rrggbb.",
+                "maxLength": 24
               },
               "lizardCollar": {
                 "type": "string",
