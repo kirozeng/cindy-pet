@@ -37,6 +37,10 @@ const licenses = await Promise.all(Object.entries(lock.packages)
       ? resolve(root,'node_modules/@radix-ui/react-slider/LICENSE') : resolve(dir,file)
     return path.slice(13)+' '+info.version+'\n'+await readFile(license,'utf8')
   }))
+// 官方仓库要求插件自己的第三方署名放在这份文件里，小蜥蜴的取自 NOTICE。Apache 2.0 全文由打包脚本随 LICENSE 加入。
+const lizard = (await readFile(resolve(root, 'NOTICE'), 'utf8')).split('\n\n').find(part => part.startsWith('The lizard ('))
+if (!lizard) throw new Error('NOTICE no longer credits the lizard')
+licenses.push('Little Lizard\n' + lizard + '\nLicensed under the Apache License, Version 2.0. See LICENSE.\n')
 // 正式包，目录内容即官方仓库的 cindy-pet/。那里只收四种清单语言，界面文案仍有 11 种。
 // LICENSE 和 NOTICE 由官方仓库的打包脚本加入。
 const official = resolve(dist, 'official')
