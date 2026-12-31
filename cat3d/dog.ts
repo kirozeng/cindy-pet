@@ -2,14 +2,14 @@
 import { contrast } from '../coat.ts'
 import type { CatCoat, Profile } from '../profile.ts'
 import { moves } from './dogTasks.ts'
-import type { Look } from './gl.ts'
+import { sceneFs, type Look } from './gl.ts'
 import { lookOf, rgb } from './look.ts'
 import { DEG, smooth, type V3 } from './math.ts'
-import { PAD, SKULL, cat, pose, shell, toppled, type Animal } from './rig.ts'
+import { PAD, SKULL, pose, shell, toppled, type Animal, type Ear as Shape } from './rig.ts'
 
 const HAIR = 13 // and ears, a colour of their own after those of rig.ts
 /** `fold`: how far up the inside shows while the ear is down. */
-type Ear = Animal['ear'] & { fold?: number }
+type Ear = Shape & { fold?: number }
 /** `floor` and `back`: where it is when lying down and on its back, if it does not just lie there. */
 type Tail = Animal['tail'] & { guide: V3[], floor?: V3[], back?: V3[] }
 const SIZE = 1.1 // of the head
@@ -116,13 +116,14 @@ function look({ dogFur: fur, dogAccent: accent, dogPattern, dogEars }: Profile, 
     uLining: (lookOf({ ...coat, fur: accent }, dark).coat.uPal as number[]).slice(18, 21) } }
 }
 
+const shader = sceneFs.replace('\n', '\n#define DOG\n')
 function dog(ear: Ear, tail: Tail, hair: Animal['skull']): Animal {
   // On its back, all four paws in the air, bent and limp.
   const belly = toppled({ hip: [-5,0,14], mid: [8,-2,14.4], chest: [21,-1,13.8], neck: [31,2,13.4], head: [44,7],
     shoulder: [9,20,6,6.2], paw: [17,12,23], joint: [8.4,-4,3,10.4], knee: [17.6,-6,11,7.6], foot: [19,-17,18], tail: tail.back ?? aside })
   return {
     look,
-    shader: '#define DOG\n', arch: 0, paw: 1, size: SIZE, ear, tail: { ...tail, inward: .3 },
+    shader, jaw: true, arch: 0, paw: 1, size: SIZE, ear, tail: { ...tail, inward: .3 },
     skull: [...skull, ...hair],
     // Small and dark, nearly round.
     eye: ([wide, upper, lower, open, x, y]) => [wide*.52, upper*.49, lower*.48, open, x, y],
@@ -165,9 +166,8 @@ function dog(ear: Ear, tail: Tail, hair: Animal['skull']): Animal {
   }
 }
 const grown = new Map<string, Animal>()
-/** The body that goes with a profile. A dog is only made once somebody asks for it. */
-export function bodyOf({ pet, dogEars, dogTail, dogHair }: Profile): Animal {
-  if (pet === 'cat') return cat
+/** The dog of a profile, made once for each set of parts. */
+export function dogOf({ dogEars, dogTail, dogHair }: Profile): Animal {
   const key = dogEars+dogTail+dogHair, animal = grown.get(key) ?? dog(ears[dogEars], tails[dogTail], hairs[dogHair])
   grown.set(key, animal)
   return animal

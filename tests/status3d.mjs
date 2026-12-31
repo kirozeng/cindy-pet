@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { lab } from './cat3dLab.mjs'
 
-// PET=dog asks the same of the dog, PET=fish of the fish. That one swims at 24 pictures a second, by turns with a rest while it waits, and takes two rounds for a big party.
+// PET=dog asks the same of the dog, PET=lizard of the lizard, PET=fish of the fish. That last one swims at 24 pictures a second, by turns with a rest while it waits, and takes two rounds for a big party.
 const pet = process.env.PET ?? 'cat'
 async function cat(first = {}, { reduced = false } = {}) {
   const l = await lab([{ profile: { pet, collar: 'bell' } }], { columns: 1, live: true, clock: true }), { pass, page, send, inside } = l
@@ -144,8 +144,9 @@ const cases = {
     const c = await cat(); await c.pass(1500); const posts = await c.posts()
     for (const state of ['running', 'waiting', 'failed']) {
       await c.inside(0, () => { Math.random = () => .5 }); await c.is(state); await c.pass(4500); const from = await c.draws(); await c.pass(12000); const n = await c.draws()-from
-      // The dog wags once in that time, 96 frames, and blinks up to three times, 18 frames each. More would mean that it does not come to rest.
-      console.log('     ', state, n, 'frames in 12 s'); assert(n < (pet === 'fish' ? state === 'waiting' ? 170 : 12*24+20 : pet === 'dog' ? 96+3*18+5 : 90), state+' draws '+n)
+      // The dog wags once in that time, 96 frames, and blinks up to three times, 18 frames each. The lizard rolls its tail out
+      // and back and tastes the air once while it works, about 130 frames. More would mean that it does not come to rest.
+      console.log('     ', state, n, 'frames in 12 s'); assert(n < (pet === 'fish' ? state === 'waiting' ? 170 : 12*24+20 : pet === 'dog' ? 96+3*18+5 : pet === 'lizard' ? 130+3*18+5 : 90), state+' draws '+n)
     }
     assert.equal(await c.posts(), posts, 'no position messages'); await c.end()
   },

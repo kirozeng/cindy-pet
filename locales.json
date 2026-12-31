@@ -55,7 +55,8 @@
       "pets": [
         "小猫",
         "小狗",
-        "小鱼"
+        "小鱼",
+        "小蜥蜴"
       ],
       "dog": "小狗互动预览",
       "ears": "耳朵",
@@ -151,15 +152,55 @@
         "大圆眼",
         "小圆眼",
         "慵懒眼"
-      ]
+      ],
+      "lizard": "小蜥蜴互动预览",
+      "skin": "身体颜色",
+      "lizardPatterns": [
+        "纯色",
+        "斑点",
+        "环纹",
+        "豹纹"
+      ],
+      "kind": "品种",
+      "head": "头型",
+      "back": "背脊",
+      "belly": "肚皮颜色",
+      "lizardKinds": [
+        "变色龙",
+        "守宫",
+        "鬃狮蜥"
+      ],
+      "lizardHeads": [
+        "守宫圆头",
+        "变色龙头盔",
+        "鬃狮刺须"
+      ],
+      "lizardEyes": [
+        "圆瞳",
+        "竖瞳"
+      ],
+      "lizardBacks": [
+        "光滑",
+        "背刺",
+        "锯齿冠"
+      ],
+      "lizardTails": [
+        "卷尾",
+        "胖尾",
+        "长尖尾"
+      ],
+      "pupil": "瞳孔",
+      "mark": "斑纹颜色",
+      "iris": "眼睛颜色",
+      "pupilColor": "瞳孔颜色"
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "在插件详情里挑小猫、小狗或小鱼，装扮和取名，并在支持的聊天输入框上陪伴。",
-      "whenToUse": "当用户想把聊天宠物换成小猫、小狗或小鱼，或给它换毛色、耳朵、尾巴、头发、花纹、眼睛、项圈、体型、鱼鳍、名字时使用。",
+      "description": "在插件详情里挑小猫、小狗、小鱼或小蜥蜴，装扮和取名，并在支持的聊天输入框上陪伴。",
+      "whenToUse": "当用户想把聊天宠物换成小猫、小狗、小鱼或小蜥蜴，或给它换毛色、肤色、耳朵、尾巴、头发、花纹、眼睛、项圈、体型、鱼鳍、名字时使用。",
       "tools": {
         "pet_profile": {
-          "description": "读取或保存本实例的宠物（小猫、小狗或小鱼）、装扮、名字、落点，以及上次早安伸懒腰的日期，供宠物及装扮页面使用。"
+          "description": "读取或保存本实例的宠物（小猫、小狗、小鱼或小蜥蜴）、装扮、名字、落点，以及上次早安伸懒腰的日期，供宠物及装扮页面使用。"
         }
       }
     }
@@ -220,7 +261,8 @@
       "pets": [
         "小貓",
         "小狗",
-        "小魚"
+        "小魚",
+        "小蜥蜴"
       ],
       "dog": "小狗互動預覽",
       "ears": "耳朵",
@@ -316,15 +358,55 @@
         "大圓眼",
         "小圓眼",
         "慵懶眼"
-      ]
+      ],
+      "lizard": "小蜥蜴互動預覽",
+      "skin": "身體顏色",
+      "lizardPatterns": [
+        "純色",
+        "斑點",
+        "環紋",
+        "豹紋"
+      ],
+      "kind": "品種",
+      "head": "頭型",
+      "back": "背脊",
+      "belly": "肚皮顏色",
+      "lizardKinds": [
+        "變色龍",
+        "守宮",
+        "鬃獅蜥"
+      ],
+      "lizardHeads": [
+        "守宮圓頭",
+        "變色龍頭盔",
+        "鬃獅刺鬚"
+      ],
+      "lizardEyes": [
+        "圓瞳",
+        "豎瞳"
+      ],
+      "lizardBacks": [
+        "光滑",
+        "背刺",
+        "鋸齒冠"
+      ],
+      "lizardTails": [
+        "捲尾",
+        "胖尾",
+        "長尖尾"
+      ],
+      "pupil": "瞳孔",
+      "mark": "斑紋顏色",
+      "iris": "眼睛顏色",
+      "pupilColor": "瞳孔顏色"
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "在插件詳情裡挑小貓、小狗或小魚，裝扮和取名，並在支援的聊天輸入框上陪伴。",
-      "whenToUse": "當使用者想把聊天寵物換成小貓、小狗或小魚，或替牠更換毛色、耳朵、尾巴、頭髮、花紋、眼睛、項圈、體型、魚鰭、名字時使用。",
+      "description": "在插件詳情裡挑小貓、小狗、小魚或小蜥蜴，裝扮和取名，並在支援的聊天輸入框上陪伴。",
+      "whenToUse": "當使用者想把聊天寵物換成小貓、小狗、小魚或小蜥蜴，或替牠更換毛色、膚色、耳朵、尾巴、頭髮、花紋、眼睛、項圈、體型、魚鰭、名字時使用。",
       "tools": {
         "pet_profile": {
-          "description": "讀取或儲存此實例的寵物（小貓、小狗或小魚）、裝扮、名字、落點，以及上次早安伸懶腰的日期，供寵物及裝扮頁面使用。"
+          "description": "讀取或儲存此實例的寵物（小貓、小狗、小魚或小蜥蜴）、裝扮、名字、落點，以及上次早安伸懶腰的日期，供寵物及裝扮頁面使用。"
         }
       }
     }
@@ -385,7 +467,8 @@
       "pets": [
         "Cat",
         "Dog",
-        "Fish"
+        "Fish",
+        "Lizard"
       ],
       "dog": "Interactive dog preview",
       "ears": "Ears",
@@ -481,15 +564,55 @@
         "Big",
         "Small",
         "Sleepy"
-      ]
+      ],
+      "lizard": "Interactive lizard preview",
+      "skin": "Body colour",
+      "lizardPatterns": [
+        "Plain",
+        "Spots",
+        "Bands",
+        "Leopard"
+      ],
+      "kind": "Kind",
+      "head": "Head",
+      "back": "Back",
+      "belly": "Belly colour",
+      "lizardKinds": [
+        "Chameleon",
+        "Gecko",
+        "Bearded dragon"
+      ],
+      "lizardHeads": [
+        "Gecko",
+        "Chameleon helmet",
+        "Spiky beard"
+      ],
+      "lizardEyes": [
+        "Round pupils",
+        "Slit pupils"
+      ],
+      "lizardBacks": [
+        "Smooth",
+        "Spikes",
+        "Crest"
+      ],
+      "lizardTails": [
+        "Curled",
+        "Chunky",
+        "Long"
+      ],
+      "pupil": "Pupils",
+      "mark": "Marking colour",
+      "iris": "Eye colour",
+      "pupilColor": "Pupil colour"
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "Pick a cat, a dog or a fish, customize and name it in the plugin details, then keep it beside supported chat composers.",
-      "whenToUse": "Use when a user wants to switch the chat pet between cat, dog and fish, or change its coat, ears, tail, hair, pattern, eyes, collar, body shape, fins, or name.",
+      "description": "Pick a cat, a dog, a fish or a lizard, customize and name it in the plugin details, then keep it beside supported chat composers.",
+      "whenToUse": "Use when a user wants to switch the chat pet between cat, dog, fish and lizard, or change its coat, skin, ears, tail, hair, pattern, eyes, collar, body shape, fins, or name.",
       "tools": {
         "pet_profile": {
-          "description": "Read or save this instance’s pet (cat, dog or fish), its appearance, name, perch position, and the date of its last morning stretch for the pet and wardrobe pages."
+          "description": "Read or save this instance’s pet (cat, dog, fish or lizard), its appearance, name, perch position, and the date of its last morning stretch for the pet and wardrobe pages."
         }
       }
     }
@@ -550,7 +673,8 @@
       "pets": [
         "猫",
         "犬",
-        "魚"
+        "魚",
+        "トカゲ"
       ],
       "dog": "犬のインタラクティブプレビュー",
       "ears": "耳",
@@ -646,15 +770,55 @@
         "大きい",
         "小さい",
         "ねむそう"
-      ]
+      ],
+      "lizard": "トカゲのインタラクティブプレビュー",
+      "skin": "体の色",
+      "lizardPatterns": [
+        "無地",
+        "水玉",
+        "しま",
+        "ヒョウ柄"
+      ],
+      "kind": "種類",
+      "head": "頭",
+      "back": "背中",
+      "belly": "おなかの色",
+      "lizardKinds": [
+        "カメレオン",
+        "ヤモリ",
+        "フトアゴ"
+      ],
+      "lizardHeads": [
+        "ヤモリの丸頭",
+        "カメレオンのかぶと",
+        "トゲのあごひげ"
+      ],
+      "lizardEyes": [
+        "丸い瞳",
+        "縦長の瞳"
+      ],
+      "lizardBacks": [
+        "つるつる",
+        "トゲ",
+        "ギザギザ"
+      ],
+      "lizardTails": [
+        "くるりん",
+        "ぽってり",
+        "すらり"
+      ],
+      "pupil": "瞳",
+      "mark": "模様の色",
+      "iris": "目の色",
+      "pupilColor": "瞳の色"
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "プラグイン詳細で猫、犬、魚から選んで着せ替えや名前付けをし、対応するチャット入力欄に表示します。",
-      "whenToUse": "チャットのペットを猫・犬・魚で切り替えたり、毛色、耳、しっぽ、髪型、模様、目、首輪、体型、ひれ、名前を変更したいときに使います。",
+      "description": "プラグイン詳細で猫、犬、魚、トカゲから選んで着せ替えや名前付けをし、対応するチャット入力欄に表示します。",
+      "whenToUse": "チャットのペットを猫・犬・魚・トカゲで切り替えたり、毛色、体の色、耳、しっぽ、髪型、模様、目、首輪、体型、ひれ、名前を変更したいときに使います。",
       "tools": {
         "pet_profile": {
-          "description": "このインスタンスのペット（猫、犬または魚）の外見、名前、配置位置、最後に朝の伸びをした日付を、ペットと着せ替えページ用に読み取り・保存します。"
+          "description": "このインスタンスのペット（猫、犬、魚またはトカゲ）の外見、名前、配置位置、最後に朝の伸びをした日付を、ペットと着せ替えページ用に読み取り・保存します。"
         }
       }
     }
@@ -715,7 +879,8 @@
       "pets": [
         "고양이",
         "강아지",
-        "물고기"
+        "물고기",
+        "도마뱀"
       ],
       "dog": "강아지 인터랙티브 미리보기",
       "ears": "귀",
@@ -811,15 +976,55 @@
         "큰 눈",
         "작은 눈",
         "졸린 눈"
-      ]
+      ],
+      "lizard": "도마뱀 인터랙티브 미리보기",
+      "skin": "몸 색",
+      "lizardPatterns": [
+        "민무늬",
+        "점무늬",
+        "줄무늬",
+        "표범 무늬"
+      ],
+      "kind": "종류",
+      "head": "머리",
+      "back": "등",
+      "belly": "배 색",
+      "lizardKinds": [
+        "카멜레온",
+        "게코",
+        "비어디드래곤"
+      ],
+      "lizardHeads": [
+        "게코 둥근 머리",
+        "카멜레온 투구",
+        "가시 수염"
+      ],
+      "lizardEyes": [
+        "둥근 동공",
+        "세로 동공"
+      ],
+      "lizardBacks": [
+        "매끈",
+        "등가시",
+        "톱니 볏"
+      ],
+      "lizardTails": [
+        "말린 꼬리",
+        "통통 꼬리",
+        "긴 꼬리"
+      ],
+      "pupil": "동공",
+      "mark": "무늬 색",
+      "iris": "눈 색",
+      "pupilColor": "동공 색"
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "플러그인 상세에서 고양이, 강아지, 물고기 중 하나를 골라 꾸미고 이름을 정한 뒤 지원되는 채팅 입력창에 곁에 둘 수 있습니다.",
-      "whenToUse": "채팅 펫을 고양이, 강아지, 물고기로 바꾸거나 털 색, 귀, 꼬리, 머리털, 무늬, 눈, 목걸이, 체형, 지느러미, 이름을 바꾸고 싶을 때 사용합니다.",
+      "description": "플러그인 상세에서 고양이, 강아지, 물고기, 도마뱀 중 하나를 골라 꾸미고 이름을 정한 뒤 지원되는 채팅 입력창에 곁에 둘 수 있습니다.",
+      "whenToUse": "채팅 펫을 고양이, 강아지, 물고기, 도마뱀으로 바꾸거나 털 색, 몸 색, 귀, 꼬리, 머리털, 무늬, 눈, 목걸이, 체형, 지느러미, 이름을 바꾸고 싶을 때 사용합니다.",
       "tools": {
         "pet_profile": {
-          "description": "이 인스턴스의 펫(고양이, 강아지 또는 물고기) 외형, 이름, 위치와 마지막 아침 기지개 날짜를 펫과 꾸미기 페이지용으로 읽고 저장합니다."
+          "description": "이 인스턴스의 펫(고양이, 강아지, 물고기 또는 도마뱀) 외형, 이름, 위치와 마지막 아침 기지개 날짜를 펫과 꾸미기 페이지용으로 읽고 저장합니다."
         }
       }
     }
@@ -880,7 +1085,8 @@
       "pets": [
         "Gato",
         "Perro",
-        "Pez"
+        "Pez",
+        "Lagartija"
       ],
       "dog": "Vista previa interactiva del perro",
       "ears": "Orejas",
@@ -976,15 +1182,55 @@
         "Grandes",
         "Pequeños",
         "Soñolientos"
-      ]
+      ],
+      "lizard": "Vista previa interactiva de la lagartija",
+      "skin": "Color del cuerpo",
+      "lizardPatterns": [
+        "Liso",
+        "Manchas",
+        "Bandas",
+        "Leopardo"
+      ],
+      "kind": "Especie",
+      "head": "Cabeza",
+      "back": "Lomo",
+      "belly": "Color de la barriga",
+      "lizardKinds": [
+        "Camaleón",
+        "Geco",
+        "Dragón barbudo"
+      ],
+      "lizardHeads": [
+        "Geco",
+        "Casco de camaleón",
+        "Barba de púas"
+      ],
+      "lizardEyes": [
+        "Pupila redonda",
+        "Pupila rasgada"
+      ],
+      "lizardBacks": [
+        "Liso",
+        "Púas",
+        "Cresta"
+      ],
+      "lizardTails": [
+        "Enroscada",
+        "Gordita",
+        "Larga"
+      ],
+      "pupil": "Pupilas",
+      "mark": "Color de las manchas",
+      "iris": "Color de los ojos",
+      "pupilColor": "Color de las pupilas"
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "Elige un gato, un perro o un pez, personalízalo y ponle nombre desde los detalles del complemento, y mantenlo junto a los compositores de chat compatibles.",
-      "whenToUse": "Úsalo cuando alguien quiera cambiar la mascota del chat entre gato, perro y pez, o su pelaje, orejas, cola, pelo, patrón, ojos, collar, cuerpo, aletas o nombre.",
+      "description": "Elige un gato, un perro, un pez o una lagartija, personalízalo y ponle nombre desde los detalles del complemento, y mantenlo junto a los compositores de chat compatibles.",
+      "whenToUse": "Úsalo cuando alguien quiera cambiar la mascota del chat entre gato, perro, pez y lagartija, o su pelaje, color, orejas, cola, pelo, patrón, ojos, collar, cuerpo, aletas o nombre.",
       "tools": {
         "pet_profile": {
-          "description": "Lee o guarda la mascota (gato, perro o pez) de esta instancia, su aspecto, nombre y posición, y la fecha de su último estiramiento matutino para la mascota y el vestidor."
+          "description": "Lee o guarda la mascota (gato, perro, pez o lagartija) de esta instancia, su aspecto, nombre y posición, y la fecha de su último estiramiento matutino para la mascota y el vestidor."
         }
       }
     }
@@ -1045,7 +1291,8 @@
       "pets": [
         "Chat",
         "Chien",
-        "Poisson"
+        "Poisson",
+        "Lézard"
       ],
       "dog": "Aperçu interactif du chien",
       "ears": "Oreilles",
@@ -1141,15 +1388,55 @@
         "Grands",
         "Petits",
         "Endormis"
-      ]
+      ],
+      "lizard": "Aperçu interactif du lézard",
+      "skin": "Couleur du corps",
+      "lizardPatterns": [
+        "Uni",
+        "Taches",
+        "Bandes",
+        "Léopard"
+      ],
+      "kind": "Espèce",
+      "head": "Tête",
+      "back": "Dos",
+      "belly": "Couleur du ventre",
+      "lizardKinds": [
+        "Caméléon",
+        "Gecko",
+        "Pogona"
+      ],
+      "lizardHeads": [
+        "Gecko",
+        "Casque de caméléon",
+        "Barbe à piquants"
+      ],
+      "lizardEyes": [
+        "Pupille ronde",
+        "Pupille fendue"
+      ],
+      "lizardBacks": [
+        "Lisse",
+        "Piquants",
+        "Crête"
+      ],
+      "lizardTails": [
+        "Enroulée",
+        "Dodue",
+        "Longue"
+      ],
+      "pupil": "Pupilles",
+      "mark": "Couleur des taches",
+      "iris": "Couleur des yeux",
+      "pupilColor": "Couleur des pupilles"
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "Choisissez un chat, un chien ou un poisson, personnalisez-le et nommez-le dans les détails du plugin, puis gardez-le près des compositeurs de chat compatibles.",
-      "whenToUse": "À utiliser pour passer du chat au chien ou au poisson, ou modifier le pelage, les oreilles, la queue, les poils, le motif, les yeux, le collier, le corps, les nageoires ou le nom de l’animal.",
+      "description": "Choisissez un chat, un chien, un poisson ou un lézard, personnalisez-le et nommez-le dans les détails du plugin, puis gardez-le près des compositeurs de chat compatibles.",
+      "whenToUse": "À utiliser pour passer du chat au chien, au poisson ou au lézard, ou modifier le pelage, la couleur, les oreilles, la queue, les poils, le motif, les yeux, le collier, le corps, les nageoires ou le nom de l’animal.",
       "tools": {
         "pet_profile": {
-          "description": "Lire ou enregistrer l’animal (chat, chien ou poisson) de cette instance, son apparence, son nom, sa position et la date de son dernier étirement matinal pour l’animal et la garde-robe."
+          "description": "Lire ou enregistrer l’animal (chat, chien, poisson ou lézard) de cette instance, son apparence, son nom, sa position et la date de son dernier étirement matinal pour l’animal et la garde-robe."
         }
       }
     }
@@ -1210,7 +1497,8 @@
       "pets": [
         "Katze",
         "Hund",
-        "Fisch"
+        "Fisch",
+        "Echse"
       ],
       "dog": "Interaktive Hundevorschau",
       "ears": "Ohren",
@@ -1306,15 +1594,55 @@
         "Groß",
         "Klein",
         "Verschlafen"
-      ]
+      ],
+      "lizard": "Interaktive Echsenvorschau",
+      "skin": "Körperfarbe",
+      "lizardPatterns": [
+        "Einfarbig",
+        "Flecken",
+        "Ringe",
+        "Leopard"
+      ],
+      "kind": "Art",
+      "head": "Kopf",
+      "back": "Rücken",
+      "belly": "Bauchfarbe",
+      "lizardKinds": [
+        "Chamäleon",
+        "Gecko",
+        "Bartagame"
+      ],
+      "lizardHeads": [
+        "Gecko",
+        "Chamäleon-Helm",
+        "Stachelbart"
+      ],
+      "lizardEyes": [
+        "Runde Pupille",
+        "Schlitzpupille"
+      ],
+      "lizardBacks": [
+        "Glatt",
+        "Stacheln",
+        "Kamm"
+      ],
+      "lizardTails": [
+        "Eingerollt",
+        "Dick",
+        "Lang"
+      ],
+      "pupil": "Pupillen",
+      "mark": "Farbe der Zeichnung",
+      "iris": "Augenfarbe",
+      "pupilColor": "Pupillenfarbe"
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "Wähle Katze, Hund oder Fisch, gestalte und benenne dein Haustier in den Plugin-Details und zeige es in unterstützten Chat-Eingabefeldern.",
-      "whenToUse": "Verwende es, wenn das Chat-Haustier zwischen Katze, Hund und Fisch gewechselt oder Fellfarbe, Ohren, Schwanz, Haare, Muster, Augen, Halsband, Körperform, Flossen oder Name geändert werden sollen.",
+      "description": "Wähle Katze, Hund, Fisch oder Echse, gestalte und benenne dein Haustier in den Plugin-Details und zeige es in unterstützten Chat-Eingabefeldern.",
+      "whenToUse": "Verwende es, wenn das Chat-Haustier zwischen Katze, Hund, Fisch und Echse gewechselt oder Fellfarbe, Hautfarbe, Ohren, Schwanz, Haare, Muster, Augen, Halsband, Körperform, Flossen oder Name geändert werden sollen.",
       "tools": {
         "pet_profile": {
-          "description": "Liest oder speichert das Haustier (Katze, Hund oder Fisch) dieser Instanz, sein Aussehen, seinen Namen und seine Position sowie das Datum seines letzten morgendlichen Streckens für Haustier und Garderobe."
+          "description": "Liest oder speichert das Haustier (Katze, Hund, Fisch oder Echse) dieser Instanz, sein Aussehen, seinen Namen und seine Position sowie das Datum seines letzten morgendlichen Streckens für Haustier und Garderobe."
         }
       }
     }
@@ -1375,7 +1703,8 @@
       "pets": [
         "Gato",
         "Cão",
-        "Peixe"
+        "Peixe",
+        "Lagartixa"
       ],
       "dog": "Pré-visualização interativa do cão",
       "ears": "Orelhas",
@@ -1471,15 +1800,55 @@
         "Grandes",
         "Pequenos",
         "Sonolentos"
-      ]
+      ],
+      "lizard": "Pré-visualização interativa da lagartixa",
+      "skin": "Cor do corpo",
+      "lizardPatterns": [
+        "Liso",
+        "Manchas",
+        "Riscas",
+        "Leopardo"
+      ],
+      "kind": "Espécie",
+      "head": "Cabeça",
+      "back": "Dorso",
+      "belly": "Cor da barriga",
+      "lizardKinds": [
+        "Camaleão",
+        "Osga",
+        "Dragão-barbudo"
+      ],
+      "lizardHeads": [
+        "Osga",
+        "Capacete de camaleão",
+        "Barba de espinhos"
+      ],
+      "lizardEyes": [
+        "Pupila redonda",
+        "Pupila em fenda"
+      ],
+      "lizardBacks": [
+        "Liso",
+        "Espinhos",
+        "Crista"
+      ],
+      "lizardTails": [
+        "Enrolada",
+        "Gorducha",
+        "Comprida"
+      ],
+      "pupil": "Pupilas",
+      "mark": "Cor das manchas",
+      "iris": "Cor dos olhos",
+      "pupilColor": "Cor das pupilas"
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "Escolha um gato, um cão ou um peixe, personalize-o e dê-lhe um nome nos detalhes do plugin e mantenha-o junto aos compositores de chat compatíveis.",
-      "whenToUse": "Use quando quiser trocar o animal do chat entre gato, cão e peixe, ou alterar a pelagem, as orelhas, a cauda, o pelo, o padrão, os olhos, a coleira, o corpo, as barbatanas ou o nome.",
+      "description": "Escolha um gato, um cão, um peixe ou uma lagartixa, personalize-o e dê-lhe um nome nos detalhes do plugin e mantenha-o junto aos compositores de chat compatíveis.",
+      "whenToUse": "Use quando quiser trocar o animal do chat entre gato, cão, peixe e lagartixa, ou alterar a pelagem, a cor, as orelhas, a cauda, o pelo, o padrão, os olhos, a coleira, o corpo, as barbatanas ou o nome.",
       "tools": {
         "pet_profile": {
-          "description": "Lê ou guarda o animal (gato, cão ou peixe) desta instância, o aspeto, o nome, a posição e a data do último espreguiçar matinal para o animal e o guarda-roupa."
+          "description": "Lê ou guarda o animal (gato, cão, peixe ou lagartixa) desta instância, o aspeto, o nome, a posição e a data do último espreguiçar matinal para o animal e o guarda-roupa."
         }
       }
     }
@@ -1540,7 +1909,8 @@
       "pets": [
         "Gato",
         "Cachorro",
-        "Peixe"
+        "Peixe",
+        "Lagartixa"
       ],
       "dog": "Prévia interativa do cachorro",
       "ears": "Orelhas",
@@ -1636,15 +2006,55 @@
         "Grandes",
         "Pequenos",
         "Sonolentos"
-      ]
+      ],
+      "lizard": "Prévia interativa da lagartixa",
+      "skin": "Cor do corpo",
+      "lizardPatterns": [
+        "Liso",
+        "Manchas",
+        "Listras",
+        "Leopardo"
+      ],
+      "kind": "Espécie",
+      "head": "Cabeça",
+      "back": "Dorso",
+      "belly": "Cor da barriga",
+      "lizardKinds": [
+        "Camaleão",
+        "Lagartixa-leopardo",
+        "Dragão-barbudo"
+      ],
+      "lizardHeads": [
+        "Lagartixa",
+        "Capacete de camaleão",
+        "Barba de espinhos"
+      ],
+      "lizardEyes": [
+        "Pupila redonda",
+        "Pupila em fenda"
+      ],
+      "lizardBacks": [
+        "Liso",
+        "Espinhos",
+        "Crista"
+      ],
+      "lizardTails": [
+        "Enrolado",
+        "Gordinho",
+        "Comprido"
+      ],
+      "pupil": "Pupilas",
+      "mark": "Cor das manchas",
+      "iris": "Cor dos olhos",
+      "pupilColor": "Cor das pupilas"
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "Escolha um gato, um cachorro ou um peixe, personalize e dê um nome a ele nos detalhes do plugin e mantenha-o junto aos compositores de chat compatíveis.",
-      "whenToUse": "Use quando quiser trocar o pet do chat entre gato, cachorro e peixe, ou mudar a pelagem, as orelhas, o rabo, o pelo, o padrão, os olhos, a coleira, o corpo, as nadadeiras ou o nome.",
+      "description": "Escolha um gato, um cachorro, um peixe ou uma lagartixa, personalize e dê um nome a ele nos detalhes do plugin e mantenha-o junto aos compositores de chat compatíveis.",
+      "whenToUse": "Use quando quiser trocar o pet do chat entre gato, cachorro, peixe e lagartixa, ou mudar a pelagem, a cor, as orelhas, o rabo, o pelo, o padrão, os olhos, a coleira, o corpo, as nadadeiras ou o nome.",
       "tools": {
         "pet_profile": {
-          "description": "Lê ou salva o pet (gato, cachorro ou peixe) desta instância, a aparência, o nome, a posição e a data da última espreguiçada matinal para o pet e o guarda-roupa."
+          "description": "Lê ou salva o pet (gato, cachorro, peixe ou lagartixa) desta instância, a aparência, o nome, a posição e a data da última espreguiçada matinal para o pet e o guarda-roupa."
         }
       }
     }
@@ -1705,7 +2115,8 @@
       "pets": [
         "Kucing",
         "Anjing",
-        "Ikan"
+        "Ikan",
+        "Kadal"
       ],
       "dog": "Pratinjau anjing interaktif",
       "ears": "Telinga",
@@ -1801,15 +2212,55 @@
         "Besar",
         "Kecil",
         "Mengantuk"
-      ]
+      ],
+      "lizard": "Pratinjau kadal interaktif",
+      "skin": "Warna badan",
+      "lizardPatterns": [
+        "Polos",
+        "Bintik",
+        "Belang",
+        "Macan tutul"
+      ],
+      "kind": "Jenis",
+      "head": "Kepala",
+      "back": "Punggung",
+      "belly": "Warna perut",
+      "lizardKinds": [
+        "Bunglon",
+        "Tokek",
+        "Bearded dragon"
+      ],
+      "lizardHeads": [
+        "Tokek",
+        "Helm bunglon",
+        "Janggut duri"
+      ],
+      "lizardEyes": [
+        "Pupil bulat",
+        "Pupil celah"
+      ],
+      "lizardBacks": [
+        "Mulus",
+        "Duri",
+        "Jambul"
+      ],
+      "lizardTails": [
+        "Melingkar",
+        "Gemuk",
+        "Panjang"
+      ],
+      "pupil": "Pupil",
+      "mark": "Warna corak",
+      "iris": "Warna mata",
+      "pupilColor": "Warna pupil"
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "Pilih kucing, anjing, atau ikan, sesuaikan dan beri nama di detail plugin, lalu tampilkan di kolom chat yang didukung.",
-      "whenToUse": "Gunakan saat pengguna ingin mengganti peliharaan chat antara kucing, anjing, dan ikan, atau mengubah bulu, telinga, ekor, rambut, pola, mata, kalung, bentuk badan, sirip, atau nama.",
+      "description": "Pilih kucing, anjing, ikan, atau kadal, sesuaikan dan beri nama di detail plugin, lalu tampilkan di kolom chat yang didukung.",
+      "whenToUse": "Gunakan saat pengguna ingin mengganti peliharaan chat antara kucing, anjing, ikan, dan kadal, atau mengubah bulu, warna kulit, telinga, ekor, rambut, pola, mata, kalung, bentuk badan, sirip, atau nama.",
       "tools": {
         "pet_profile": {
-          "description": "Baca atau simpan peliharaan (kucing, anjing, atau ikan) pada instans ini, tampilan, nama, posisi, dan tanggal peregangan pagi terakhirnya untuk peliharaan dan halaman pakaian."
+          "description": "Baca atau simpan peliharaan (kucing, anjing, ikan, atau kadal) pada instans ini, tampilan, nama, posisi, dan tanggal peregangan pagi terakhirnya untuk peliharaan dan halaman pakaian."
         }
       }
     }

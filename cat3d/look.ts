@@ -6,6 +6,11 @@ import type { Look } from './gl.ts'
 export const rgb = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
 export const blend = (a: number[], b: number[], t: number) => a.map((v, i) => v + (b[i] - v) * t)
 
+/** The rim that sets a pet off from the chat, light or dark. */
+export function rims(dark: boolean) {
+  const [uRimA, uRimB, uRimC] = (dark ? ['#91c5e3', '#847888', '#efa397'] : ['#7891ad', '#5e555e', '#ac7b78']).map(rgb)
+  return { uRimA, uRimB, uRimC }
+}
 export function lookOf(cat: CatCoat, dark: boolean): Look {
   const fur = rgb(cat.fur), line = rgb(ink(cat.fur))
   const luminous = ink(cat.fur) === '#fbf9f4', calico = cat.pattern === 'calico'
@@ -14,7 +19,6 @@ export function lookOf(cat: CatCoat, dark: boolean): Look {
   const pads = rgb(contrast(cat.fur, '#e8838c') >= 2 ? '#e8838c' : luminous ? '#ffbfc5' : '#8e2849')
   const darkIris = contrast(cat.eyes, '#1c1b21') < 2.4
   const near = patched ? Math.min(contrast(patch, cat.eyes), contrast(charcoal, cat.eyes)) : contrast(cat.fur, cat.eyes)
-  const [uRimA, uRimB, uRimC] = (dark ? ['#91c5e3', '#847888', '#efa397'] : ['#7891ad', '#5e555e', '#ac7b78']).map(rgb)
   return {
     fur,
     coat: {
@@ -27,6 +31,6 @@ export function lookOf(cat: CatCoat, dark: boolean): Look {
       uEyeRim: near < 1.35 ? .84 : near < 2.6 ? .58 : 0, uGloss: darkIris ? 1 : 0,
       uShade: luminous ? .70 : .87, uSheen: luminous ? .045 : .02,
     },
-    edge: { uRimA, uRimB, uRimC, uLine: blend(fur, line, luminous ? .34 : .52) },
+    edge: { ...rims(dark), uLine: blend(fur, line, luminous ? .34 : .52) },
   }
 }

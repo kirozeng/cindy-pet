@@ -14,6 +14,12 @@ mascot.ts (from WinterMascot.tsx) and winterCatCarry.ts are adapted for
 the 3D pets, isolated events and placement. winterLure.ts adds a session
 reset. The 3D pets themselves are original to Cindy Pet.
 
+The lizard (cat3d/lizard.ts, cat3d/lizardShader.ts, cat3d/lizardClips.ts)
+is adapted from Little Lizard by Loopyla (https://github.com/Loopyla),
+contributed in kirozeng/cindy-pet#1 under the Apache License 2.0: its head,
+eyes, spike, proportions, poses, coiling tail, colours, shader, tongue and
+moves, moved onto the rig the cat and the dog share.
+
 The development-only reference/ directory includes the original sources
 listed in reference/SHA256SUMS, including components/markdown/useIsDarkMode.ts.
 For dependencies bundled in the Cindy Pet package see THIRD_PARTY_LICENSES.txt.

@@ -1,13 +1,13 @@
 // Fish: no legs and no neck, so a body of its own instead of the cat's skeleton. Same space and units as rig.ts:
 // +z is where the fish looks, +y up, the ledge at y 0. A single wave runs through it from the head to the tips of the fins.
-import { MAX_VERTS, STRIDE, type Face, type Fx, type Look } from './gl.ts'
+import { MAX_VERTS, STRIDE, sceneFs, type Face, type Fx, type Look } from './gl.ts'
 import { add, clamp, cross, smooth, unit, type V3 } from './math.ts'
 import { contrast } from '../coat.ts'
 import { blend, lookOf, rgb } from './look.ts'
 import { fishBodies, fishExtras, fishEyes, fishFins, fishPatterns, fishTails, initial, type Profile } from '../profile.ts'
 
-/** Opens its part of the shader in gl.ts. */
-export const FISH = '#define FISH\n'
+/** The shader in gl.ts with the part of the fish open. */
+export const FISH = sceneFs.replace('\n', '\n#define FISH\n')
 const BODY = 0, FIN = 2, EYE = 3, SPINE = 9, WHISKER = 10
 type Fin = {
   /** Where a ray starts, k running from the front of the root to its back. On the right side of the fish. */

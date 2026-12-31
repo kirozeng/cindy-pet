@@ -139,6 +139,20 @@ try {
   assert.deepEqual([sea.state.data.pet, sea.state.data.nickname, sea.state.data.fishName, sea.state.data.fishBody, sea.state.data.fishExtra, sea.state.data.fishColor], ['fish', 'Mai', '大蓝', 'whale', 'spout', '#4d6bfe'])
   await sea.page.reload(); await sea.page.waitForSelector('.seven'); assert.equal(await sea.page.inputValue('#nickname'), '大蓝')
   await sea.page.close(); console.log('fish OK')
+  // The lizard keeps its own name and clothes next to the others.
+  const third = await open({ data: { ...both.state.data, pet: 'cat' } }), select = name => third.page.getByRole('button', { name, exact: true }).click()
+  await select('小蜥蜴'); assert.equal(await third.page.inputValue('#nickname'), '')
+  await select('鬃狮蜥'); assert.deepEqual(await third.page.locator('.card[aria-pressed=true]').allTextContents(), ['鬃狮蜥', '鬃狮刺须', '圆瞳', '背刺', '长尖尾', '环纹', '不戴'])
+  for (const part of ['竖瞳', '豹纹', '铃铛', '斑纹颜色 #3b3f6e', '眼睛颜色 #77c6ff', '瞳孔颜色 #1f3566']) await select(part)
+  await third.page.waitForTimeout(150); assert.equal(await third.page.locator('canvas.still').count(), 18)
+  assert.deepEqual(await third.page.locator('.card[aria-pressed=true]').allTextContents(), ['鬃狮刺须', '竖瞳', '背刺', '长尖尾', '豹纹', '铃铛'])
+  await third.page.fill('#nickname', '阿绿'); await third.page.screenshot({ path: resolve(root, 'dist/cat3d/wardrobe-lizard.png') })
+  await third.page.locator('[type=submit]').click(); await third.page.waitForTimeout(300)
+  assert.deepEqual(['pet', 'lizardName', 'lizardHead', 'lizardEyes', 'lizardBack', 'lizardTail', 'lizardPattern', 'lizardSkin', 'lizardMark', 'lizardIris', 'lizardPupil', 'lizardCollar', 'dogName'].map(key => third.state.data[key]), ['lizard', '阿绿', 'dragon', 'slit', 'spikes', 'long', 'leopard', '#e8743a', '#3b3f6e', '#77c6ff', '#1f3566', 'bell', '豆豆'])
+  await select('小狗'); assert.equal(await third.page.inputValue('#nickname'), '豆豆')
+  await select('小蜥蜴'); assert.equal(await third.page.inputValue('#nickname'), '阿绿')
+  assert.equal(await third.page.locator('canvas.cat3d').count(), 1); assert.equal(await third.page.locator('[data-absent]').count(), 0)
+  await third.page.close(); console.log('lizard OK')
 
   // The graphics process restarts: the cat comes back in the coat of the draft, and new pictures can be drawn.
   const reset = await open()
@@ -188,7 +202,7 @@ try {
   console.log('view OK', await host.evaluate(() => window.size))
   await host.screenshot({ path: resolve(root, 'dist/cat3d/wardrobe-view.png') }); await host.close()
 
-  for (const locale of Object.keys(locales)) for (const [width, height, pet] of [[656, 620, 'cat'], [320, 900, 'cat'], [656, 620, 'dog'], [320, 900, 'dog'], [656, 620, 'fish'], [320, 900, 'fish']]) {
+  for (const locale of Object.keys(locales)) for (const [width, height, pet] of [[656, 620, 'cat'], [320, 900, 'cat'], [656, 620, 'dog'], [320, 900, 'dog'], [656, 620, 'fish'], [320, 900, 'fish'], [656, 620, 'lizard'], [320, 900, 'lizard']]) {
     const { page } = await open({ locale, width, height, data: { pet } })
     assert.equal(await page.locator('h1').textContent(), locales[locale].ui.pageTitle)
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), locale+' overflows')

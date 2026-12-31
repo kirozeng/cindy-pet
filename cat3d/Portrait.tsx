@@ -1,15 +1,15 @@
 import { useEffect, useRef } from 'react'
 import { collarOf, collars, type Profile } from '../profile.ts'
-import { bodyOf } from './dog.ts'
+import { bodyOf } from './animals.ts'
 import { moods } from './clips.ts'
 import { createFish, faceOf, FISH, jets, lookOfFish, outfitOf, paceOf, shapeOf, type Outfit } from './fish.ts'
-import { createRenderer, STRIDE, TILT_Y, TILT_Z } from './gl.ts'
+import { createRenderer, MAX_VERTS, STRIDE, TILT_Y, TILT_Z } from './gl.ts'
 import { DEG } from './math.ts'
 import { createRig, type Animal } from './rig.ts'
 
-// One hidden canvas draws every still picture and hands out copies. The pictures of two kinds of pets are never shown together.
-function createStudio(shader: Animal['shader']) {
-  const canvas = document.createElement('canvas'), renderer = createRenderer(canvas, shader), rigs = new Map<Animal, ReturnType<typeof createRig>>()
+// One hidden canvas draws every still picture and hands out copies. Pictures of two kinds of pet are never shown together.
+function createStudio(shader: string) {
+  const canvas = document.createElement('canvas'), renderer = createRenderer(canvas, shader), rigs = new Map<Animal, ReturnType<typeof createRig>>(), mesh = new Float32Array(MAX_VERTS*STRIDE)
   if (!renderer) return null
   /** Fish that only differ in colour share one. The latest few are kept, enough for every card on the page. */
   const fishes = new Map<string, ReturnType<ReturnType<typeof createFish>['build']>>()
@@ -31,10 +31,10 @@ function createStudio(shader: Animal['shader']) {
       const { width: w, height: h } = to, unit = Math.min(w/across, h/tall)
       const [wide, upper, lower, open, irisX, irisY] = animal.eye(moods.open), eye = [wide*1.12, upper*1.12, lower*1.12, open], iris = [0, 0, irisX*1.14, irisY*1.14]
       const face = { uLid: Float32Array.from([...eye, ...eye]), uIris: Float32Array.from([...iris, ...iris]), uArc: new Float32Array(2), uTongue: 0 }
-      const rig = rigs.get(animal) ?? createRig(animal)
+      const rig = rigs.get(animal) ?? createRig(animal, mesh)
       rigs.set(animal, rig)
       const head = { yaw: -9*DEG, pitch: 0, roll: 0, ears: [0, 0, 0, 0] }, extra = { collar: collars.indexOf(collarOf(pet)), bell: 0, bow: 0, scarf: 0, pads: [0, 0, 0, 0] }
-      const { mesh, verts, indices } = rig.build(animal.poses.sit, root, head, extra, 0, 0)
+      const { verts, indices } = rig.build(animal.poses.sit, root, head, extra, 0, 0)
       renderer.draw(mesh, verts, indices, animal.look(pet, dark), face, w, h, 1, unit, w/2-x*unit, h/2-y*unit, [], [])
       copy(to)
     },
@@ -50,7 +50,7 @@ function createStudio(shader: Animal['shader']) {
 }
 let studio: ReturnType<typeof createStudio> = null
 /** Opens again for another animal, or after the graphics process was reset. */
-function open({ shader }: Pick<Animal, 'shader'>) {
+function open(shader: string) {
   if (!studio || studio.lost || studio.shader !== shader) {
     studio?.close()
     try { studio = createStudio(shader) } catch { studio = null }
@@ -59,9 +59,9 @@ function open({ shader }: Pick<Animal, 'shader'>) {
 }
 
 export type Frame = [x: number, y: number, across: number, tall: number]
-export const frames = { whole: [6, 34, 104, 100], face: [1, 50, 84, 80], dog: [0, 56, 94, 84], tail: [2.5, 45.6, 104, 108], fish: [19, 0, 128, 112], whale: [21, 14, 148, 124], eyes: [-5, 2, 92, 78] } satisfies Record<string, Frame>
+export const frames = { whole: [6, 34, 104, 100], face: [1, 50, 84, 80], dog: [0, 56, 94, 84], tail: [2.5, 45.6, 104, 108], lizard: [4, 40, 104, 96], lizardFace: [2, 38, 76, 70], lizardBack: [16, 30, 78, 72], fish: [19, 0, 128, 112], whale: [21, 14, 148, 124], eyes: [-5, 2, 92, 78] } satisfies Record<string, Frame>
 
-/** A still of the cat, a dog or a fish. */
+/** A still of the cat, a dog, a fish or a lizard. */
 export function Portrait({ pet, dark, frame, spouts = false }: { pet: Profile, dark: boolean, frame: Frame, spouts?: boolean }) {
   // What it is called does not show.
   const ref = useRef<HTMLCanvasElement>(null), worn = JSON.stringify(pet, (key, value) => /name$/i.test(key) ? undefined : value)
@@ -71,9 +71,9 @@ export function Portrait({ pet, dark, frame, spouts = false }: { pet: Profile, d
       const dpr = window.devicePixelRatio || 1, w = Math.round(canvas.clientWidth*dpr), h = Math.round(canvas.clientHeight*dpr)
       if (!w || !h) return
       canvas.width = w; canvas.height = h
-      if (pet.pet === 'fish') return open({ shader: FISH })?.fish(canvas, outfitOf(pet), dark, frame, spouts)
+      if (pet.pet === 'fish') return open(FISH)?.fish(canvas, outfitOf(pet), dark, frame, spouts)
       const animal = bodyOf(pet)
-      open(animal)?.draw(canvas, animal, pet, dark, frame)
+      open(animal.shader)?.draw(canvas, animal, pet, dark, frame)
     }
     const observer = new ResizeObserver(draw) // also reports once at the start
     observer.observe(canvas)

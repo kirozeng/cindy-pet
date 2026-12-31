@@ -68,10 +68,10 @@ try {
   const solid = { left: was.left, flat: undefined, solid: coat.tabby, fur: '82c7a9' }
   if (was.flat) assert.equal(was.flat, 'tabby'); else assert.deepEqual(was, solid)
   assert.deepEqual(now, solid)
-  // The new fields only have their defaults, and nothing asks for a dog.
+  // The new fields only have their defaults, and nothing asks for another pet.
   const get = async plugin => JSON.parse(JSON.stringify((await plugin.call({ operation: 'get' })).result.structuredContent.state))
   const { value: { pet, dogName, dogEars, dogTail, dogHair, dogPattern, dogFur, dogAccent, dogCollar, ...others }, ...rest } = await get(after)
-  const value = Object.fromEntries(Object.entries(others).filter(([key]) => !key.startsWith('fish'))), known = await get(before)
+  const value = Object.fromEntries(Object.entries(others).filter(([key]) => !/^(fish|lizard)/.test(key))), known = await get(before)
   known.value = Object.fromEntries(Object.entries(known.value).filter(([key]) => key in value))
   assert.deepEqual({ value, ...rest }, known); assert.deepEqual([pet, dogName], ['cat', ''])
   await after.settings()
@@ -100,6 +100,8 @@ try {
   assert.deepEqual(await before.chat(), was)
   assert.equal((await after.call({ operation: 'update', patch: { pet: 'dog' } })).ok, true); assert.equal(kv.pet, 'dog')
   assert.equal((await after.call({ operation: 'update', patch: { pet: 'bird' } })).ok, false); assert.equal((await after.call({ operation: 'update', patch: { dogPattern: 'plaid' } })).ok, false); assert.equal((await after.call({ operation: 'update', patch: { fishBody: 'shark' } })).ok, false)
+  assert.equal((await after.call({ operation: 'update', patch: { pet: 'lizard', lizardHead: 'gecko', lizardSkin: '#6d79bd' } })).ok, true); assert.deepEqual([kv.pet, kv.lizardHead, kv.lizardSkin], ['lizard', 'gecko', '#6d79bd'])
+  assert.equal((await after.call({ operation: 'update', patch: { lizardHead: 'iguana' } })).ok, false)
   assert.deepEqual(errors, [])
   console.log('PASS upgrade', JSON.stringify(saved), JSON.stringify(now))
 } finally { await browser.close() }
