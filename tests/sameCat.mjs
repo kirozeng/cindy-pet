@@ -1,9 +1,10 @@
 // Is the cat still the same cat? Two builds of the chat page get the same events, clock and
 // random numbers. Every pixel of every frame they paint must agree.
-// node tests/sameCat.mjs <pet.html of the other build> [seed], with PET=dog or PET=lizard for the others
+// node tests/sameCat.mjs <pet.html of the other build> [seed], with PET=dog, PET=fish or PET=lizard for the others
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { lab, pages } from './cat3dLab.mjs'
+import { species, wornBy } from '../cat3d/fish.ts'
 
 const [other, seed = '1'] = process.argv.slice(2)
 const record = `<script>{
@@ -47,7 +48,8 @@ const lists = {
   dog: { dogEars: 'dogEars', dogTail: 'dogTails', dogHair: 'dogHairs', dogPattern: 'dogPatterns', dogFur: 'dogFurs', dogAccent: 'dogAccents', dogCollar: 'collars' },
   lizard: { lizardHead: 'lizardHeads', lizardEyes: 'lizardEyes', lizardBack: 'lizardBacks', lizardTail: 'lizardTails', lizardPattern: 'lizardPatterns', lizardSkin: 'lizardSkins', lizardBelly: 'lizardBellies', lizardMark: 'lizardMarks', lizardIris: 'lizardIrises', lizardPupil: 'lizardPupils', lizardCollar: 'collars' },
 }
-const pet = process.env.PET, presets = lists[pet] ? Array.from({ length: 5 }, (_, i) => ({ pet, ...Object.fromEntries(Object.entries(lists[pet]).map(([key, list], n) => [key, profiles[list][(pet === 'dog' ? i : i + n*(i > 2)) % profiles[list].length]])) })) : profiles.presets
+const fish = Object.values(species).map(outfit => ({ pet: 'fish', ...wornBy(outfit) }))
+const pet = process.env.PET, presets = pet === 'fish' ? fish : lists[pet] ? Array.from({ length: 5 }, (_, i) => ({ pet, ...Object.fromEntries(Object.entries(lists[pet]).map(([key, list], n) => [key, profiles[list][(pet === 'dog' ? i : i + n*(i > 2)) % profiles[list].length]])) })) : profiles.presets
 const night = Number(seed) % 2 === 1, cells = presets.flatMap((profile, i) => ['other', '3d'].map(kind => ({ kind, profile, dark: i % 2 === (night ? 1 : 0) })))
 const l = await lab(cells, { columns: 4 }), { all, inside, page } = l
 const settle = () => page.waitForTimeout(12), pass = async ms => {

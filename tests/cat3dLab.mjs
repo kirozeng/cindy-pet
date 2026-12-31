@@ -37,7 +37,8 @@ export async function lab(cells, { columns = 4, cell = 88, dpr = 2, headless = t
     })
     window.cells_ = cells; window.calls = []; window.posts = cells.map(() => []); window.shown = cells.map(() => [])
     window.state = cells.map(() => ({ left: 100, lift: 0 }))
-    window.send = (i, event) => frames[i].contentWindow.postMessage({ type: 'cindy:composer-pet', version: 1, event }, '*')
+    const last = cells.map(() => ({}))
+    window.send = (i, event) => { if (event.kind === 'layout') last[i] = event; if (event.kind === 'activity') last[i].activity = event.state; frames[i].contentWindow.postMessage({ type: 'cindy:composer-pet', version: 1, event }, '*') }
     window.layout = (i, more = {}) => window.send(i, { kind: 'layout', width: 88, height: 84, left: 100, maxLeft: 600, minDragLeft: -200, maxDragLeft: 900, minLift: -40, maxLift: 500, overhang: 24, composerHeight: 100, activity: 'idle', reducedMotion: false, ...more })
     window.addEventListener('message', ({ source, data }) => {
       const i = frames.findIndex(f => f.contentWindow === source); if (i < 0) return
@@ -48,7 +49,11 @@ export async function lab(cells, { columns = 4, cell = 88, dpr = 2, headless = t
         if (operation === 'morning') c.morning = new Date().toDateString()
         reply({ content: [{ type: 'text', text: JSON.stringify({ state: { value: c.profile ?? {}, morning: c.morning } }) }] })
       }
-      else if (data.type === 'cindy:pet-visibility') window.shown[i].push(data.visible)
+      else if (data.type === 'cindy:pet-visibility') {
+        // Cindy sends a pet that shows itself again a layout.
+        if (data.visible && window.shown[i].at(-1) === false) window.send(i, { ...last[i], ...window.state[i] })
+        window.shown[i].push(data.visible)
+      }
       else if (data.type === 'cindy:pet-position') {
         window.posts[i].push({ at: performance.now(), ...data })
         const s = window.state[i]; s.left = data.left; s.lift = data.lift ?? 0

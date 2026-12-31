@@ -1,4 +1,4 @@
-// What the promo films have in common; the scenes are in cat.js and dog.js. The pets are the shipped chat page
+// What the promo films have in common; the scenes are in cat.js, dog.js and fish.js. The pets are the shipped chat page
 // in an iframe, driven by the same host messages as in Cindy. Time only passes when the renderer asks for it.
 const data = JSON.parse(document.getElementById('data').textContent), $ = q => document.querySelector(q)
 const copy = data.copy[data.film], lang = copy.lang

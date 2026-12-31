@@ -60,7 +60,8 @@ console.log('Cindy Pet', manifest.version, official)
 // 开发用的离线页面，不进包。
 await mkdir(resolve(dist, 'cat3d'), { recursive: true })
 await writeFile(resolve(dist, 'cat3d', 'wardrobe.html'), await page('preview.tsx'))
-// 猫狗并排的开发页，不进包。
-const { outputFiles: [{ text: pets }] } = await build({ entryPoints: [resolve(root, 'cat3d/pets.ts')], bundle: true, minify: true, format: 'iife', target: 'es2022', write: false })
-await writeFile(resolve(dist, 'cat3d', 'pets.html'), (await readFile(resolve(root, 'cat3d/pets.html'), 'utf8')).replace('__SCRIPT__', () => pets.replace(/<\/script/gi, '<\\/script')))
-
+// 开发页，不进包：猫狗并排，鱼和猫狗放在一起。
+for (const [entry, name] of [['pets', 'pets'], ['fishActs', 'fish']]) {
+  const { outputFiles: [{ text }] } = await build({ entryPoints: [resolve(root, `cat3d/${entry}.ts`)], bundle: true, minify: true, format: 'iife', target: 'es2022', write: false })
+  await writeFile(resolve(dist, 'cat3d', name + '.html'), (await readFile(resolve(root, `cat3d/${entry}.html`), 'utf8')).replace('__SCRIPT__', () => text.replace(/<\/script/gi, '<\\/script')))
+}

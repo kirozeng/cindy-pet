@@ -32,6 +32,7 @@
 .cards.two { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .cards.three { grid-template-columns:repeat(3,minmax(0,1fr)); }
 .cards:is(.whole,.five) { grid-template-columns:repeat(5,minmax(0,1fr)); }
+.cards.seven { grid-template-columns:repeat(7,minmax(0,1fr)); }
 .cards.eight { grid-template-columns:repeat(8,minmax(0,1fr)); }
 .card { position:relative; flex-direction:column; justify-content:flex-end; gap:0; height:76px; padding:0 0 5px; border-radius:10px; overflow:hidden; font-size:12px; line-height:16px; color:var(--muted); }
 .card > span:last-child { max-width:100%; padding:0 3px; overflow:hidden; text-overflow:ellipsis; }
@@ -48,8 +49,10 @@
 .irises .swatch:not(.picker)::after { content:''; width:7px; height:12px; border-radius:50%; background:#1c1b21; }
 
 @media(max-width:539px) {
-  .studio-page > header { margin-bottom:6px; }
+  /* Four pets do not fit next to every title. */
+  .studio-page > header { flex-wrap:wrap; margin-bottom:6px; }
+  .studio-page > header .options button { padding:0 9px; }
   .studio-page fieldset { grid-template-columns:minmax(0,1fr); gap:12px; } /* The host scrolls beyond 800px. */
-  .cards.eight { grid-template-columns:repeat(4,minmax(0,1fr)); }
-  .cards:is(.whole,.five,.eight) .card { font-size:11px; }
+  .cards:is(.seven,.eight) { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .cards:is(.whole,.five,.seven,.eight) .card { font-size:11px; }
 }

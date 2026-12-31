@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { ArrowUp, Plus, Shuffle } from 'lucide-react'
-import { collars, dogAccents, dogEars, dogFurs, dogHairs, dogPatterns, dogTails, fields, furs, initial, irises, lizardBacks, lizardBellies, lizardEyes, lizardHeads, lizardIrises, lizardKinds, lizardMarks, lizardPatterns, lizardPupils, lizardSkins, lizardTails, patterns, pets, presets, type CatCoat, type Profile } from '../profile.ts'
+import { collars, dogAccents, dogEars, dogFurs, dogHairs, dogPatterns, dogTails, fieldsOf, fishAccents, fishBodies, fishColors, fishExtras, fishEyes, fishFins, fishPatterns, fishTails, fishTrims, furs, initial, irises, lizardBacks, lizardBellies, lizardEyes, lizardHeads, lizardIrises, lizardKinds, lizardMarks, lizardPatterns, lizardPupils, lizardSkins, lizardTails, patterns, pets, presets, type CatCoat, type Profile } from '../profile.ts'
 import { sameAppearance } from '../profileSync.ts'
 import { copyFor } from '../locale.ts'
 import { useDark } from '../useDark.ts'
@@ -9,6 +9,7 @@ import type { Store } from '../bridge.ts'
 import type { LocaleCode } from '../locale.ts'
 import { Palette, SaveBar } from '../WardrobeParts.tsx'
 import { CollarIcon } from './CollarIcon.tsx'
+import { outfitOf, species, wornBy } from './fish.ts'
 import { Portrait, frames, type Frame } from './Portrait.tsx'
 import { Scene } from './Scene.tsx'
 import '../wardrobe.css'
@@ -19,23 +20,30 @@ const samples: CatCoat[] = [{ ...presets[0], fur: furs[1], eyes: irises[5] }, pr
 
 export type WardrobeProps = { store: Store, locale: LocaleCode, visible: boolean, preview?: boolean, detail?: 'local' | 'composer' }
 
+/** A whale needs more room than a fish, and so does what comes out of its top. */
+const swims = ({ fishBody, fishTail }: Partial<Profile>) => fishBody === 'whale' || fishTail === 'fluke' ? frames.whale : frames.fish
+const spouting = (pet: Partial<Profile>) => pet.fishExtra === 'spout' ? frames.whale : swims(pet)
+const eyed = (pet: Partial<Profile>) => swims(pet) === frames.whale ? frames.whale : frames.eyes
+
 /** The wardrobe of the 3D pets. Each of them keeps its own name and clothes. */
 export function Wardrobe({ store, locale, visible, preview = false, detail }: WardrobeProps) {
   const copy = copyFor(locale), dark = useDark()
   const wardrobe = useWardrobe(store, visible), { cat: pet, edit, locked } = wardrobe
   const colors = { locale, visible: visible && !locked, custom: copy.custom }
-  // Where this pet keeps what all of them have.
-  const dog = pet.pet === 'dog', lizard = pet.pet === 'lizard', { name, collar } = fields[pet.pet]
+  const dog = pet.pet === 'dog', fish = pet.pet === 'fish', lizard = pet.pet === 'lizard', { name, collar } = fieldsOf(pet.pet)
   const card = (key: string, label: string, picture: ReactNode, pressed: boolean, patch: Partial<Profile>) =>
     <button type="button" className="card" key={key} title={label} aria-pressed={pressed} onClick={() => edit(patch)}>
       {picture}<span>{label}</span>
     </button>
-  const still = (patch: Partial<Profile>, frame: Frame) => <Portrait pet={{ ...initial, pet: pet.pet, ...patch }} dark={dark} frame={frame}/>
-  // The cards of the dog and the lizard all show the one that is being put together, each with something else about it.
-  const { nickname: _, dogName: __, lizardName: ___, ...worn } = pet
-  type Part = 'dogEars' | 'dogTail' | 'dogPattern' | 'dogHair' | 'lizardHead' | 'lizardEyes' | 'lizardBack' | 'lizardTail' | 'lizardPattern'
-  const choice = <K extends Part>(key: K, kinds: readonly Profile[K][], names: string[], frame: Frame = frames.dog) =>
-    kinds.map((kind, i) => { const patch = { [key]: kind }; return card(kind, names[i], still({ ...worn, [collar]: 'none', ...patch }, frame), pet[key] === kind, patch) })
+  const still = (patch: Partial<Profile>, frame: Frame, spouts = false) => <Portrait pet={{ ...initial, pet: pet.pet, ...patch }} dark={dark} frame={frame} spouts={spouts}/>
+  // The cards of the dog, the fish and the lizard all show the one that is being put together, each with something else about it.
+  type Part = 'dogEars' | 'dogTail' | 'dogPattern' | 'dogHair' | 'fishBody' | 'fishEyes' | 'fishTail' | 'fishFin' | 'fishExtra' | 'fishPattern' | 'lizardHead' | 'lizardEyes' | 'lizardBack' | 'lizardTail' | 'lizardPattern'
+  const choice = <K extends Part>(key: K, kinds: readonly Profile[K][], names: string[], frame: Frame | ((pet: Profile) => Frame) = frames.dog) =>
+    kinds.map((kind, i) => {
+      const patch = { [key]: kind }, shown = { ...pet, ...collar && { [collar]: 'none' }, ...patch } as Profile
+      return card(kind, names[i], still(shown, typeof frame === 'function' ? frame(shown) : frame, key === 'fishExtra'), pet[key] === kind, patch)
+    })
+  const kin = Object.values(species).map(wornBy), own = JSON.stringify(wornBy(outfitOf(pet)))
   const kinds = Object.keys(lizardKinds) as (keyof typeof lizardKinds)[]
   const isKind = (kind: Partial<Profile>) => Object.entries(kind).every(([key, value]) => pet[key as keyof Profile] === value)
   const shuffle = <button type="button" className="dice" onClick={wardrobe.shuffle}><Shuffle size={13}/>{copy.random}</button>
@@ -56,7 +64,20 @@ export function Wardrobe({ store, locale, visible, preview = false, detail }: Wa
         </label>
       </div>
       <fieldset disabled={locked}>
-        {dog ? <>
+        {fish ? <>
+          <section><header><h2>{copy.choose}</h2>{shuffle}</header><div className="cards seven" role="group" aria-label={copy.choose}>
+            {kin.map((patch, i) => card(copy.fishPresets[i], copy.fishPresets[i], still(patch, spouting(patch), true), JSON.stringify(patch) === own, patch))}
+          </div></section>
+          <section className="wide"><h2>{copy.shape}</h2><div className="cards five" role="group" aria-label={copy.shape}>{choice('fishBody', fishBodies, copy.shapes, swims)}</div></section>
+          <section className="wide"><h2>{copy.eyes}</h2><div className="cards three" role="group" aria-label={copy.eyes}>{choice('fishEyes', fishEyes, copy.fishEyes, eyed)}</div></section>
+          <section className="wide"><h2>{copy.tail}</h2><div className="cards five" role="group" aria-label={copy.tail}>{choice('fishTail', fishTails, copy.fishTails, swims)}</div></section>
+          <section className="wide"><h2>{copy.fin}</h2><div className="cards five" role="group" aria-label={copy.fin}>{choice('fishFin', fishFins, copy.fins, swims)}</div></section>
+          <section className="wide"><h2>{copy.extra}</h2><div className="cards" role="group" aria-label={copy.extra}>{choice('fishExtra', fishExtras, copy.extras, spouting)}</div></section>
+          <section className="wide"><h2>{copy.pattern}</h2><div className="cards eight" role="group" aria-label={copy.pattern}>{choice('fishPattern', fishPatterns, copy.fishPatterns, swims)}</div></section>
+          <section><h2>{copy.bodyColor}</h2><Palette {...colors} label={copy.bodyColor} values={fishColors} current={pet.fishColor} select={fishColor => edit({ fishColor })}/></section>
+          <section><h2>{copy.marks}</h2><Palette {...colors} label={copy.marks} values={fishAccents} current={pet.fishAccent} select={fishAccent => edit({ fishAccent })}/></section>
+          <section><h2>{copy.edges}</h2><Palette {...colors} label={copy.edges} values={fishTrims} current={pet.fishTrim} select={fishTrim => edit({ fishTrim })}/></section>
+        </> : dog ? <>
           <section><header><h2>{copy.ears}</h2>{shuffle}</header><div className="cards eight" role="group" aria-label={copy.ears}>{choice('dogEars', dogEars, copy.earKinds)}</div></section>
           <section className="wide"><h2>{copy.tail}</h2><div className="cards five" role="group" aria-label={copy.tail}>{choice('dogTail', dogTails, copy.tails, frames.tail)}</div></section>
           <section className="wide"><h2>{copy.pattern}</h2><div className="cards eight" role="group" aria-label={copy.pattern}>{choice('dogPattern', dogPatterns, copy.dogPatterns)}</div></section>
@@ -65,7 +86,7 @@ export function Wardrobe({ store, locale, visible, preview = false, detail }: Wa
           <section><h2>{copy.hair}</h2><div className="cards three" role="group" aria-label={copy.hair}>{choice('dogHair', dogHairs, copy.hairs)}</div></section>
         </> : lizard ? <>
           <section><header><h2>{copy.kind}</h2>{shuffle}</header><div className="cards three" role="group" aria-label={copy.kind}>
-            {kinds.map((kind, i) => card(kind, copy.lizardKinds[i], still({ ...worn, ...lizardKinds[kind], lizardCollar: 'none' }, frames.lizard), isKind(lizardKinds[kind]), lizardKinds[kind]))}
+            {kinds.map((kind, i) => card(kind, copy.lizardKinds[i], still({ ...pet, ...lizardKinds[kind], lizardCollar: 'none' }, frames.lizard), isKind(lizardKinds[kind]), lizardKinds[kind]))}
           </div></section>
           <section><h2>{copy.head}</h2><div className="cards three" role="group" aria-label={copy.head}>{choice('lizardHead', lizardHeads, copy.lizardHeads, frames.lizardFace)}</div></section>
           <section><h2>{copy.pupil}</h2><div className="cards two" role="group" aria-label={copy.pupil}>{choice('lizardEyes', lizardEyes, copy.lizardEyes, frames.lizardFace)}</div></section>
@@ -88,9 +109,9 @@ export function Wardrobe({ store, locale, visible, preview = false, detail }: Wa
             {patterns.map((pattern, i) => card(pattern, copy.patterns[i], still(samples[i], frames.face), pet.pattern === pattern, { pattern }))}
           </div></section>
         </>}
-        <section><h2>{copy.collar}</h2><div className="cards" role="group" aria-label={copy.collar}>
+        {collar && <section><h2>{copy.collar}</h2><div className="cards" role="group" aria-label={copy.collar}>
           {collars.map((kind, i) => card(kind, copy.collars[i], <CollarIcon collar={kind}/>, pet[collar] === kind, { [collar]: kind }))}
-        </div></section>
+        </div></section>}
       </fieldset>
     </form>
     <SaveBar wardrobe={wardrobe} copy={copy} visible={visible} preview={preview} detail={detail}/>

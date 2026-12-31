@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { lab } from './cat3dLab.mjs'
 
-// PET=dog asks the same of the dog, PET=lizard of the lizard.
+// PET=dog asks the same of the dog, PET=lizard of the lizard, PET=fish of the fish. That last one swims at 24 pictures a second, by turns with a rest while it waits, and takes two rounds for a big party.
 const pet = process.env.PET ?? 'cat'
 async function cat(first = {}, { reduced = false } = {}) {
   const l = await lab([{ profile: { pet, collar: 'bell' } }], { columns: 1, live: true, clock: true }), { pass, page, send, inside } = l
@@ -26,7 +26,7 @@ async function cat(first = {}, { reduced = false } = {}) {
     async drop() { await self.at('up', 19, 20, { left: 140, lift: 90 }); await pass(2600) },
     end: async () => { assert.deepEqual([l.errors, l.noise], [[], []]); await l.browser.close() } }
   // Opened again with the task in some state already, the way a switch of chats does it.
-  if (first.activity || reduced) { await show(false); await show(true); await layout(first); await pass(900) }
+  if (first.activity || reduced) { await show(false); await layout(first); await show(true); await pass(900) }
   await self.seen()
   return self
 }
@@ -59,7 +59,7 @@ const cases = {
         let t = 0; while (t < 8000 && await c.inside(0, () => ['done', 'triumph'].includes(document.querySelector('.winter-mascot').dataset.reaction))) { await c.pass(50); t += 50 }
         long[name].push(t); await c.end() }
     }
-    console.log('     ', JSON.stringify(long)); assert(Math.min(...long.triumph) > Math.max(...long.done)); assert(Math.max(...long.triumph) < 6000)
+    console.log('     ', JSON.stringify(long)); assert(Math.min(...long.triumph) > Math.max(...long.done)); assert(Math.max(...long.triumph) < (pet === 'fish' ? 6600 : 6000))
   },
   async 'waiting for you is not work'() {
     const c = await cat()
@@ -91,7 +91,7 @@ const cases = {
   async 'while the page was hidden'() {
     const c = await cat(); await c.is('running'); await c.pass(20000)
     for (const [activity, stance] of [['idle', ''], ['running', 'running'], ['waiting', 'waiting'], ['failed', 'failed'], ['idle', '']]) {
-      await c.show(false); await c.seen(); await c.skip(5000); await c.show(true); await c.layout({ activity }); await c.pass(2000)
+      await c.show(false); await c.seen(); await c.skip(5000); await c.layout({ activity }); await c.show(true); await c.pass(2000)
       assert.deepEqual((await c.seen()).filter(n => [...parties, 'knock', 'begin'].includes(n)), [], activity); assert.equal(await c.stance(), stance)
     }
     await c.end()
@@ -146,7 +146,7 @@ const cases = {
       await c.inside(0, () => { Math.random = () => .5 }); await c.is(state); await c.pass(4500); const from = await c.draws(); await c.pass(12000); const n = await c.draws()-from
       // The dog wags once in that time, 96 frames, and blinks up to three times, 18 frames each. The lizard rolls its tail out
       // and back and tastes the air once while it works, about 130 frames. More would mean that it does not come to rest.
-      console.log('     ', state, n, 'frames in 12 s'); assert(n < (pet === 'dog' ? 96+3*18+5 : pet === 'lizard' ? 130+3*18+5 : 90), state+' draws '+n)
+      console.log('     ', state, n, 'frames in 12 s'); assert(n < (pet === 'fish' ? state === 'waiting' ? 170 : 12*24+20 : pet === 'dog' ? 96+3*18+5 : pet === 'lizard' ? 130+3*18+5 : 90), state+' draws '+n)
     }
     assert.equal(await c.posts(), posts, 'no position messages'); await c.end()
   },

@@ -28,7 +28,8 @@ export type Face = {
 /** A round-ended stroke next to the cat, a dot when both ends meet. */
 export type Fx = { uSeg: number[], uR: number, uSoft: number, uTint: number[] }
 
-const PITCH = 9 * Math.PI / 180, TILT_Y = Math.cos(PITCH), TILT_Z = Math.sin(PITCH)
+const PITCH = 9 * Math.PI / 180
+export const TILT_Y = Math.cos(PITCH), TILT_Z = Math.sin(PITCH)
 const sceneVs = `#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec3 aUv; layout(location=3) in vec2 aMat;
 uniform vec4 uView;
@@ -53,6 +54,9 @@ export const light = `
   float l = dot(n, normalize(vec3(-.42,.78,.52)));
   float lit = smoothstep(-.20,-.08,l);
   bool front = m==1 && vUv.z>4.;
+#ifdef FISH
+  if(m==0) lit = mix(lit, 1., .55*smoothstep(-2.,10.,vUv.z)); // hardly any shadow on the face, as on the others
+#endif
   col *= mix(front ? mix(1.,uShade,.35) : uShade, 1., lit);
   if(m<5 && !front) col += uSheen*smoothstep(.70,.86,l);
   float far = vDepth;
@@ -63,7 +67,7 @@ export const output = `
   oColor = vec4(col, 1.);
   oData = vec4(floor(d)/255., fract(d), m==1?1.:0., 1.);
 `
-/** The cat's scene shader, and with DOG defined the dog's. */
+/** The cat's scene shader, with DOG defined the dog's and with FISH the fish's. */
 export const sceneFs = `${head}
 #ifdef DOG
 uniform vec3 uPal[14];
@@ -255,9 +259,57 @@ vec3 eyes(vec3 col, vec3 p){
 #endif
   return col;
 }
+#ifdef FISH
+// Palette: 0 body, 1 markings, 2 edge of a band, 3 fins, 4 their tips, 5 eye, 6 pupil, 7 dark dots, 8 head, 9 spines, 10 whiskers.
+uniform vec4 uBand[3];  // middle, half its width, how far it bulges forward, width of its edge
+uniform vec2 uBelly, uMask; // where the belly ends and the head begins, and how the line runs
+uniform vec4 uDot[8];   // along and up as a part of the body, radius, 1 for a dark one
+uniform vec2 uHalf, uGaze; uniform vec3 uMouth; uniform float uBack, uOpen, uTip, uPleat, uLazy;
+uniform vec4 uFace; // closed eyes: 1 asleep, −1 laughing. Worry. How far the mouth is open. How much it smiles, below 0 it sulks
+vec3 fishBody(vec3 p){
+  vec3 c = mix(uPal[0], uPal[1], cover(p.y-uBelly.x-uBelly.y*p.z));
+  c = mix(c, uPal[1], cover(uBack-p.y));
+  c = mix(c, uPal[8], cover(uMask.x+uMask.y*p.y*p.y-p.z));
+  for(int i=0;i<8;i++) if(uDot[i].z>0.){
+    vec2 q = p.zy-uDot[i].xy*uHalf; float r = uDot[i].z*mix(uHalf.y, 20., .5);
+    c = mix(c, uDot[i].w>.5 ? uPal[7] : uPal[1], cover(length(q)-r-.10*r*sin(3.*atan(q.y,q.x)+float(i)*2.)));
+  }
+  for(int i=0;i<3;i++) if(uBand[i].y>0.){
+    float d = abs(p.z-uBand[i].x+uBand[i].z*p.y*p.y)-uBand[i].y;
+    c = mix(c, uPal[2], cover(d-uBand[i].w)); c = mix(c, uPal[1], cover(d));
+  }
+  // The folds under a whale's chin.
+  if(uPleat>0. && p.z>-.5*uHalf.x){
+    float fold_ = abs(fract(atan(p.x,-p.y)/.30)-.5)*.30*length(p.xy);
+    c = mix(c, c*vec3(.76,.80,.90), cover(fold_-.42)*cover(p.y-uBelly.x-uBelly.y*p.z+1.6)*smoothstep(-.42,-.2,p.z/uHalf.x)*uPleat);
+  }
+  if(p.z<=0.) return c;
+  float smile = length(vec2(max(0.,abs(p.x)-uMouth.y), p.y-uMouth.x-uMouth.z*uFace.w*min(p.x*p.x,max(16.,uMouth.y*uMouth.y))))-mix(.85,.45,uPleat);
+  c = mix(c, mix(c*vec3(.34,.27,.27), uPal[0]*.42, uPleat), cover(smile)*(1.-smoothstep(.1,.35,uFace.z)));
+  if(uFace.z<.06) return c;
+  vec2 o = (p.xy-vec2(0.,uMouth.x))/(vec2(4.6,5.)*uFace.z); float hole = (length(o)-1.)*4.*uFace.z;
+  return mix(mix(c, c*vec3(.55,.45,.45), cover(hole-1.1)), vec3(.36,.12,.15), cover(hole));
+}
+vec3 fishFin(vec3 p){ return mix(uPal[3], uPal[4], cover(uTip-p.x)); }
+// On the ball of the eye: x and y across it, z out of the head.
+vec3 fishEye(vec3 p, float side){
+  vec2 q = p.xy-uGaze;
+  vec3 c = mix(uPal[5], uPal[6], cover(length(q/vec2(.94,1.06))-.56));
+  float bow = (uFace.x<0. ? .62 : .34)*uFace.x*(1.-uOpen), lid = mix(-.05-.25*uFace.x, 1.3, uOpen) + bow*p.x*p.x;
+  lid = min(lid, mix(1.4, .42-.10*p.x*side-.50*p.x*p.x, uFace.y*smoothstep(0.,.5,uOpen))); // heavy, and drooping at both ends. A slant looks angry from the side
+  // Half asleep: a broad lid, lower at the back than at the nose.
+  if(uLazy>0.) lid = min(lid, mix(1.4, .22-.20*p.x*side-.16*p.x*p.x, smoothstep(0.,.5,uOpen)));
+  c = mix(c, uPal[8]*mix(.94,.88,uLazy), cover(lid-p.y));
+  if(uOpen<.99 || uFace.y>.01 || uLazy>0.) c = mix(mix(c, uPal[8]*.94, cover(p.y-lid)*(1.-smoothstep(0.,.35,uOpen))), uPal[8]*.30, cover(abs(p.y-lid)-.09));
+  return mix(c, uPal[8]*.78, cover(p.z-.24));
+}
+#endif
 void main(){
   vec3 n = normalize(vNor), col;
   int m = vMat;
+#ifdef FISH
+  col = m==0 ? fishBody(vUv) : m==2 ? fishFin(vUv) : m==3 ? fishEye(vUv, vDetail) : uPal[m];
+#else
   if(m==0) col = bodyCoat(vUv, uPal[0]);
 #ifdef DOG
   if(m==0) col = dogBody(vUv, col);
@@ -286,6 +338,7 @@ void main(){
     if(uPattern==4) col = uPal[4];
   }
   else { col = uPal[m]; if(m==7 && vDetail>.5) col = mix(col, vec3(.737,.894,.831), cover(abs(abs(vUv.x-.76)-.13)-.045)); }
+#endif
 ${light}#ifdef DOG
   if(m==12 && uTongue>1.99) col = lick(col, vUv.xy);
   if(m==12) far -= 5.; // the nose sits on the face without a contour, like the cat's
@@ -455,7 +508,7 @@ export function createRenderer(canvas: HTMLCanvasElement, shader: string) {
       gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND)
       gl.clear(gl.COLOR_BUFFER_BIT)
       gl.bindVertexArray(quadVao)
-      const strokes = (list: Fx[]) => { for (const stroke of list) { fx(view, stroke); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4) } }
+      const strokes = (list: Fx[]) => { fx(view); for (const stroke of list) { fx(stroke); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4) } }
       strokes(under)
       const rim = Math.max(1.55 * unit, 1.05)
       post({ uTexel: [1 / (w * ss), 1 / (h * ss)], uSs: ss, uRim: rim * ss, uLineWidth: 1.15 * unit * ss, uRimX: [(ox - 29 * unit) / w, (ox + 39 * unit) / w] })

@@ -68,10 +68,12 @@ try {
   const solid = { left: was.left, flat: undefined, solid: coat.tabby, fur: '82c7a9' }
   if (was.flat) assert.equal(was.flat, 'tabby'); else assert.deepEqual(was, solid)
   assert.deepEqual(now, solid)
-  // The new fields only have their defaults, and nothing asks for a dog or a lizard.
+  // The new fields only have their defaults, and nothing asks for another pet.
   const get = async plugin => JSON.parse(JSON.stringify((await plugin.call({ operation: 'get' })).result.structuredContent.state))
-  const { value: { pet, dogName, dogEars, dogTail, dogHair, dogPattern, dogFur, dogAccent, dogCollar, lizardName, lizardHead, lizardEyes, lizardBack, lizardTail, lizardPattern, lizardSkin, lizardBelly, lizardMark, lizardIris, lizardPupil, lizardCollar, ...value }, ...rest } = await get(after)
-  assert.deepEqual({ value, ...rest }, await get(before)); assert.deepEqual([pet, dogName, lizardName, lizardHead, lizardEyes, lizardBack, lizardTail, lizardPattern, lizardSkin, lizardBelly, lizardMark, lizardIris, lizardPupil, lizardCollar], ['cat', '', '', 'chameleon', 'round', 'crest', 'curl', 'plain', '#7ccfae', '#f3ead0', '#2f7d69', '#f0b45a', '#17151a', 'none'])
+  const { value: { pet, dogName, dogEars, dogTail, dogHair, dogPattern, dogFur, dogAccent, dogCollar, ...others }, ...rest } = await get(after)
+  const value = Object.fromEntries(Object.entries(others).filter(([key]) => !/^(fish|lizard)/.test(key))), known = await get(before)
+  known.value = Object.fromEntries(Object.entries(known.value).filter(([key]) => key in value))
+  assert.deepEqual({ value, ...rest }, known); assert.deepEqual([pet, dogName], ['cat', ''])
   await after.settings()
   assert.equal(await after.page.inputValue('#nickname'), 'Mai')
   assert.equal(await after.page.locator('.picker').first().getAttribute('data-color'), '#82c7a9')
@@ -87,10 +89,17 @@ try {
   assert.equal(there.left, was.left); assert.equal(there.fur, 'dc8a48')
   await after.settings(); await pick('小猫'); assert.equal(await page.inputValue('#nickname'), 'Mia'); await save()
   assert.deepEqual(kv, { ...saved, nickname: 'Mia', ...dog, pet: 'cat' }); assert.deepEqual(await after.chat(), solid)
+  // The same for the fish, a whale here.
+  await after.settings(); await pick('小鱼'); assert.equal(await page.inputValue('#nickname'), ''); await pick('蓝鲸'); await page.fill('#nickname', '大蓝'); await save()
+  const whale = { pet: 'fish', fishName: '大蓝', fishExtra: 'spout', fishBody: 'whale', fishTail: 'fluke', fishFin: 'none', fishAccent: '#fbf9f4', fishColor: '#4d6bfe', fishTrim: '#4d6bfe' }
+  assert.deepEqual(kv, { ...saved, nickname: 'Mia', ...dog, ...whale })
+  const afloat = await after.chat(); assert.equal(afloat.left, was.left); assert.equal(afloat.fur, '4d6bfe')
+  await after.settings(); await pick('小猫'); assert.equal(await page.inputValue('#nickname'), 'Mia'); await save()
+  assert.deepEqual(kv, { ...saved, nickname: 'Mia', ...dog, ...whale, pet: 'cat' }); assert.deepEqual(await after.chat(), solid)
   // The older version still finds its cat.
   assert.deepEqual(await before.chat(), was)
   assert.equal((await after.call({ operation: 'update', patch: { pet: 'dog' } })).ok, true); assert.equal(kv.pet, 'dog')
-  assert.equal((await after.call({ operation: 'update', patch: { pet: 'bird' } })).ok, false); assert.equal((await after.call({ operation: 'update', patch: { dogPattern: 'plaid' } })).ok, false)
+  assert.equal((await after.call({ operation: 'update', patch: { pet: 'bird' } })).ok, false); assert.equal((await after.call({ operation: 'update', patch: { dogPattern: 'plaid' } })).ok, false); assert.equal((await after.call({ operation: 'update', patch: { fishBody: 'shark' } })).ok, false)
   assert.equal((await after.call({ operation: 'update', patch: { pet: 'lizard', lizardHead: 'gecko', lizardSkin: '#6d79bd' } })).ok, true); assert.deepEqual([kv.pet, kv.lizardHead, kv.lizardSkin], ['lizard', 'gecko', '#6d79bd'])
   assert.equal((await after.call({ operation: 'update', patch: { lizardHead: 'iguana' } })).ok, false)
   assert.deepEqual(errors, [])

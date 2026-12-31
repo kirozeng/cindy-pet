@@ -1,6 +1,6 @@
 # Cindy Pet
 
-Cindy 聊天输入框上的 3D 宠物。现在有小猫、小狗和小蜥蜴，在插件详情的「装扮与取名」里换宠物、取名字、改样子。每只各自记住名字和装扮，来回换不会丢。
+Cindy 聊天输入框上的 3D 宠物。现在有小猫、小狗、小鱼（蓝鲸也在里面）和小蜥蜴，在插件详情的「装扮与取名」里换宠物、取名字、改样子。每只各自记住名字和装扮，来回换不会丢。
 
 这里是源码。发布用的包在 [cindy-official-plugins](https://github.com/makecindy/cindy-official-plugins) 的 `cindy-pet/`，由这里的 `npm run build` 生成到 `dist/official`，内容逐字节一致。想做一只新宠物，看下面的「做一只新宠物」。
 
@@ -16,7 +16,7 @@ npm test          # 类型、构建、宠物生命周期、装扮页和 11 种�
 | 目录 | 用途 |
 | --- | --- |
 | `dist/official` | 正式包，内容就是官方仓库的 `cindy-pet/`。清单语言只放官方仓库要求的四种，界面文案有 11 种。 |
-| `dist/cat3d` | 只供开发：猫狗并排的 `pets.html` 和装扮页离线预览 `wardrobe.html`。 |
+| `dist/cat3d` | 只供开发：猫狗并排的 `pets.html`、七种现成的鱼 `fish.html` 和装扮页离线预览 `wardrobe.html`。 |
 
 版本号和更新说明写在 `ghost.json`。
 
@@ -30,22 +30,22 @@ npm test          # 类型、构建、宠物生命周期、装扮页和 11 种�
 
 ## 代码在哪
 
-`cat3d/` 是宠物本身和装扮页，根目录是和宿主打交道的部分：`pet.tsx` 是聊天页入口，`mascot.ts` 管计时和手势，`winterCatCarry.ts` 管拎起和落地，`perch.ts` 管落点，`bridge.ts` 和 `composer-main.ts` 管读写数据，`profile.ts` 是保存的字段。装扮页的离线预览是 `dist/cat3d/wardrobe.html`。
+`cat3d/` 是宠物本身和装扮页，根目录是和宿主打交道的部分：`pet.tsx` 是聊天页入口，`mascot.ts` 管计时和手势，`winterCatCarry.ts` 管拎起和落地，`perch.ts` 管落点，`lease.ts` 让同时打开的几个聊天里只有一处显示宠物，`bridge.ts` 和 `composer-main.ts` 管读写数据，`profile.ts` 是保存的字段。装扮页的离线预览是 `dist/cat3d/wardrobe.html`。
 
 - `cat3d/bridge.ts` 给 `bridge.ts` 包一层，让宠物事件到 `pet.tsx` 为止，不再被 SDK 逐条校验。`cat3d/mascot.ts` 和 `cat3d/winterCatCarry.ts` 在根目录的计时和拖放上加一层监听，坐标和回传时序不变。
 - 聊天页不含 React，只有装扮页用它。`gl.ts` 是渲染器，描边只算宠物所在的那一块，`math.ts` 是向量和插值，`rig.ts` 是骨骼、姿势和网格，`clips.ts` 是动作节拍（`own` 标出猫只顾自己、不看鼠标的那一段），`party.ts` 是庆祝的随机变化，`stage.ts` 负责弹簧、视线和何时重绘。
 - 显卡进程重置或电脑睡眠会让 WebGL 上下文短暂丢失。期间动作、拖放和睡眠照常计时，恢复后接着画。3 秒后仍没恢复就换一张新画布。
 - 完全拿不到 WebGL2 时不显示猫，并发 `cindy:pet-visibility` 让宿主释放点击区。WebGL 回来后猫也会回来。装扮页收起展示区，名字和选项照常可改可存。
-- 猫狗共用骨架、弹簧、上色、项圈、调度和任务判断，不同的都在 `rig.ts` 的 `Animal` 里：身体尺寸、耳朵、尾巴、姿势（`poses`）和动作（`moves`）。`stage.ts` 只按 `Animal` 办事，每种宠物带一整份着色器（`shader`）：猫狗共用 `gl.ts` 里的 `sceneFs`，只在 `DOG` 处分开，小蜥蜴的在 `lizardShader.ts`，开头、光影和深度三段取自 `gl.ts`。`dog.ts` 是狗的身体、耳朵、头发、花纹和姿势，`dogClips.ts` 是动作，`dogTasks.ts` 是任务状态和庆祝。小狗由耳朵、尾巴、花纹、头发和两个颜色搭成，`dogAccent` 管耳朵、尾巴、蓬蓬头和花斑，呆毛跟头同色。`animals.ts` 的 `bodyOf` 按装扮给出身体，用到时才生成。加一种耳朵、尾巴、花纹或头发要改 `dog.ts`、`profile.ts` 和 `locales.json`。
+- 猫狗共用骨架、弹簧、上色、项圈、调度和任务判断，不同的都在 `rig.ts` 的 `Animal` 里：身体尺寸、耳朵、尾巴、姿势（`poses`）和动作（`moves`）。`stage.ts` 只按 `Animal` 办事，每种宠物带一整份着色器（`shader`）：猫狗共用 `gl.ts` 里的 `sceneFs`，只在 `DOG` 处分开（小鱼也用它，在 `FISH` 处分开），小蜥蜴的在 `lizardShader.ts`，开头、光影和深度三段取自 `gl.ts`。`dog.ts` 是狗的身体、耳朵、头发、花纹和姿势，`dogClips.ts` 是动作，`dogTasks.ts` 是任务状态和庆祝。小狗由耳朵、尾巴、花纹、头发和两个颜色搭成，`dogAccent` 管耳朵、尾巴、蓬蓬头和花斑，呆毛跟头同色。`animals.ts` 的 `bodyOf` 按装扮给出身体，用到时才生成。加一种耳朵、尾巴、花纹或头发要改 `dog.ts`、`profile.ts` 和 `locales.json`。
 - 小蜥蜴在 `lizard.ts`（头型、眼睛、背脊、尾巴、姿势、上色）、`lizardShader.ts`（皮肤、眼睛和嘴的着色器）和 `lizardClips.ts`（动作）。它像小狗一样由部件搭成：头型、瞳孔、背脊、尾巴、花纹，加上身体、肚皮、斑纹、眼睛、瞳孔五个颜色，`lizardOf` 按部件生成并缓存身体，`lizardKinds` 是变色龙、守宫、鬃狮蜥三套预设。尾巴有 18 个引导点、30 节，卷尾会卷起来（`tail.coils`）；手有三根脚趾（`hand`），手肘朝外撑（`elbow`），背上的刺沿脊椎一路排到尾巴（`ridge`），头上的刺和刺须在 `crown`；会吐舌头（从 `mouth` 伸出，动作里的 `flick`），两只眼睛能各看各的（`stray`），头跟着指针时先定住、再一下转过去（`darts`）。闲着时每隔 5 到 10 秒自己做点事（`moves.fidget`），每个品种有自己的习惯，有任务时立刻停下。猫和狗没有这些，画面不受影响。
-- [猫狗并排](dist/cat3d/pets.html) 可以直接打开，只供开发。`node tests/pets.mjs` 出动作总览、任务状态对照、搭配图和动图到 `dist/dog`。`node tests/dogs.mjs` 按 60 Hz 逐帧检查小狗的每个动作有没有跳帧、出框，结束后有没有回到原位，`node tests/lizards.mjs` 对三个品种和三种混搭的小蜥蜴做同样的检查，两者共用 `tests/deeds.mjs`。`node tests/sameCat.mjs <另一版的 pet.html> [种子]`（`PET=dog` 比小狗，`PET=lizard` 比小蜥蜴）让两版宠物收同样的操作，逐帧逐像素比较，改共用代码后用它确认小猫没变。
+- [猫狗并排](dist/cat3d/pets.html) 可以直接打开，只供开发。`node tests/pets.mjs` 出动作总览、任务状态对照、搭配图和动图到 `dist/dog`。`node tests/dogs.mjs` 按 60 Hz 逐帧检查小狗的每个动作有没有跳帧、出框，结束后有没有回到原位，`node tests/lizards.mjs` 对三个品种和三种混搭的小蜥蜴做同样的检查，两者共用 `tests/deeds.mjs`。`node tests/sameCat.mjs <另一版的 pet.html> [种子]`（`PET=dog` 比小狗，`PET=fish` 比小鱼，`PET=lizard` 比小蜥蜴）让两版宠物收同样的操作，逐帧逐像素比较，改共用代码后用它确认小猫没变。
 - `node tests/wardrobe3d.mjs` 检查 3D 装扮页的转圈、拎起、保存、上下文恢复、无 WebGL 和 11 种语言的排版。`node tests/picker.mjs` 检查取色面板。
-- `node tests/cat3d.mjs` 检查静止、隐藏、减弱动态、资源释放、无 WebGL，以及静坐、拎着、睡着时丢失再恢复。`node tests/actions3d.mjs` 用宿主事件逐个触发全部动作，检查每个都会开始、画出来并自己结束，后面加 `dog` 检查小狗。`PET=dog node tests/status3d.mjs` 用小狗走任务状态。`node tests/cat3dPerf.mjs` 对比猫、狗和小蜥蜴的帧数、CPU 和体积。隔离宿主测试加 `--absent` 检查拖动中丢失上下文，以及无 WebGL 时点击能否穿到聊天。
+- `node tests/cat3d.mjs` 检查静止、隐藏、减弱动态、资源释放、无 WebGL，以及静坐、拎着、睡着时丢失再恢复。`node tests/actions3d.mjs` 用宿主事件逐个触发全部动作，检查每个都会开始、画出来并自己结束，后面加 `dog` 检查小狗。`PET=dog node tests/status3d.mjs` 用小狗走任务状态，`PET=fish` 用小鱼，`PET=lizard` 用小蜥蜴。`node tests/cat3dPerf.mjs` 对比各宠物的帧数、CPU 和体积。隔离宿主测试加 `--absent` 检查拖动中丢失上下文，以及无 WebGL 时点击能否穿到聊天。
 - `node tests/upgrade.mjs <0.1.4 包目录>` 先用线上 0.1.4 保存装扮和落点，再用正式包读同一份数据，检查外观、名字和位置不变。
 
 ## 做一只新宠物
 
-小狗和小蜥蜴都是这样加进来的，照着它们做。所有宠物共用骨架、弹簧、上色、项圈、调度和任务判断，一只宠物自己的东西都在 `rig.ts` 的 `Animal` 里。
+小狗和小蜥蜴都是这样加进来的，照着它们做。没有腿和脖子的（像小鱼）用不上这副骨架，另写一个舞台，见「小鱼和蓝鲸」。有腿的宠物共用骨架、弹簧、上色、项圈、调度和任务判断，一只宠物自己的东西都在 `rig.ts` 的 `Animal` 里。
 
 1. **身体**：新建 `cat3d/<宠物>.ts`，参照 `cat3d/dog.ts` 写出 `Animal`：头（`skull`，在头部空间里的外壳）、耳朵（`ear`，含点中判断 `hit`）、尾巴（`tail`）、姿势（`poses`，`sit`、`stand`、`sleep`、`held`、`fall` 等全套）、上色（`look`）和眼睛（`eye`）。`shader` 是整份着色器：和小猫差得不多就给 `sceneFs` 加一个宏，像小狗的 `#define DOG`；差得多就像小蜥蜴那样自己写一份。嘴会张开的加 `jaw`。尾巴节数、手、头上的刺和舌头也都在 `Animal` 里，见 `lizard.ts`。
 2. **动作**：`moves` 给出这只宠物的反应、问候、任务姿势和庆祝。参照 `cat3d/dogClips.ts` 和 `cat3d/dogTasks.ts`，没写的沿用小猫的。
@@ -106,6 +106,27 @@ npm test          # 类型、构建、宠物生命周期、装扮页和 11 种�
 
 聊天里的点击区由清单的 `hitArea` 决定，改动它会让所有人重新授权，所以沿用小猫的。垂耳伸出去的一小截点不到，点靠近头的那半边。框内的耳朵和尾巴按狗的外形判断。
 
+## 小鱼和蓝鲸
+
+计时和触发方式还是同一套，样子换成在输入框上方的水里游。蓝鲸是小鱼的一种现成搭配：鲸鱼体型、横着的鲸尾、没有背鳍、会喷水。
+
+| 情境 | 小鱼的样子 |
+| --- | --- |
+| 干活中 | 游得更快，隔 20 到 35 秒绕一圈 |
+| 等你确认 | 低头看下面的卡片，进来时用鼻子点两下，之后间隔和小猫一样越来越长。动两三秒、停六到九秒 |
+| 失败 | 沉到输入框边上侧躺着，鳍收起来。之后偶尔叹口气 |
+| 完成 | 一般任务跃起、绕圈或扭动，不连着重复。干得久连着两段大的 |
+| 摸它、点它 | 靠过来眯眼、凑近亲一下、绕一圈。河豚会鼓起来，蓝鲸会喷水 |
+| 长按 | 靠着手指闭上眼 |
+| 拎起 | 甩着尾巴挣扎，松手落回水里 |
+| 自己待着 | 游四到六秒，滑行停住，歇五到九秒，再掉头游回来。约 12 秒没人理就睡着 |
+
+- 鱼没有腿和脖子，不用猫狗的骨架。`cat3d/fish.ts` 是身体、鳍、花纹和上色，一道波从头传到鳍尖。`cat3d/fishMoves.ts` 是动作表，每个动作是叠在泳姿上的一组数。`cat3d/fishStage.ts` 是它的舞台，回应的调用和 `stage.ts` 一样，所以计时、拎放和任务判断不用改。`cat3d/stages.ts` 在换宠物时换舞台。着色器只在 `FISH` 处分开。
+- 歇着时画面没变就不重画，只为眨眼醒来。改动时用 `PET=fish node tests/cat3dPerf.mjs` 看 CPU。
+- 随机搭配时蓝鲸总是整套出现，自己选可以混搭。加一种体型、尾巴、背鳍、特征或花纹要改 `fish.ts`、`profile.ts`、`ghost.json` 和 `locales.json`。
+- 点击区沿用小猫的，所以鱼头和鱼尾伸出去的部分点不到。
+- `node tests/fish.mjs` 用正式包的聊天页检查换宠物、干活、点击、拎放、睡着和没有 WebGL。`node tests/fishActs.mjs` 检查所有外形搭配的网格，再按 60 Hz 逐帧检查每种鱼的每个动作有没有跳帧、出框，结束后有没有回到原位，后面加名字（如 `whale`）只查一种。
+
 ## 小蜥蜴
 
 计时和触发方式也跟小猫一样，不加右键菜单，点击区沿用小猫的，所以不用重新授权。
@@ -139,7 +160,7 @@ npm test          # 类型、构建、宠物生命周期、装扮页和 11 种�
 
 [隔离输入框实渲](dist/perch/switch.png) · [测试数据](dist/perch/positions.json)。在下方的 Chrome 宿主测试命令后加 --perch 可重新检查切换对话、点击区域、窗口缩放及停用重启用。
 
-快速拖动时，落点使用最后一条匹配的拖动坐标，超出输入框才收回边界。惯性影响悬摆和抓墙判定，不再横向推算落点。松手只开始一次下落，等宿主确认后再记住落点。失焦取消时，猫临时停在宿主放下的位置，重新挂载后仍恢复最近一次正常落地的位置。宿主 v1 不提供拖动编号，插件按当前阶段、预期落点和宽度过滤过期确认，保留宿主的减弱动态与超时落地处理。
+快速拖动时，落点使用最后一条匹配的拖动坐标，超出输入框才收回边界。惯性影响悬摆和抓墙判定，不再横向推算落点。松手只开始一次下落，等宿主确认后再记住落点。失焦取消时，猫临时停在宿主放下的位置，重新挂载后仍恢复最近一次正常落地的位置。宿主 v1 不提供拖动编号，插件按当前阶段、预期落点和宽度过滤过期确认，保留宿主的减弱动态与超时落地处理。鱼不往下掉，而是慢慢游下来，最久 1.45 秒，赶在宿主 1.8 秒强制落地之前到位。
 
 加 `--burst` 检查快速折返、乱序释放、隐藏恢复和宿主超时。修前修后使用相同的鼠标轨迹。[同倍率实渲](dist/fast/compare.png) · [dev.7 轨迹](dist/fast/before/trace.json) · [dev.8 轨迹](dist/fast/after/trace.json)
 
@@ -149,7 +170,7 @@ npm test          # 类型、构建、宠物生命周期、装扮页和 11 种�
 
 ## 数据与挂载
 
-插件通过顶层 `settingsHtml` 嵌入装扮页。详情页通过同源 `/kv` 读写原实例顶层的 `nickname`、`fur`、`eyes`、`pattern`、`collar`。`pet` 是现在养的（`cat`、`dog` 或 `lizard`，没存过就是猫），小狗用自己的 `dogName`、`dogEars`、`dogTail`、`dogHair`、`dogPattern`、`dogFur`、`dogAccent`、`dogCollar`，小蜥蜴用 `lizardName`、`lizardHead`、`lizardEyes`、`lizardBack`、`lizardTail`、`lizardPattern`、`lizardSkin`、`lizardBelly`、`lizardMark`、`lizardIris`、`lizardPupil`、`lizardCollar`。PUT 会替换整份数据，因此写入前重读并合并改动字段。读取失败时禁用保存，保存失败保留草稿。多个页面同时写入同一字段可能相互覆盖。
+插件通过顶层 `settingsHtml` 嵌入装扮页。详情页通过同源 `/kv` 读写原实例顶层的 `nickname`、`fur`、`eyes`、`pattern`、`collar`。`pet` 是现在养的（`cat`、`dog`、`fish` 或 `lizard`，没存过就是猫），小狗用自己的 `dogName`、`dogEars`、`dogTail`、`dogHair`、`dogPattern`、`dogFur`、`dogAccent`、`dogCollar`，小鱼用 `fishName`、`fishBody`、`fishEyes`、`fishTail`、`fishFin`、`fishExtra`、`fishPattern`、`fishColor`、`fishAccent`、`fishTrim`，小蜥蜴用 `lizardName`、`lizardHead`、`lizardEyes`、`lizardBack`、`lizardTail`、`lizardPattern`、`lizardSkin`、`lizardBelly`、`lizardMark`、`lizardIris`、`lizardPupil`、`lizardCollar`。PUT 会替换整份数据，因此写入前重读并合并改动字段。读取失败时禁用保存，保存失败保留草稿。多个页面同时写入同一字段可能相互覆盖。
 
 聊天宠物使用页面私有工具 `pet_profile`，让宠物和右键装扮页访问同一份实例数据。除上述各项外，宠物在收到主动拖放的落地确认后，保存相对位置 petPerch.ratio 和用于丢弃旧请求的时间戳 at。早上伸过懒腰后，再存一个当天日期 petMorning（如 `Fri Dec 25 2026`），每天覆盖，不记录时刻和其他行为。工具对模型不可见。插件不请求网络、文件或聊天正文权限。空配置直接渲染无名黑猫，SDK 连接后读取外观，可见时每 5 秒刷新，悬停也会触发刷新。悬停时不显示名字。右键菜单只有一项「Cindy Pet」，打开装扮页。
 
@@ -157,7 +178,7 @@ npm test          # 类型、构建、宠物生命周期、装扮页和 11 种�
 
 ## 宣传片
 
-`node promo/render.mjs en`（或 `zh`，小狗的短片是 `dog`）用真实的 3D 聊天页逐帧渲染 1080×1080、60 帧的短片到 `dist/promo`，需先构建并装有 ffmpeg。字幕在 `promo/copy.json`，猫和狗的分镜在 `promo/cat.js` 和 `promo/dog.js`，共用的放映部分在 `promo/film.js`，配乐和音效由 `promo/music.mjs` 合成，不含外部素材。各镜头会微调快慢，让切镜落在小节线上。只改音乐时运行 `node promo/music.mjs en`，不用重新渲染画面。后面加秒数（如 `en 3,12.5`）只出静帧。
+`node promo/render.mjs en`（或 `zh`，小狗的短片是 `dog`，小鱼的是 `fish` 和中文字幕的 `fish-zh`）用真实的 3D 聊天页逐帧渲染 1080×1080、60 帧的短片到 `dist/promo`，需先构建并装有 ffmpeg。字幕在 `promo/copy.json`，分镜在 `promo/cat.js`、`promo/dog.js` 和 `promo/fish.js`，共用的放映部分在 `promo/film.js`，配乐和音效由 `promo/music.mjs` 合成，不含外部素材。各镜头会微调快慢，让切镜落在小节线上。只改音乐时运行 `node promo/music.mjs en`，不用重新渲染画面。后面加秒数（如 `en 3,12.5`）只出静帧。
 
 ## 可选的宿主组件集成测试
 

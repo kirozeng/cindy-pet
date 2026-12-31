@@ -115,18 +115,42 @@ try {
   await both.page.reload(); await both.page.waitForSelector('.eight'); assert.equal(await both.page.inputValue('#nickname'), '豆豆')
   await both.page.close(); console.log('dog OK')
 
-  // The lizard keeps its own name and clothes next to both of them.
-  const third = await open({ data: { ...both.state.data, pet: 'cat' } }), choose = name => third.page.getByRole('button', { name, exact: true }).click()
-  await choose('小蜥蜴'); assert.equal(await third.page.inputValue('#nickname'), '')
-  await choose('鬃狮蜥'); assert.deepEqual(await third.page.locator('.card[aria-pressed=true]').allTextContents(), ['鬃狮蜥', '鬃狮刺须', '圆瞳', '背刺', '长尖尾', '环纹', '不戴'])
-  for (const part of ['竖瞳', '豹纹', '铃铛', '斑纹颜色 #3b3f6e', '眼睛颜色 #77c6ff', '瞳孔颜色 #1f3566']) await choose(part)
+  // So has the fish, and no collar. The whale is one of the ready-made ones.
+  const sea = await open(), choose = name => sea.page.getByRole('button', { name, exact: true }).click(), chosen = () => sea.page.locator('.card[aria-pressed=true]').allTextContents()
+  await sea.page.fill('#nickname', 'Mai')
+  for (const [name, now] of [['', ['金鱼', '圆滚滚', '大圆眼', '双层裙尾', '小圆鳍', '没有', '肚皮']], ['大蓝', ['蓝鲸', '鲸鱼', '大圆眼', '鲸尾', '没有', '喷水', '肚皮']]]) {
+    await choose('小鱼'); assert.equal(await sea.page.inputValue('#nickname'), name); assert.deepEqual(await chosen(), now)
+    assert.equal(await sea.page.locator('canvas.still').count(), 37); assert.equal(await sea.page.getByText('铃铛').count(), 0)
+    await choose('蓝鲸'); assert.deepEqual(await chosen(), ['蓝鲸', '鲸鱼', '大圆眼', '鲸尾', '没有', '喷水', '肚皮'])
+    await sea.page.fill('#nickname', '大蓝'); await sea.page.waitForTimeout(300); await sea.page.screenshot({ path: resolve(root, 'dist/cat3d/wardrobe-fish.png') })
+    await choose('小狗'); await choose('小猫'); assert.equal(await sea.page.inputValue('#nickname'), 'Mai'); assert.equal(await sea.page.locator('canvas.still').count(), 9)
+  }
+  await choose('小鱼'); await sea.page.waitForTimeout(500)
+  assert.equal(await sea.page.locator('canvas.cat3d').count(), 1); assert.equal(await sea.page.locator('[data-absent]').count(), 0)
+  // It is lifted and turned like the others, and the draft shows at once.
+  const pool = await sea.page.locator('.landscape').boundingBox(), px = pool.x+pool.width/2, py = pool.y+pool.height*.52
+  await sea.page.mouse.move(px, py); await sea.page.mouse.down(); await sea.page.mouse.move(px, py-70, { steps: 10 }); await sea.page.waitForTimeout(200)
+  assert(await sea.page.locator('.portrait').evaluate(el => parseFloat(el.style.marginBottom) > 20)); await sea.page.mouse.up()
+  await sea.page.waitForFunction(() => !parseFloat(document.querySelector('.portrait').style.marginBottom), null, { timeout: 4000 })
+  await choose('分叉尾'); assert.deepEqual(await chosen(), ['鲸鱼', '大圆眼', '分叉尾', '没有', '喷水', '肚皮']); await choose('鲸尾')
+  await choose('慵懒眼'); assert.deepEqual(await chosen(), ['鲸鱼', '慵懒眼', '鲸尾', '没有', '喷水', '肚皮'])
+  for (let i = 0; i < 20; i++) { await choose('随机搭配'); const [body, , tail] = (await chosen()).slice(-6); assert.equal(body === '鲸鱼', tail === '鲸尾') }
+  await choose('蓝鲸'); assert.equal(sea.state.writes, 0); await sea.page.locator('[type=submit]').click(); await sea.page.waitForTimeout(300)
+  assert.deepEqual([sea.state.data.pet, sea.state.data.nickname, sea.state.data.fishName, sea.state.data.fishBody, sea.state.data.fishExtra, sea.state.data.fishColor], ['fish', 'Mai', '大蓝', 'whale', 'spout', '#4d6bfe'])
+  await sea.page.reload(); await sea.page.waitForSelector('.seven'); assert.equal(await sea.page.inputValue('#nickname'), '大蓝')
+  await sea.page.close(); console.log('fish OK')
+  // The lizard keeps its own name and clothes next to the others.
+  const third = await open({ data: { ...both.state.data, pet: 'cat' } }), select = name => third.page.getByRole('button', { name, exact: true }).click()
+  await select('小蜥蜴'); assert.equal(await third.page.inputValue('#nickname'), '')
+  await select('鬃狮蜥'); assert.deepEqual(await third.page.locator('.card[aria-pressed=true]').allTextContents(), ['鬃狮蜥', '鬃狮刺须', '圆瞳', '背刺', '长尖尾', '环纹', '不戴'])
+  for (const part of ['竖瞳', '豹纹', '铃铛', '斑纹颜色 #3b3f6e', '眼睛颜色 #77c6ff', '瞳孔颜色 #1f3566']) await select(part)
   await third.page.waitForTimeout(150); assert.equal(await third.page.locator('canvas.still').count(), 18)
   assert.deepEqual(await third.page.locator('.card[aria-pressed=true]').allTextContents(), ['鬃狮刺须', '竖瞳', '背刺', '长尖尾', '豹纹', '铃铛'])
   await third.page.fill('#nickname', '阿绿'); await third.page.screenshot({ path: resolve(root, 'dist/cat3d/wardrobe-lizard.png') })
   await third.page.locator('[type=submit]').click(); await third.page.waitForTimeout(300)
   assert.deepEqual(['pet', 'lizardName', 'lizardHead', 'lizardEyes', 'lizardBack', 'lizardTail', 'lizardPattern', 'lizardSkin', 'lizardMark', 'lizardIris', 'lizardPupil', 'lizardCollar', 'dogName'].map(key => third.state.data[key]), ['lizard', '阿绿', 'dragon', 'slit', 'spikes', 'long', 'leopard', '#e8743a', '#3b3f6e', '#77c6ff', '#1f3566', 'bell', '豆豆'])
-  await choose('小狗'); assert.equal(await third.page.inputValue('#nickname'), '豆豆')
-  await choose('小蜥蜴'); assert.equal(await third.page.inputValue('#nickname'), '阿绿')
+  await select('小狗'); assert.equal(await third.page.inputValue('#nickname'), '豆豆')
+  await select('小蜥蜴'); assert.equal(await third.page.inputValue('#nickname'), '阿绿')
   assert.equal(await third.page.locator('canvas.cat3d').count(), 1); assert.equal(await third.page.locator('[data-absent]').count(), 0)
   await third.page.close(); console.log('lizard OK')
 
@@ -178,7 +202,7 @@ try {
   console.log('view OK', await host.evaluate(() => window.size))
   await host.screenshot({ path: resolve(root, 'dist/cat3d/wardrobe-view.png') }); await host.close()
 
-  for (const locale of Object.keys(locales)) for (const [width, height, pet] of [[656, 620, 'cat'], [320, 900, 'cat'], [656, 620, 'dog'], [320, 900, 'dog']]) {
+  for (const locale of Object.keys(locales)) for (const [width, height, pet] of [[656, 620, 'cat'], [320, 900, 'cat'], [656, 620, 'dog'], [320, 900, 'dog'], [656, 620, 'fish'], [320, 900, 'fish'], [656, 620, 'lizard'], [320, 900, 'lizard']]) {
     const { page } = await open({ locale, width, height, data: { pet } })
     assert.equal(await page.locator('h1').textContent(), locales[locale].ui.pageTitle)
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), locale+' overflows')

@@ -7,8 +7,8 @@ import { profile } from './profile.ts'
 import { parsePerch } from './perch.ts'
 
 const from = resolve(import.meta.dirname, 'dist/official'), to = resolve(import.meta.dirname, 'dist/trial')
-const version = '0.3.0-trial.7', suffix = { en: ' Trial', 'zh-CN': ' 试用版', ja: ' 試用版', ko: ' 체험판' }
-const notes = '可以养小狗了：在装扮页标题右侧换，耳朵、尾巴、花纹、头发和颜色随你搭，猫和狗各自记住名字和装扮。\n小狗的动作都是自己的：摸它会吐舌头摇尾巴，长按翻肚皮蹬腿，等你确认时歪头搭爪，出错时趴下看着你，做完了撒欢。\n小猫和原来一样。'
+const version = '0.5.0-trial.6', suffix = { en: ' Trial', 'zh-CN': ' 试用版', ja: ' 試用版', ko: ' 체험판' }
+const notes = '可以养小鱼和蓝鲸了：在装扮页标题右侧换到小鱼，先挑现成的，再换体型、眼睛、尾巴、背鳍、特征、花纹和颜色。\n它们在输入框上方游，看你的鼠标，能摸能拎，干活、等你确认、出错、做完和睡觉都有自己的样子。蓝鲸会喷水。\n鱼没人理时、等你确认时会游一会儿、停一会儿，睡着后更省电。斗鱼整体小了一圈。蓝鲸的眼睛和鱼一样大了，喜欢小眼睛可以在「眼睛」里换。\n小猫和小狗和原来一样。'
 await rm(to, { recursive: true, force: true })
 await cp(from, to, { recursive: true })
 for (const file of ['LICENSE', 'NOTICE']) await cp(resolve(import.meta.dirname, file), resolve(to, file))

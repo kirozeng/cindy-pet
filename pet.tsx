@@ -23,7 +23,7 @@ function reveal() {
   mount.style.removeProperty('opacity')
 }
 function present() {
-  if (!active || !origin || !snapshotReady || !mount.style.opacity || firstPaint) return
+  if (!active || !origin || !caughtUp || !snapshotReady || !mount.style.opacity || firstPaint) return
   if (!movingToPerch) { reveal(); return }
   // The parent consumes the posted position in its next animation frame.
   // Yield that frame, then present. No change to input or drag timing.
@@ -39,15 +39,18 @@ label.id = 'pet-status'
 document.body.append(label)
 const player = mascot(body)
 player.visible(false)
-const reader = createProfileReader<{value:Profile,perch:Perch|null,morning:string|null}>()
-let cat = initial, locale: LocaleCode = 'en', active = false
+const reader = createProfileReader<{value:Profile,perch:Perch|null,morning:string|null,leased:boolean}>()
+let cat = initial, locale: LocaleCode = 'en'
+// `open`: the page is on screen. `active`: it also holds the lease, so this is where the pet is.
+let open = false, focused = false, leased = false, active = false
+let reading = false, again = false, claim: number | undefined
 let stretched: string | null | undefined // the last day it did, once that has been read
 let lastRead = -Infinity, poll: number | undefined
 let origin: string | undefined
 let left = 0, lift = 0, maxLeft = 0, composerHeight = 0, reduced = false
 let target: number | null = null
 let lastDrag: {left:number,lift:number} | null = null
-let suspended=false, resumeLayout=false, anchored=false
+let anchored=false
 let down: {x:number,y:number} | null = null
 let dx=0, dy=0, releaseAt=0, offsetX=0, offsetY=0
 let airborne=false
@@ -74,18 +77,30 @@ const perch=createPerch(x=>{
   window.parent.postMessage({type:'cindy:pet-position',left:x,lift:0},origin)
 },value=>host.land(value))
 function refresh() {
-  if (!active) return
+  if (!open) return
+  // The focus may have changed since the one under way was sent.
+  if (reading) { again = true; return }
+  reading = true; again = false
   void reader.refresh(() => {
     lastRead = performance.now()
-    return host.snapshot()
-  }, ({value:saved,perch:position,morning}) => {
-    perch.sync(position)
-    stretched = morning
-    const previous = cat
-    cat = saved
-    if (!sameProfile(previous, saved)) clothes.wear(saved)
-    snapshotReady=true; present()
-  },()=>{snapshotReady=true; present()})
+    return host.snapshot(focused)
+  }, ({value:saved,perch:position,morning,leased:granted}) => {
+    reading = false; leased = granted
+    setActive(leased)
+    if (active) {
+      perch.sync(position)
+      stretched = morning
+      const previous = cat
+      cat = saved
+      if (!sameProfile(previous, saved)) clothes.wear(saved)
+      snapshotReady=true; present()
+    }
+    if (again) refresh()
+  },()=>{
+    reading = false
+    if (leased) { snapshotReady=true; present() }
+    if (again) refresh()
+  })
 }
 function greetDay() {
   if (!early() || stretched === undefined || stretched === today() || !player.morning()) return
@@ -137,46 +152,59 @@ const carry = winterCatCarry(body, {
     if (active) player.rest()
   },
 })
-function stopCarry() { suspended=resumeLayout=false; lastDrag=null; down = target = null; carry.stop() }
-function resumeDrop() {
-  // The SDK visibility notice and the surface layout use separate channels.
-  if (!active || !suspended || !resumeLayout) return
-  suspended=resumeLayout=false
-  if (target!==null && lift!==0 && !reduced && performance.now()-releaseAt<HOST_LAND_MS &&
-      (!anchored || Math.abs(left-clamp(target,minX,maxX))<.5)) carry.resume()
-  else {perch.cancel();stopCarry()}
-}
-// Without WebGL nothing is drawn. The host then stops catching clicks for the
+function stopCarry() { lastDrag=null; down = target = null; carry.stop() }
+// Without WebGL or the lease nothing is drawn. The host then stops catching clicks for the
 // cat, until it is back. A reconnected host has forgotten, so each layout repeats it.
 let away = false
 function announce(repeat = false) {
-  const absent = body.hasAttribute('data-absent')
-  if (!active || !origin || absent === away && !(absent && repeat)) return
+  const absent = body.hasAttribute('data-absent') || !active
+  if (!open || !origin || absent === away && !(absent && repeat)) return
   away = absent
   window.parent.postMessage({ type: 'cindy:pet-visibility', visible: !absent }, origin)
 }
 body.addEventListener('presence', () => announce())
-function setVisible(next: boolean) {
+/** The pet comes to this page, or has gone to another one. */
+function setActive(next: boolean) {
   if (next === active) return
   active = next
+  // The host answers a page that shows itself again with a layout. Until then its position is out of date.
+  if (!active || away) caughtUp=false
+  perch.visible(active)
   if (!active) {
-    caughtUp=false; nearStop=-Infinity
+    nearStop=-Infinity
     cancelAnimationFrame(firstPaint);firstPaint=0
-    suspended=carry.suspend();resumeLayout=false
+    stopCarry(); label.textContent = ''; mount.style.opacity='0'
   }
-  perch.visible(active,suspended)
-  window.clearInterval(poll)
-  if (!active) { reader.invalidate(); if(!suspended)stopCarry(); label.textContent = '' }
   player.visible(active)
-  if (active) {
-    announce()
-    resumeDrop()
-    void refresh()
-    poll = window.setInterval(refresh, 5000)
-  }
+  announce(true)
+  present()
 }
-const host = bridge(true, (visible, nextLocale) => { locale = nextLocale; setVisible(visible) }, () => {
-  setVisible(false); stopCarry(); clothes.remove(); label.remove()
+/** Returns once another page can have the pet, if it was here. */
+function setVisible(visible: boolean, inFront: boolean) {
+  const turned = visible !== open
+  if (!turned && inFront === focused) return
+  open = visible; focused = inFront
+  window.clearTimeout(claim)
+  if (!open) {
+    window.clearInterval(poll)
+    reading = again = false; reader.invalidate()
+    const held = leased
+    leased = false; setActive(false)
+    return held ? host.release() : undefined
+  }
+  if (turned) {
+    announce(true); refresh()
+    poll = window.setInterval(refresh, 2500)
+  } else if (leased) {
+    refresh()
+    // By then the window that has the focus now has asked for it.
+    if (!focused) claim = window.setTimeout(refresh, 350)
+  } else if (focused) claim = window.setTimeout(refresh, 150) // not for a window that is only passed through
+}
+const host = bridge(true, (visible, nextLocale, inFront) => { locale = nextLocale; void setVisible(visible, inFront) }, () => {
+  const released = setVisible(false, false)
+  stopCarry(); clothes.remove(); label.remove()
+  return released
 })
 function status(value?: { state: string, x: number, y: number }) {
   const look = value?.state === 'waiting' && Number.isFinite(value.x) && Number.isFinite(value.y)
@@ -217,12 +245,10 @@ window.addEventListener('message', message => {
     }
     composerHeight = Number.isFinite(event.composerHeight) ? event.composerHeight : 0
     reduced = event.reducedMotion === true
-    if(suspended)resumeLayout=true
-    resumeDrop()
     if (reduced && !carry.held()) stopCarry()
     player.motion(reduced)
     floor=event.height-(Number.isFinite(event.overhang) ? event.overhang : 0); wide=event.width
-    activity(event.activity); caughtUp=true
+    activity(event.activity); caughtUp=active
     status(event.status)
     present()
     announce(true)
@@ -233,11 +259,9 @@ window.addEventListener('message', message => {
   // Validate before touching coordinates or the flight. v1 has no gesture id.
   // The host can end a flight early if the user turns reduced motion on.
   if (event.kind === 'land') {
-    if(suspended && performance.now()-releaseAt<HOST_LAND_MS-50 && !reducedMotion.matches)return
     const forced=carry.busy() && !carry.held() && (reduced || reducedMotion.matches ||
       performance.now()-releaseAt>=HOST_LAND_MS-50)
     if ((carry.busy() && !forced) || !perch.land(event.left,forced)) return
-    suspended=resumeLayout=false
     left=event.left; lift=0; carry.landed()
     return
   }

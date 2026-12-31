@@ -38,6 +38,9 @@ report.reduced = await draws(1500)
 assert(report.reduced <= 2, 'reduced motion still animates: ' + report.reduced)
 await page.evaluate(() => window.layout(0)); await wait(300)
 
+// It stays out of the way until it knows that no other chat has the pet.
+assert.deepEqual(await shown(), [false, true]); await page.evaluate(() => { window.shown[0].length = 0 })
+
 // The graphics process may restart at any time. The cat lives on, and is back with the context.
 const lose = async () => { await inside(0, () => window.lose()); await wait(150); assert.equal(await draws(100), 0) }
 const restore = async () => { await inside(0, () => window.restore()); await wait(250); await sees(); assert.equal(await inside(0, () => window.drawn.uPattern[0]), 1, 'lost its coat') }
@@ -83,12 +86,12 @@ assert.deepEqual(await shown(), [false, true]); assert(!await has('[data-absent]
 // The same, but WebGL returns while the window is hidden and nobody listens.
 await inside(0, () => window.noWebGL(true)); await lose(); await wait(3300); await context({ visible: false }); await wait(100)
 await inside(0, () => { window.noWebGL(false); window.restore() }); await wait(300); assert.deepEqual(await shown(), [false, true, false])
-await context({ visible: true }); await wait(300); await sees(); assert.deepEqual(await shown(), [false, true, false, true])
+await context({ visible: true }); await wait(300); await sees(); assert.deepEqual(await shown(), [false, true, false, false, true]) // back on screen it asks for the pet first
 assert.equal(await page.evaluate(() => window.state[0].left), 230)
 
 // Hidden meanwhile, as when the computer sleeps. The cat is back as soon as the window is.
 await context({ visible: false }); await wait(100); await inside(0, () => window.lose()); await wait(200)
-await context({ visible: true }); await wait(3400); await sees(); assert.equal((await shown()).length, 4)
+await context({ visible: true }); await wait(3400); await sees(); assert.deepEqual((await shown()).slice(5), [false, true])
 
 // Leaving the page releases the GPU context at once.
 report.released = await inside(0, () => { const c = document.querySelector('canvas.cat3d').getContext('webgl2'); window.dispatchEvent(new Event('pagehide')); return { lost: c.isContextLost(), canvas: !!document.querySelector('canvas.cat3d') } })

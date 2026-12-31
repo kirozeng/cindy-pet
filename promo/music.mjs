@@ -1,4 +1,4 @@
-// node promo/music.mjs zh|en|dog   Scores the picture that render.mjs left in dist/promo.
+// node promo/music.mjs zh|en|dog|fish|fish-zh   Scores the picture that render.mjs left in dist/promo.
 // Every sound is synthesised here, so the film carries no samples and no licences.
 import { readFile } from 'node:fs/promises'
 import { execFileSync } from 'node:child_process'
@@ -50,7 +50,33 @@ const dog = [
   // the name
   ['soft', 'Bb C7', 'D5 F5 E5 G5'], ['bare', 'F6', 'F5 . C5 D5'], ['bare', 'Gm7 C7', 'Bb4 D5 E5 G5'], ['end', 'F6', 'F5 . . .'],
 ]
-const tune = film === 'dog' ? dog : cat
+const fish = [
+  // hello again, a look up, and down it comes
+  ['bare', 'F6', 'F4 A4 C5 D5'], ['bare', 'Dm7', 'C5 . A4 .'], ['stop', 'C7', 'E5 . . .'], ['rest', 'F6', ''], ['full', 'F6 D7', 'A4 C5 D5 F#4'], ['bare', 'Bo', 'B4 . D5 .'], ['stop', 'C7', 'Bb4 . . E5'],
+  // here and there, and a poke
+  ['soft', 'Bb', 'D5 F5 . D5'], ['soft', 'Am7 D7', 'C5 E5 . F#5'], ['full', 'Gm7', 'G5 . D5 Bb4'], ['full', 'C7', 'C5 E5 G5 .'],
+  // out of the water, and in again
+  ['bare', 'F6', 'F5 . A5 .'], ['full', 'Bb', 'D6 . Bb5 F5'], ['full', 'Gm7 C7', 'G5 D5 E5 .'],
+  // on tiptoe, and there it blows up
+  ['bare', 'Dm7', 'D5 . C5 .'], ['stop', 'D7', 'F#5 . . .'], ['full', 'Gm7 C7', 'G5 Bb5 G5 E5'],
+  // up it goes, and down
+  ['full', 'F6', 'F5 . C5 .'], ['bare', 'F/A Bb', 'A5 . Bb5 .'], ['bare', 'Bo C7', 'B5 . C6 .'], ['full', 'F6', 'C6 . A5 F5'],
+  // typing, and a question
+  ['soft', 'Dm7', 'F5 . . E5'], ['soft', 'G7', 'D5 . B4 D5'], ['full', 'Gm7', 'Bb4 D5 F5 .'], ['bare', 'Am7 D7', 'G5 . F#5 .'], ['stop', 'C7', 'G5 . . .'],
+  // down it goes
+  ['sad', 'Bbm6', 'F5 . Db5 .'], ['sad', 'Bbm6', 'C5 . Bb4 .'], ['sad', 'C7', 'G4 . . .'],
+  // and up
+  ['full', 'F6', 'F5 A5 C6 A5'], ['full', 'Bb', 'D6 Bb5 F5 Bb5'], ['full', 'Gm7 C7', 'G5 Bb5 E5 G5'],
+  // asleep
+  ['night', 'Bb', 'A5 . F5 .'], ['night', 'Bbm6', 'G5 . F5 .'], ['night', 'C7', 'C5 . E5 G5'],
+  // one look a beat, then all of them
+  ['full', 'F6', 'F5 . A5 .'], ['full', 'D7', 'C6 . D6 .'], ['full', 'Gm7', 'Bb5 A5 G5 D5'], ['full', 'C7', 'E5 G5 F5 E5'], ['full', 'F6 D7', 'A5 F5 C5 F#5'], ['full', 'Gm7 C7', 'G5 D5 E5 G5'],
+  // something large comes by
+  ['soft', 'Bb', 'D4 . F4 .'], ['soft', 'Bbm6', 'Db4 . F4 .'], ['full', 'F6', 'F5 A5 C6 .'], ['full', 'D7', 'D6 . C6 A5'], ['full', 'Gm7 C7', 'Bb5 G5 E5 G5'],
+  // the name
+  ['soft', 'Bb C7', 'D5 F5 E5 G5'], ['bare', 'F6', 'F5 . C5 D5'], ['bare', 'Gm7 C7', 'Bb4 D5 E5 G5'], ['end', 'F6', 'F5 . . .'],
+]
+const tune = film.startsWith('fish') ? fish : film === 'dog' ? dog : cat
 
 // ————— Instruments —————
 const RATE = 48000, length = Math.round(seconds * RATE), dry = [0, 1].map(() => new Float32Array(length)), wet = new Float32Array(length)
@@ -118,6 +144,8 @@ tune.forEach(([feel, harmony, melody], n) => {
 })
 
 // ————— What happens on screen —————
+/** Round little tones, each a bit higher than it began. */
+const bubbling = (t, count, level) => { for (let i = 0; i < count; i++) { const f = 420 + 330 * (noise() + 1); play(t + i * .075 + .03 * noise(), glide(f, f * 1.9, .06), level, .4 * noise(), .3) } }
 const effects = {
   lift: t => play(t, glide(330, 880, .2), .16, 0, .3),
   drop: t => play(t, glide(880, 300, .26), .13, 0, .3),
@@ -126,8 +154,7 @@ const effects = {
   key: t => play(t, block(1250 + 260 * noise()), .1, .2, .12),
   sent: t => play(t, glide(520, 1040, .12), .12, .3, .3),
   done: t => ['C6', 'F6'].forEach((n, i) => play(t + i * .1, musicbox(hertz(n)), .16, .2, .6)),
-}
-if (film === 'dog') Object.assign(effects, {
+  // the dog
   whistle: t => play(t, glide(1500, 380, 1.55), .09, 0, .4),
   thud: t => { play(t, kick(), .75, 0, .3); play(t, block(180), .35, 0, .3); play(t + .01, hiss(.05, .3), .22, 0, .4) },
   woof: t => play(t, woof(330 + 45 * noise()), .36, .1, .22),
@@ -142,7 +169,17 @@ if (film === 'dog') Object.assign(effects, {
   cheer: t => ['F5', 'A5', 'C6', 'F6', 'A6'].forEach((n, i) => play(t + i * .07, musicbox(hertz(n)), .1, -.4 + i * .2, .6)),
   snore: t => { play(t, breath(.5, .08, 1), .5, .1, .3); play(t + .55, breath(.45, .5, 2), .05, .1, .3); play(t + .58, glide(700, 1050, .32), .02, .1, .5) },
   pop: t => { play(t, glide(380, 1100, .07), .2, 0, .2); play(t + .03, block(900), .1, 0, .2) },
-})
+  // the fish
+  bubbles: t => bubbling(t, 5, .1),
+  arrive: t => { play(t, breath(.6, .3, .7), .2, 0, .4); bubbling(t + .12, 4, .07) },
+  up: t => { play(t, glide(300, 1250, .42), .12, 0, .4); play(t + .05, breath(.4, .3, 1.5), .12, 0, .4) },
+  puff: t => { play(t, glide(170, 520, .26), .3, 0, .2); play(t + .2, block(700), .2, 0, .2) },
+  deflate: t => { play(t, breath(.42, .6, .7), .26, .1, .2); play(t, glide(620, 210, .4), .07, .1, .2) },
+  wriggle: t => play(t, glide(300 + 60 * noise(), 460 + 90 * noise(), .09), .1, .3 * noise(), .15),
+  knock: t => play(t, block(980), .3, -.1, .25),
+  spout: t => { play(t, breath(1.1, .5, .8), .26, 0, .5); play(t, glide(260, 900, .34), .1, 0, .3); for (let i = 0; i < 7; i++) play(t + .5 + i * .085, musicbox(hertz(['C7', 'A6', 'F6', 'D6'][i % 4])), .03, i % 2 ? .5 : -.5, .7) },
+}
+if (film.startsWith('fish')) Object.assign(effects, { land() {}, drop: t => { play(t, glide(760, 300, .9), .09, 0, .4); play(t + .05, breath(.9, .4, 1), .12, 0, .4) } }) // it swims down and arrives without a sound
 for (const [name, time] of marks) effects[name](time)
 
 // ————— The room, the level, the file —————

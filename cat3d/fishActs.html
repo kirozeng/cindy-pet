@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cindy Pet 鱼的动作</title>
+<style>
+:root{--page:#f6f5f2;--card:#fff;--line:#deddd8;--text:#26252b;--soft:#6b6972;--ledge:#ebeae6;color-scheme:light}
+:root[data-theme=dark]{--page:#1b1c22;--card:#292a32;--line:#3b3c46;--text:#ecebef;--soft:#a5a3ae;--ledge:#24252c;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--text);font:15px/1.5 -apple-system,"PingFang SC",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:560px;margin:0 auto;padding:16px 16px 40px}
+h1{font-size:20px;font-weight:600;margin:0 0 12px}
+h2{font-size:13px;font-weight:500;color:var(--soft);margin:18px 0 8px}
+p{margin:8px 0 0;color:var(--soft);font-size:13px}
+#tank{--size:112px;--floor:64px;height:340px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:linear-gradient(var(--card) calc(100% - var(--floor)),var(--line) 0 calc(100% - var(--floor) + 1px),var(--ledge) 0)}
+.pet{position:relative;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#tank .pet{height:100%}
+.winter-mascot{position:absolute;left:50%;pointer-events:none;width:var(--size);height:calc(var(--size)*37/38);margin-left:calc(var(--size)*-.5);bottom:var(--floor)}
+.cat3d{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#row{--size:38px;--floor:0px;display:flex;justify-content:space-around;height:92px;position:relative;z-index:1}
+#row .pet{width:88px;height:92px}
+#row .cat3d{height:calc(100% + 24px)}
+.box{height:60px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:17px 18px;color:var(--soft)}
+.bar{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#kinds{grid-template-columns:repeat(3,1fr)}
+button{font:inherit;font-size:14px;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 4px;cursor:pointer}
+button[aria-pressed=true]{background:var(--text);color:var(--page);border-color:var(--text)}
+button:focus-visible{outline:2px solid #5b8def;outline-offset:2px}
+</style>
+</head>
+<body><main>
+<h1>鱼的动作</h1>
+<div id="tank"></div>
+<p>点它会跟你玩，连点三下会躲开；按住不放会眯着眼靠过来；往上拖把它拎起来，松手落回去。</p>
+<h2>任务进行到哪了</h2>
+<div class="bar" id="tasks"></div>
+<h2>换一条鱼</h2>
+<div class="bar" id="kinds"></div>
+<h2>聊天里的真实大小，猫狗一起做</h2>
+<div id="row"></div><div class="box">输入框</div>
+<h2>外观</h2>
+<div class="bar"><button id="theme"></button></div>
+</main><script>__SCRIPT__</script></body></html>

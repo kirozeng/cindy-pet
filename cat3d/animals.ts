@@ -4,5 +4,7 @@ import { dogOf } from './dog.ts'
 import { lizardOf } from './lizard.ts'
 import { cat, type Animal } from './rig.ts'
 
-const bodies: Record<Profile['pet'], (profile: Profile) => Animal> = { cat: () => cat, dog: dogOf, lizard: lizardOf }
-export const bodyOf = (profile: Profile) => bodies[profile.pet](profile)
+/** Those with legs. A fish has a stage of its own, see stages.ts. */
+type Legged = Exclude<Profile['pet'], 'fish'>
+const bodies: Record<Legged, (profile: Profile) => Animal> = { cat: () => cat, dog: dogOf, lizard: lizardOf }
+export const bodyOf = (profile: Profile) => bodies[profile.pet as Legged](profile)

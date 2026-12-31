@@ -3,23 +3,12 @@
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
+import { clock } from './clock.mjs'
 
 const only = process.argv.slice(2).map(Number), browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' })
 const page = await browser.newPage({ viewport: { width: 700, height: 900 }, deviceScaleFactor: 2, reducedMotion: 'no-preference' }), errors = []
 page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
-await page.addInitScript(() => {
-  let now = 1000, id = 0, frames = new Map(), seed = 7
-  const timers = new Map()
-  Math.random = () => (seed = seed*16807%2147483647)/2147483647
-  performance.now = () => now
-  window.requestAnimationFrame = fn => { frames.set(++id, fn); return id }; window.cancelAnimationFrame = key => frames.delete(key)
-  window.setTimeout = (fn, ms = 0, ...rest) => { timers.set(++id, [now+ms, () => fn(...rest)]); return id }; window.clearTimeout = key => timers.delete(key)
-  window.step = ms => {
-    now += ms
-    for (const [key, [at, fn]] of [...timers]) if (at <= now) { timers.delete(key); fn() }
-    const due = [...frames.values()]; frames = new Map(); for (const fn of due) fn(now)
-  }
-})
+await page.addInitScript(clock)
 await page.goto(pathToFileURL(resolve(import.meta.dirname, '../dist/cat3d/pets.html')).href)
 export const parts = () => page.evaluate(() => parts)
 /** Goes through all looks, or those whose numbers are on the command line. A `restless` pet does things of its own between
