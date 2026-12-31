@@ -14,19 +14,23 @@ import './pet.css'
 const mount = document.getElementById('app')!
 // The surface is initially at 28% and has no idle-position acknowledgement.
 // Never paint the default cat while a different perch is being read.
-mount.style.opacity='0'
-let snapshotReady=false, firstPaint=0, movingToPerch=false
+function conceal() {
+  mount.style.transition='none'
+  mount.style.opacity='0'
+}
+conceal()
+let snapshotReady=false, firstPaint=0
 function reveal() {
   cancelAnimationFrame(firstPaint)
   firstPaint=0
-  movingToPerch=false
+  if (reduced || reducedMotion.matches) mount.style.transition='none'
+  else mount.style.removeProperty('transition')
   mount.style.removeProperty('opacity')
 }
 function present() {
   if (!active || !origin || !caughtUp || !snapshotReady || !mount.style.opacity || firstPaint) return
-  if (!movingToPerch) { reveal(); return }
-  // The parent consumes the posted position in its next animation frame.
-  // Yield that frame, then present. No change to input or drag timing.
+  // The parent consumes a posted position in its next animation frame, and the pet needs one to be drawn.
+  // Yield those, then present. No change to input or drag timing.
   firstPaint=requestAnimationFrame(()=>{firstPaint=requestAnimationFrame(reveal)})
 }
 const body = document.createElement('span')
@@ -46,6 +50,9 @@ let open = false, focused = false, leased = false, active = false
 let reading = false, again = false, claim: number | undefined
 let stretched: string | null | undefined // the last day it did, once that has been read
 let lastRead = -Infinity, poll: number | undefined
+// When chats are switched, the new page may ask just before the old one has let go.
+const RETRIES = [120, 300]
+let retries = 0, retry: number | undefined
 let origin: string | undefined
 let left = 0, lift = 0, maxLeft = 0, composerHeight = 0, reduced = false
 let target: number | null = null
@@ -64,8 +71,9 @@ const STOP_WIDTH=120, STOP_MS=3000
 let nearStop=-Infinity, floor=60, wide=88
 // The first layout after the page came into view tells how things stand, not what just happened.
 let caughtUp=false
-function activity(state: unknown) {
-  player.activity(activityOf(state), caughtUp, performance.now()-nearStop<STOP_MS)
+/** `reset`: the page has moved on to another chat, whose task is none of what went before. */
+function activity(state: unknown, reset = false) {
+  player.activity(activityOf(state), caughtUp && !reset, performance.now()-nearStop<STOP_MS)
 }
 const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n))
 // Idle position messages move both the iframe and the host-owned hit polygon.
@@ -73,7 +81,6 @@ const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n))
 const perch=createPerch(x=>{
   if(!active || !origin)return
   left=x
-  movingToPerch=!!mount.style.opacity
   window.parent.postMessage({type:'cindy:pet-position',left:x,lift:0},origin)
 },value=>host.land(value))
 function refresh() {
@@ -86,14 +93,21 @@ function refresh() {
     return host.snapshot(focused)
   }, ({value:saved,perch:position,morning,leased:granted}) => {
     reading = false; leased = granted
-    setActive(leased)
-    if (active) {
-      perch.sync(position)
+    if (leased) {
+      retries = RETRIES.length; window.clearTimeout(retry)
       stretched = morning
       const previous = cat
       cat = saved
+      // Dressed before it comes on.
       if (!sameProfile(previous, saved)) clothes.wear(saved)
+      setActive(true)
+      perch.sync(position)
       snapshotReady=true; present()
+    } else {
+      setActive(false)
+      if (open && focused && retries < RETRIES.length) {
+        window.clearTimeout(retry); retry = window.setTimeout(refresh, RETRIES[retries++])
+      }
     }
     if (again) refresh()
   },()=>{
@@ -173,7 +187,7 @@ function setActive(next: boolean) {
   if (!active) {
     nearStop=-Infinity
     cancelAnimationFrame(firstPaint);firstPaint=0
-    stopCarry(); label.textContent = ''; mount.style.opacity='0'
+    stopCarry(); label.textContent = ''; conceal()
   }
   player.visible(active)
   announce(true)
@@ -184,7 +198,7 @@ function setVisible(visible: boolean, inFront: boolean) {
   const turned = visible !== open
   if (!turned && inFront === focused) return
   open = visible; focused = inFront
-  window.clearTimeout(claim)
+  window.clearTimeout(claim); window.clearTimeout(retry)
   if (!open) {
     window.clearInterval(poll)
     reading = again = false; reader.invalidate()
@@ -193,6 +207,7 @@ function setVisible(visible: boolean, inFront: boolean) {
     return held ? host.release() : undefined
   }
   if (turned) {
+    retries = 0
     announce(true); refresh()
     poll = window.setInterval(refresh, 2500)
   } else if (leased) {
@@ -254,7 +269,7 @@ window.addEventListener('message', message => {
     announce(true)
     return
   }
-  if (event.kind === 'activity') { activity(event.state); return }
+  if (event.kind === 'activity') { activity(event.state, event.reset === true); return }
   if (!origin || !active) return
   // Validate before touching coordinates or the flight. v1 has no gesture id.
   // The host can end a flight early if the user turns reduced motion on.

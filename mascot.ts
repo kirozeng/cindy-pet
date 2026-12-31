@@ -482,10 +482,13 @@ export function mascot(el: HTMLElement) {
       keys=now-lastKey>680 || doing(...SCENE)?1:keys+1;lastKey=now
       followKeys(caret,keys===1)
     },
-    /** `known` is false when this is how things stood when the page came into view: no begin, no party.
-     *  `subdued` is for an end that looks like the user's own doing. */
+    /** `known` is false when this is how things stood when the page came into view: no begin, no party,
+     *  and an end that has not settled yet is dropped. `subdued` is for an end that looks like the user's own doing. */
     activity(next: Activity, known = true, subdued = false) {
-      if (next === task.activity) return
+      if (next === task.activity) {
+        if (!known) {window.clearTimeout(ending);task.forget();stance()}
+        return
+      }
       const change=task.change(next,performance.now(),known && active)
       window.clearTimeout(ending);window.clearTimeout(comfort)
       comforted=false
