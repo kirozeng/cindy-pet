@@ -1,6 +1,6 @@
 export const patterns = ['solid', 'tabby', 'bib', 'calico'] as const
 export const collars = ['none', 'bell', 'bow', 'scarf'] as const
-export const pets = ['cat', 'dog', 'fish', 'lizard'] as const
+export const pets = ['cat', 'dog', 'fish', 'lizard', 'owl'] as const
 /** What a dog is put together from. */
 export const dogEars = ['hanging', 'long', 'short', 'woolly', 'button', 'small', 'tall', 'round'] as const
 export const dogTails = ['short', 'thin', 'curl', 'pompon', 'plume'] as const
@@ -25,7 +25,18 @@ export const lizardBellies = ['#f3ead0', '#fbf3ea', '#f6dfa0', '#cfe8d6', '#f4b4
 export const lizardMarks = ['#2f7d69', '#6a4a2c', '#8c3b22', '#8d4a63', '#3b3f6e', '#35323c', '#fbf3ea']
 export const lizardIrises = ['#f0b45a', '#f3ead2', '#fffdf6', '#9cdd85', '#77c6ff', '#f08a7a', '#bb9aff']
 export const lizardPupils = ['#17151a', '#4a2a1a', '#7a2424', '#1d4a3c', '#1f3566', '#4b2a66', '#8a5a12']
-/** The fields of the cat are the ones it has always had. The dog, the fish and the lizard keep their own next to them. */
+/** What an owl is put together from. */
+export const owlEars = ['tufts', 'horns', 'none'] as const
+export const owlFaces = ['twin', 'round'] as const
+export const owlPatterns = ['plain', 'drops', 'bars', 'flecks'] as const
+/** Colours that go together: back and wings, face and belly, markings, eyes, beak and feet. */
+export const owlPaints = [
+  ['#a9714a', '#f6dfb8', '#6b442c', '#ffbe3d', '#f0a23c'], ['#e2ab66', '#fdf4e6', '#b1743f', '#a5693a', '#f2b79a'], ['#f4efe6', '#fffdf8', '#6c7283', '#ffc933', '#55586a'], ['#6f86ad', '#eef1f5', '#3f527c', '#ff8a3d', '#f6c27e'],
+  ['#e79aab', '#fff3f0', '#c0667c', '#a8566b', '#f6c27e'], ['#8fa77c', '#f3efd8', '#4f6a48', '#ffc933', '#f0a23c'], ['#35323c', '#cfc8d6', '#6f6380', '#77c6ff', '#f0a23c']]
+export const [owlFeathers, owlBellies, owlMarks] = [0, 1, 2].map(i => owlPaints.map(paint => paint[i]))
+export const owlIrises = ['#ffbe3d', '#a5693a', '#ffc933', '#ff8a3d', '#a8566b', '#9cdd85', '#77c6ff']
+export const owlBeaks = ['#f0a23c', '#f2b79a', '#55586a', '#f6c27e', '#d9694f', '#8a8f9d', '#4a3a34']
+/** The fields of the cat are the ones it has always had. The others keep their own next to them. */
 export type Profile = {
   nickname: string
   fur: string
@@ -68,6 +79,19 @@ export type Profile = {
   lizardIris: string
   lizardPupil: string
   lizardCollar: typeof collars[number]
+  owlName: string
+  owlEars: typeof owlEars[number]
+  owlFace: typeof owlFaces[number]
+  owlPattern: typeof owlPatterns[number]
+  /** Back, head and wings. */
+  owlFeather: string
+  /** Face and belly. */
+  owlBelly: string
+  /** Markings and the ends of the wings. */
+  owlMark: string
+  owlIris: string
+  /** Beak and feet. */
+  owlBeak: string
 }
 /** What a coat of the cat is made of. */
 export type CatCoat = Pick<Profile, 'fur' | 'eyes' | 'pattern' | 'collar'>
@@ -94,9 +118,15 @@ export const lizardKinds = {
   gecko: { lizardHead: 'gecko', lizardEyes: 'slit', lizardBack: 'smooth', lizardTail: 'fat', lizardPattern: 'leopard', lizardSkin: lizardSkins[2], lizardBelly: lizardBellies[1], lizardMark: lizardMarks[1], lizardIris: lizardIrises[1], lizardPupil: lizardPupils[0] },
   dragon: { lizardHead: 'dragon', lizardEyes: 'round', lizardBack: 'spikes', lizardTail: 'long', lizardPattern: 'bands', lizardSkin: lizardSkins[3], lizardBelly: lizardBellies[1], lizardMark: lizardMarks[2], lizardIris: lizardIrises[2], lizardPupil: lizardPupils[0] },
 } satisfies Record<string, Partial<Profile>>
+export const owlKinds = {
+  horned: { owlEars: 'horns', owlFace: 'twin', owlPattern: 'drops', owlFeather: owlFeathers[0], owlBelly: owlBellies[0], owlMark: owlMarks[0], owlIris: owlIrises[0], owlBeak: owlBeaks[0] },
+  barn: { owlEars: 'none', owlFace: 'round', owlPattern: 'flecks', owlFeather: owlFeathers[1], owlBelly: owlBellies[1], owlMark: owlMarks[1], owlIris: owlIrises[1], owlBeak: owlBeaks[1] },
+  snowy: { owlEars: 'none', owlFace: 'twin', owlPattern: 'bars', owlFeather: owlFeathers[2], owlBelly: owlBellies[2], owlMark: owlMarks[2], owlIris: owlIrises[2], owlBeak: owlBeaks[2] },
+} satisfies Record<string, Partial<Profile>>
 export const initial: Profile = { ...presets[0], nickname: '', pet: 'cat', dogName: '', dogEars: 'hanging', dogTail: 'short', dogHair: 'none', dogPattern: 'patch', dogFur: dogFurs[0], dogAccent: dogAccents[0], dogCollar: 'none',
   fishName: '', fishBody: 'round', fishEyes: 'big', fishTail: 'skirt', fishFin: 'small', fishExtra: 'none', fishPattern: 'belly', fishColor: '#ee7a35', fishAccent: '#ffe3bd', fishTrim: '#ffd9a6',
-  lizardName: '', ...lizardKinds.chameleon, lizardCollar: 'none' }
+  lizardName: '', ...lizardKinds.chameleon, lizardCollar: 'none',
+  owlName: '', ...owlKinds.horned }
 
 /** 宿主原生设置可以单独修改每个字段，逐项校验后再绘制。 */
 export function profile(raw: unknown): Profile {
@@ -143,11 +173,21 @@ export function profile(raw: unknown): Profile {
     lizardIris: color(data.lizardIris, initial.lizardIris),
     lizardPupil: color(data.lizardPupil, initial.lizardPupil),
     lizardCollar: one(collars, data.lizardCollar, initial.lizardCollar),
+    owlName: name(data.owlName),
+    owlEars: one(owlEars, data.owlEars, initial.owlEars),
+    owlFace: one(owlFaces, data.owlFace, initial.owlFace),
+    owlPattern: one(owlPatterns, data.owlPattern, initial.owlPattern),
+    owlFeather: color(data.owlFeather, initial.owlFeather),
+    owlBelly: color(data.owlBelly, initial.owlBelly),
+    owlMark: color(data.owlMark, initial.owlMark),
+    owlIris: color(data.owlIris, initial.owlIris),
+    owlBeak: color(data.owlBeak, initial.owlBeak),
   }
 }
-/** Where each pet keeps its name and its collar. A fish has no neck to put one on. */
+/** Where each pet keeps its name and its collar. A fish has no neck to put one on, and that of an owl is under its chin. */
 const fields = { cat: { name: 'nickname', collar: 'collar' }, dog: { name: 'dogName', collar: 'dogCollar' }, fish: { name: 'fishName', collar: null },
-  lizard: { name: 'lizardName', collar: 'lizardCollar' } } as const
+  lizard: { name: 'lizardName', collar: 'lizardCollar' },
+  owl: { name: 'owlName', collar: null } } as const
 export const fieldsOf = (pet: Profile['pet']) => fields[pet]
 /** What the pet of a profile wears around its neck. */
 export function collarOf(pet: Profile) { const { collar } = fieldsOf(pet.pet); return collar ? pet[collar] : 'none' }

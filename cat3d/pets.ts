@@ -1,4 +1,4 @@
-// Development page: the cat, the dog and the lizard side by side, enlarged and at their real size, with everything they can do.
+// Development page: the cat, the dog, the lizard and the owl side by side, enlarged and at their real size, with everything they can do.
 import { collars, dogAccents, dogEars, dogFurs, dogHairs, dogPatterns, dogTails, initial, type Profile } from '../profile.ts'
 import locales from '../locales.json'
 import type { Reaction } from './reactions.ts'
@@ -6,6 +6,7 @@ import { bodyOf } from './animals.ts'
 import type { Greeting } from './clips.ts'
 import { createStage } from './stage.ts'
 import { idles } from './lizardClips.ts'
+import { owlActs } from './owlClips.ts'
 
 const $ = (q: string) => document.querySelector<HTMLElement>(q)!
 const copy = locales['zh-CN'].ui
@@ -14,7 +15,7 @@ const parts = { dogEars: [dogEars, copy.earKinds], dogTail: [dogTails, copy.tail
 type Kind = Profile['pet']
 let shown: Kind | 'both' = 'both', dark = matchMedia('(prefers-color-scheme: dark)').matches, collar: Profile['collar'] | null = null, side = 1, dog: Partial<Profile> = {}
 
-const pets = (['cat', 'dog', 'lizard'] as const).flatMap(kind => [$('#big'), $('#row')].map(room => {
+const pets = (['cat', 'dog', 'lizard', 'owl'] as const).flatMap(kind => [$('#big'), $('#row')].map(room => {
   const box = document.createElement('div'), el = document.createElement('span')
   box.className = 'pet'; el.className = 'winter-mascot'; el.dataset.show = ''
   box.append(el); room.append(box)
@@ -52,8 +53,8 @@ function mark() {
 }
 function deed({ el, stage, kind }: typeof pets[number], name: string) {
   const [, id, sign, ms] = /^([\w-]+)([!:])?(\d+)?$/.exec(name)!
-  // `idle-rock` and the like: one of the lizard's habits, on demand.
-  if (id.startsWith('idle-')) { if (kind === 'lizard' && idles[id.slice(5)]) stage.act(idles[id.slice(5)], side); return }
+  // `idle-rock` and the like: a habit of the lizard or the owl, on demand.
+  if (id.startsWith('idle-')) { const habit = (kind === 'lizard' ? idles : kind === 'owl' ? owlActs : {})[id.slice(5)]; if (habit) stage.act(habit, side); return }
   if (sign === '!') stage.greet(id as Greeting, side, () => {})
   else if (sign === ':' || id === 'held') {
     el.dataset[id.replace(/-(\w)/g, (_, c) => c.toUpperCase())] = ''

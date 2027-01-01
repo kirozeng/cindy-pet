@@ -289,14 +289,14 @@ export function createStage(el: HTMLElement, animal = feline) {
     const [tx, ty = 0] = (el.style.translate || '0px 0px').split(' ').map(n => parseFloat(n) || 0)
     const [px, py = .5] = air && el.style.transformOrigin ? el.style.transformOrigin.split(' ').map(n => parseFloat(n)/100) : [.5, .5]
     const root = {
-      chest: view.x + chest.x + spin.x + o[O.hyaw]*DEG*.16, hip: view.x + hip.x + spin.x*.8 - o[O.swish]*1.6*DEG, feet: feet.map(yaw => view.x + yaw),
+      chest: view.x + chest.x + spin.x + o[O.hyaw]*DEG*(animal.neck ? 0 : .16), hip: view.x + hip.x + spin.x*.8 - o[O.swish]*1.6*DEG, feet: feet.map(yaw => view.x + yaw),
       x: tx/UNIT, y: (lifted()/(page?.k ?? 1)-ty)/UNIT + Math.max(0, o[O.hop]), roll: -angle, px: px*86-41, py: 84-py*84,
       sway: sway.x + o[O.wag], shake: o[O.shake], tail: (o[O.tail]*1.15 - (air ? css('--tail-swish') : 0))*DEG, curl: o[O.curl], raise: clamp(o[O.raise],0,1),
       drift: reduced ? { x: 0, y: 0 } : drift,
     }
     drift = { x: 0, y: 0 }
     // A gesture may look further round, but not so far that the face is gone.
-    const turned = Math.max(35*DEG, Math.abs(skull.yaw.x))
+    const turned = animal.neck ? Infinity : Math.max(35*DEG, Math.abs(skull.yaw.x))
     // Ears sit a touch lower on a sleeping or falling cat.
     const droop = (s.napping ? .10 : has('falling') ? .22 : 0) + Math.abs(o[O.shake])*.012
     // Soft ears are flung the way the head goes.
@@ -395,6 +395,8 @@ export function createStage(el: HTMLElement, animal = feline) {
       if (c.charm && e >= c.charm[0] && !p.rung) { p.rung = true; charm.v += 9*c.charm[1]*m }
     }
     for (const p of ended) p.done?.()
+    // A head that went all the way round is back where it was. It must not unwind.
+    if (animal.neck && cut) o[O.hyaw] -= Math.round((o[O.hyaw]-add[O.hyaw])/360)*360
     let energy = 0
     const fade = reduced ? 0 : Math.exp(-dt/.085)
     for (let i = 0; i < O.size; i++) {
@@ -426,6 +428,16 @@ export function createStage(el: HTMLElement, animal = feline) {
     }
     out[HEAD] += hx + o[O.bx]; out[HEAD+1] += hy + value[N+1]*(half-1)*.8; out[N] += hx*.5; out[N+1] += hy*.5; out[C] += hx*.18; out[C+1] += Math.min(0,hy)*.22
     for (const i of [0, 4]) { out[FS+i] += o[O.bx]*.7 + hx*.18; out[FS+i+1] *= tall; out[HJ+i+1] *= tall }
+    if (animal.limbs) {
+      // One that sits on its own round bottom stays on top of the ledge, however flat it is pressed, and never swells out through its own face.
+      const sunk = s.air ? 0 : Math.max(0, out[H+3]-out[H+1]-.8)
+      for (const j of [H, M, C, N, HEAD, FS, FS+4]) out[j+1] += sunk
+      out[HEAD+1] = Math.max(out[HEAD+1], out[N+1]+4.4)
+      // Looking down it pushes its head forward, or its chin would go into its chest.
+      const nod = Math.max(0, (o[O.hy]*.7-o[O.hpitch])*DEG - skull.pitch.x), side = Math.cos(skull.yaw.x-chest.x + (o[O.hx]*1.7+o[O.hyaw])*DEG)
+      out[HEAD+2] += 20*Math.sin(Math.min(nod,.6))*Math.max(0,side)
+      out[C+3] = Math.min(out[C+3], out[HEAD+2]+17.6-out[C+2]); out[N+3] = Math.min(out[N+3], out[HEAD+2]+15.6-out[N+2])
+    }
     const since = t-asleepAt-2850
     if (s.sleeping && !reduced && since > 0) {
       const p = since%BREATH_MS/BREATH_MS, breath = p < .39 ? smooth(0,.39,p) : 1-smooth(.39,.94,p)
@@ -520,13 +532,13 @@ export function createStage(el: HTMLElement, animal = feline) {
     springTo(tilt, s.lying ? 64*DEG : 0, s.lying ? 12 : 14, .62, dt)
 
     // Shoulders only join in once the neck would have to work for it.
-    const strain = Math.abs(wrap(want-chest.x)), follow = () => { heading = chest.x + wrap(body-chest.x) }
+    const [before, most] = animal.neck ?? [58, 102], strain = Math.abs(wrap(want-chest.x)), follow = () => { heading = chest.x + wrap(body-chest.x) }
     if (!eager || s.turn !== null || carried) { follow(); wantTurn = 0 }
-    else if (strain > 58*DEG && !idle) {
+    else if (strain > before*DEG && !idle) {
       wantTurn ||= t
       if (t-wantTurn > 130) follow()
       else looksAt = Math.max(looksAt, wantTurn+140)
-    } else if (strain < 40*DEG) wantTurn = 0
+    } else if (strain < (before-18)*DEG) wantTurn = 0
     if (reduced) {
       for (const [state, to] of [[chest, heading], [hip, heading], [skull.yaw, want], [skull.pitch, pitch]] as const) springTo(state, to, 0, 0, dt)
       feet.fill(heading)
@@ -545,9 +557,9 @@ export function createStage(el: HTMLElement, animal = feline) {
       if (off > 15*DEG || (off > 3*DEG && t-held.at > 1100)) { held.yaw = want; held.pitch = pitch; held.at = t }
       want = held.yaw; pitch = held.pitch; snap = t-held.at < 280
     } else { held.yaw = want; held.pitch = pitch }
-    const limited = chest.x + clamp(wrap(want-chest.x), -102*DEG, 102*DEG), quick = snap ? 26 : s.sleeping ? 3 : s.gripping || s.lead !== null ? 20 : carried ? 9 : s.own ? 8 : 4+9*heed
+    const limited = chest.x + clamp(wrap(want-chest.x), -most*DEG, most*DEG), quick = snap ? 26 : s.sleeping ? 3 : s.gripping || s.lead !== null ? 20 : carried ? 9 : s.own ? 8 : 4+9*heed
     springTo(skull.yaw, limited, quick, snap ? .84 : .70, dt); springTo(skull.pitch, pitch, quick, snap ? .86 : .72, dt)
-    skull.yaw.x = chest.x + clamp(skull.yaw.x-chest.x, -112*DEG, 112*DEG)
+    skull.yaw.x = chest.x + clamp(skull.yaw.x-chest.x, -(most+10)*DEG, (most+10)*DEG)
     const energy = Math.max(Math.abs(heading-hip.x)*14, Math.abs(chest.v)*3, Math.abs(limited-skull.yaw.x)*12, Math.abs(skull.yaw.v)*2, Math.abs(pitch-skull.pitch.x)*12, Math.abs(skull.pitch.v)*2, Math.abs(tilt.v)*3, rise > .01 ? rise*4 : 0)
     // Keep numbers near zero after a full circle.
     if (Math.abs(chest.x) > 2*Math.PI && Math.abs(chest.v) < .4) {
@@ -818,6 +830,8 @@ export function createStage(el: HTMLElement, animal = feline) {
     /** Within 4 px of the tail, wherever that is by now. */
     tailAt(at: number, down: number) {
       const { x, y } = toCat({ x: at, y: down })
+      // The short fan of one that sits on its round bottom is behind it, all but the end: its belly is not its tail.
+      if (animal.limbs && Math.abs(x) < 14) return false
       return tail.some(p => Math.hypot(p[0]-x, p[1]-y) < 10)
     },
     point(x: number, y: number) {

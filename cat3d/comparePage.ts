@@ -4,7 +4,8 @@ import * as p from '../profile.ts'
 
 const before = (window as unknown as { before: { side: Side } }).before.side
 const $ = (id: string) => document.getElementById(id)!
-type Kind = p.Profile['pet']
+// The released build has no owl yet.
+type Kind = Exclude<p.Profile['pet'], 'owl'>
 type Card = { more: Partial<p.Profile> & { pet: Kind }, deed: Deed }
 const names: Record<Kind, string> = { cat: '小猫', dog: '小狗', fish: '小鱼', lizard: '蜥蜴' }
 
@@ -79,6 +80,6 @@ function render() {
 }
 const choose = (id: string, set: (value: string) => void) => { $(id).onclick = e => { const b = (e.target as Element).closest('button'); if (b) { set(b.value); render() } } }
 choose('only', v => { only = v }); choose('size', v => { size = v }); choose('page', v => { page = v })
-$('more').onclick = () => { cards = shuffle(p.pets.flatMap(kind => [0, 1, 2, 3].map(() => mixed(kind)))); render(); scrollTo({ top: 0 }) }
+$('more').onclick = () => { cards = shuffle((Object.keys(names) as Kind[]).flatMap(kind => [0, 1, 2, 3].map(() => mixed(kind)))); render(); scrollTo({ top: 0 }) }
 document.addEventListener('visibilitychange', () => { for (const s of shown) middle.unobserve(s.node), s.live(false), document.hidden || middle.observe(s.node) })
 render()
