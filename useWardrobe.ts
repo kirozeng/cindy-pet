@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { collars, dogAccents, dogEars, dogFurs, dogHairs, dogPatterns, dogTails, duckBeaks, duckBills, duckEyes, duckFeathers, duckHairs, duckMarks, duckPatterns, fishBodies, fishExtras, fishEyes, fishFins, fishPaints, fishPatterns, fishTails, furs, initial, irises, lizardBacks, lizardBellies, lizardEyes, lizardHeads, lizardIrises, lizardMarks, lizardPatterns, lizardPupils, lizardSkins, lizardTails, owlEars, owlFaces, owlPaints, owlPatterns, patterns, profile, sheepFaces, sheepHorns, sheepWools, turtleBacks, turtleBellies, turtleHeads, turtleHorns, turtleMarks, turtlePatterns, turtleRims, turtleShells, turtleSkins, turtleTails, type Profile } from './profile.ts'
+import { collars, dogAccents, dogEars, dogFurs, dogHairs, dogPatterns, dogTails, duckBeaks, duckBills, duckEyes, duckFeathers, duckHairs, duckMarks, duckPatterns, fishBodies, fishExtras, fishEyes, fishFins, fishPaints, fishPatterns, fishTails, furs, initial, irises, lizardBacks, lizardBellies, lizardEyes, lizardHeads, lizardIrises, lizardMarks, lizardPatterns, lizardPupils, lizardSkins, lizardTails, owlEars, owlFaces, owlPaints, owlPatterns, patterns, ponyCoats, ponyHairs, ponyHorns, ponyManes, ponyPatterns, ponyTails, profile, sheepFaces, sheepHorns, sheepWools, turtleBacks, turtleBellies, turtleHeads, turtleHorns, turtleMarks, turtlePatterns, turtleRims, turtleShells, turtleSkins, turtleTails, type Profile } from './profile.ts'
 import { canReload, createProfileReader, sameProfile, type EditStatus } from './profileSync.ts'
 import type { Store } from './bridge.ts'
 import { species, wornBy } from './cat3d/fish.ts'
@@ -64,6 +64,11 @@ export function useWardrobe(store: Store, visible: boolean) {
       if (cat.pet === 'turtle') return edit({ turtleHead: pick(turtleHeads), turtleBack: pick(turtleBacks), turtleTail: pick(turtleTails), turtlePattern: pick(turtlePatterns), turtleSkin: pick(turtleSkins), turtleBelly: pick(turtleBellies), turtleShell: pick(turtleShells), turtleMark: pick(turtleMarks), turtleRim: pick(turtleRims), turtleHorn: pick(turtleHorns), turtleCollar: pick(collars) })
       if (cat.pet === 'sheep') return edit({ sheepHorns: pick(sheepHorns), sheepWool: pick(sheepWools), sheepFace: pick(sheepFaces), sheepCollar: pick(collars) })
       if (cat.pet === 'duck') return edit({ duckHair: pick(duckHairs), duckBill: pick(duckBills), duckEyes: pick(duckEyes), duckPattern: pick(duckPatterns), duckFeather: pick(duckFeathers), duckMark: pick(duckMarks), duckBeak: pick(duckBeaks) })
+      if (cat.pet === 'pony') {
+        // Half of them have ends of another colour.
+        const ponyHair = pick(ponyHairs)
+        return edit({ ponyHorn: pick(ponyHorns), ponyMane: pick(ponyManes), ponyTail: pick(ponyTails), ponyPattern: pick(ponyPatterns), ponyCoat: pick(ponyCoats), ponyHair, ponyTip: Math.random() < .5 ? ponyHair : pick(ponyHairs), ponyCollar: pick(collars) })
+      }
       const dogFur = pick(dogFurs)
       edit({ dogEars: pick(dogEars), dogTail: pick(dogTails), dogHair: pick(dogHairs), dogPattern: pick(dogPatterns), dogFur, dogAccent: pick(dogAccents.filter(color => color !== dogFur)), dogCollar: pick(collars) })
     },
