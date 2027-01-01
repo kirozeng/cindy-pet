@@ -1,6 +1,6 @@
 export const patterns = ['solid', 'tabby', 'bib', 'calico'] as const
 export const collars = ['none', 'bell', 'bow', 'scarf'] as const
-export const pets = ['cat', 'dog', 'fish', 'lizard', 'owl', 'turtle'] as const
+export const pets = ['cat', 'dog', 'fish', 'lizard', 'owl', 'turtle', 'sheep'] as const
 /** What a dog is put together from. */
 export const dogEars = ['hanging', 'long', 'short', 'woolly', 'button', 'small', 'tall', 'round'] as const
 export const dogTails = ['short', 'thin', 'curl', 'pompon', 'plume'] as const
@@ -47,6 +47,10 @@ export const turtleShells = ['#a9653f', '#e98a7d', '#56788a', '#e3b55e', '#7d64a
 export const turtleMarks = ['#cf9157', '#f6b3a3', '#7c9dab', '#f4d690', '#ab92cf', '#8fb67f', '#5b5b6c']
 export const turtleRims = ['#f3e0b4', '#fdeee0', '#9dbcc2', '#cfae6e', '#d9c3e6', '#bcd6a4', '#8a5a3c']
 export const turtleHorns = ['#f3e0b4', '#4fa9bd', '#f2d8ae', '#e98a7d', '#7d64a8', '#fbf3ea', '#5b5b6c']
+/** What a sheep is put together from. */
+export const sheepHorns = ['none', 'buds', 'curled'] as const
+export const sheepWools = ['#f6ead8', '#fffaf2', '#d9a772', '#f2b8bf', '#a9c4e0', '#b8b2bf', '#3d3943']
+export const sheepFaces = ['#5b4643', '#e8bb9a', '#fbeede', '#dcb497', '#a9714a', '#3f4257', '#2f2a30']
 /** The fields of the cat are the ones it has always had. The others keep their own next to them. */
 export type Profile = {
   nickname: string
@@ -119,6 +123,12 @@ export type Profile = {
   /** Horns, knobs and the fin on its head. */
   turtleHorn: string
   turtleCollar: typeof collars[number]
+  sheepName: string
+  sheepHorns: typeof sheepHorns[number]
+  sheepWool: string
+  /** Face, ears and legs. */
+  sheepFace: string
+  sheepCollar: typeof collars[number]
 }
 /** What a coat of the cat is made of. */
 export type CatCoat = Pick<Profile, 'fur' | 'eyes' | 'pattern' | 'collar'>
@@ -161,11 +171,21 @@ export const turtleKinds = {
   tide: { turtleHead: 'finned', turtleBack: 'scallop', turtleTail: 'splash', turtlePattern: 'waves',
     turtleSkin: turtleSkins[1], turtleBelly: turtleBellies[1], turtleShell: turtleShells[1], turtleMark: turtleMarks[1], turtleRim: turtleRims[1], turtleHorn: turtleHorns[1] },
 } satisfies Record<string, Partial<Profile>>
+/** Wool, face and horns that go together. */
+export const sheepKinds = {
+  cream: { sheepHorns: 'none', sheepWool: sheepWools[0], sheepFace: sheepFaces[0] },
+  peach: { sheepHorns: 'none', sheepWool: sheepWools[0], sheepFace: sheepFaces[1] },
+  caramel: { sheepHorns: 'curled', sheepWool: sheepWools[2], sheepFace: sheepFaces[2] },
+  rose: { sheepHorns: 'none', sheepWool: sheepWools[3], sheepFace: sheepFaces[2] },
+  mist: { sheepHorns: 'curled', sheepWool: sheepWools[4], sheepFace: sheepFaces[5] },
+  black: { sheepHorns: 'buds', sheepWool: sheepWools[6], sheepFace: sheepFaces[3] },
+} satisfies Record<string, Partial<Profile>>
 export const initial: Profile = { ...presets[0], nickname: '', pet: 'cat', dogName: '', dogEars: 'hanging', dogTail: 'short', dogHair: 'none', dogPattern: 'patch', dogFur: dogFurs[0], dogAccent: dogAccents[0], dogCollar: 'none',
   fishName: '', fishBody: 'round', fishEyes: 'big', fishTail: 'skirt', fishFin: 'small', fishExtra: 'none', fishPattern: 'belly', fishColor: '#ee7a35', fishAccent: '#ffe3bd', fishTrim: '#ffd9a6',
   lizardName: '', ...lizardKinds.chameleon, lizardCollar: 'none',
   owlName: '', ...owlKinds.horned,
-  turtleName: '', ...turtleKinds.pond, turtleCollar: 'none' }
+  turtleName: '', ...turtleKinds.pond, turtleCollar: 'none',
+  sheepName: '', ...sheepKinds.cream, sheepCollar: 'none' }
 
 /** 宿主原生设置可以单独修改每个字段，逐项校验后再绘制。 */
 export function profile(raw: unknown): Profile {
@@ -233,13 +253,19 @@ export function profile(raw: unknown): Profile {
     turtleRim: color(data.turtleRim, initial.turtleRim),
     turtleHorn: color(data.turtleHorn, initial.turtleHorn),
     turtleCollar: one(collars, data.turtleCollar, initial.turtleCollar),
+    sheepName: name(data.sheepName),
+    sheepHorns: one(sheepHorns, data.sheepHorns, initial.sheepHorns),
+    sheepWool: color(data.sheepWool, initial.sheepWool),
+    sheepFace: color(data.sheepFace, initial.sheepFace),
+    sheepCollar: one(collars, data.sheepCollar, initial.sheepCollar),
   }
 }
 /** Where each pet keeps its name and its collar. A fish has no neck to put one on, and that of an owl is under its chin. */
 const fields = { cat: { name: 'nickname', collar: 'collar' }, dog: { name: 'dogName', collar: 'dogCollar' }, fish: { name: 'fishName', collar: null },
   lizard: { name: 'lizardName', collar: 'lizardCollar' },
   owl: { name: 'owlName', collar: null },
-  turtle: { name: 'turtleName', collar: 'turtleCollar' } } as const
+  turtle: { name: 'turtleName', collar: 'turtleCollar' },
+  sheep: { name: 'sheepName', collar: 'sheepCollar' } } as const
 export const fieldsOf = (pet: Profile['pet']) => fields[pet]
 /** What the pet of a profile wears around its neck. */
 export function collarOf(pet: Profile) { const { collar } = fieldsOf(pet.pet); return collar ? pet[collar] : 'none' }

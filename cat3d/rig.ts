@@ -212,6 +212,8 @@ export type Animal = {
   paw: number
   /** How thick a leg is just above its paw, about 5 by default. */
   shank?: number
+  /** Wool, grown on the body once its tube is there, and how finely that tube is cut for it. */
+  fleece?: { grow(mesh: Float32Array, rows: number, columns: number, caps: number[][]): void, rings: number, sides: number }
   /** Toed hands of this size instead of paws, and how thick the leg is just above them. */
   hand?: [size: number, wrist: number]
   /** Holds its head still and snaps it round in one go, instead of following the pointer smoothly. */
@@ -654,18 +656,22 @@ export function createRig(animal: Animal, mesh = new Float32Array(MAX_VERTS * ST
     spine.push([...mix(xyz(neck), skullAt, .55), c[N+3]*.92])
     // "Up" of the first ring points away from the belly, so coats keep their side.
     const [ux, uy, uz] = facing(root.hip)(...cross(add(xyz(c, M), xyz(c, H), -1), add(xyz(c, HJ+4), xyz(c, HJ), -1)))
-    const { round } = animal, skullIs = round && rounded(skullAt, axes.map((axis, i) => scale(axis, round[i])), round[3])
-    const course = hose(spine, fine ? 36 : 26, fine ? 30 : 20, FUR, [ux*cr - uy*sr, ux*sr + uy*cr, uz], 0, 1, rump, skullIs ? [[skullIs, 4]] : [])
+    const { round, fleece } = animal, skullIs = round && rounded(skullAt, axes.map((axis, i) => scale(axis, round[i])), round[3])
+    const course = hose(spine, fleece?.rings ?? (fine ? 36 : 26), fleece?.sides ?? (fine ? 30 : 20), FUR, [ux*cr - uy*sr, ux*sr + uy*cr, uz], 0, 1, rump, skullIs ? [[skullIs, 4]] : [])
+    if (fleece) fleece.grow(mesh, ...grids[0] as [number, number], rump)
     const trunk = tubular(course), ankle = animal.hand ? 1.5 : 3
     // A thick leg ends higher up and rounder, or it would come out below its paw.
     const heel = animal.shank ? animal.shank - 3 : .8, sole = animal.shank ? rump : dome
+    // Out of wool a leg just comes: a wider root would show through.
+    const thigh: [trunk: Trunk, soft: number][] = fleece ? [] : [[trunk, 5]]
 
     const body = facing(root.chest), front = body(0, 0, 1)
     // In a fast spin the feet come along, or the legs would cross. The hind ones sooner: they would get in front of the others.
+    // The front ones of a sheep stay closer to straight ahead: that near to each other, they would overlap.
     const follow = (foot: number, yaw: number, most: number) => yaw + clamp(foot-yaw, -most, most)
     if (animal.limbs) animal.limbs(c, root, { place, hose, stamp, fine })
     else for (const [side, m] of [[0, -1], [1, 1]]) {
-      const fs = FS+side*4, fp = FP+side*3, a = place(xyz(c, fs), root.chest, 1), turned = follow(root.feet[side], root.chest, .8)
+      const fs = FS+side*4, fp = FP+side*3, a = place(xyz(c, fs), root.chest, 1), turned = follow(root.feet[side], root.chest, fleece ? .45 : .8)
       let b = place(xyz(c, fp), turned, 1)
       // A raised paw goes around the skull, or rests on it. Never through it.
       const raised = clamp((c[fp+1]-7)/6, 0, 1), away = add(add(b, skullAt, -1), body(m*2, 0, 0)), deep = Math.hypot(away[0]/29, away[1]/24, away[2]/25)
@@ -675,12 +681,12 @@ export function createRig(animal: Animal, mesh = new Float32Array(MAX_VERTS * ST
       const slack = Math.sqrt(Math.max(0, 25*25 - size(add(a, b, -1))**2)) * .30
       const [ex, ey, ez] = animal.elbow ?? [.55, -.12, -.75], elbow = add(mix(a, b, .5), body(m*ex, ey, ez), slack)
       hose([[b[0], b[1]+heel, b[2], animal.hand?.[1] ?? animal.shank ?? 5.1], [...elbow, c[fs+3]*.74], [...a, c[fs+3]]], fine ? 22 : 14, fine ? 20 : 12, LEG, front, 0, 1, sole,
-        [[paw(b, turned, extra.pads[side], c[fp+1]-2.6, .1), ankle], [trunk, 5]])
+        [[paw(b, turned, extra.pads[side], c[fp+1]-2.6, .1), ankle], ...thigh])
 
       const hj = HJ+side*4, hk = HK+side*4, hp = HP+side*3, planted = follow(root.feet[2+side], root.hip, .36)
       const foot = clear(place(xyz(c, hp), planted, 0), 2, trunk, facing(root.hip)(m, 0, 0)), knee = place(xyz(c, hk), (root.hip+planted)/2, 0), joint = place(xyz(c, hj), root.hip, 0)
       hose([[foot[0], foot[1]+heel, foot[2], animal.hand ? animal.hand[1] + .4 : animal.shank ?? 5], [...knee, c[hk+3]], [...joint, c[hj+3]]], fine ? 22 : 16, fine ? 20 : 14, LEG, front, -1, 1, sole,
-        [[paw(foot, planted, extra.pads[2+side], c[hp+1]-2.6, .2), ankle], [trunk, 5]])
+        [[paw(foot, planted, extra.pads[2+side], c[hp+1]-2.6, .2), ankle], ...thigh])
     }
 
     const start = place(xyz(c, TL), root.hip, 0), guide = [mix(xyz(hip), start, .5), start]

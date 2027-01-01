@@ -351,8 +351,8 @@ export function createStage(el: HTMLElement, animal = feline) {
       const k = animal.arch*smooth(.70, .97, Math.abs(Math.sin(view.x + hip.x)))
       goal[M+1] -= 3*k; goal[M+2] -= 2*k; goal[H+1] += k; goal[H+2] += .5*k
     }
-    if (s.name === 'hug' && touch) {
-      // One paw above the pointer, one below.
+    if (s.name === 'hug' && touch && !animal.fleece) {
+      // One paw above the pointer, one below. The legs of a sheep are too short for that.
       const at = toCat(touch), x = clamp(at.x,-16,14), y = clamp(at.y,16,40)
       goal[FP] = x-2; goal[FP+1] = y-5; goal[FP+3] = x+2; goal[FP+4] = y+6
     }
@@ -600,9 +600,9 @@ export function createStage(el: HTMLElement, animal = feline) {
       if (s.air || s.sleeping || s.lying || slides || reduced) { feet[i] += (above-feet[i])*(reduced ? 1 : 1-Math.exp(-dt*(s.air ? 22 : slides ? 12 : 6))); steps[i] = null; continue }
       const to = above*.7+heading*.3, turning = Math.abs(heading-hip.x) > .12
       if (animal.trots && circling) {
-        // In step with the body, one diagonal pair at a time.
+        // In step with the body, one diagonal pair at a time. Legs that come out of wool are hardly lifted: the hooves would vanish in it.
         feet[i] += (above-feet[i])*(1-Math.exp(-dt*34)); steps[i] = null
-        lift[i] = Math.max(0, Math.sin(t/62 + (i === 0 || i === 3 ? 0 : Math.PI)))*6
+        lift[i] = Math.max(0, Math.sin(t/62 + (i === 0 || i === 3 ? 0 : Math.PI)))*(animal.fleece ? 1 : 6)
         continue
       }
       if (!steps[i] && Math.abs(to-feet[i]) > (turning ? .36 : .07) && !steps.some((step, j) => step && j !== i && j !== 3-i)) steps[i] = { from: feet[i], to, at: t }

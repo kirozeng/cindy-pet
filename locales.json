@@ -58,7 +58,8 @@
         "小鱼",
         "小蜥蜴",
         "小猫头鹰",
-        "小乌龟"
+        "小乌龟",
+        "小羊"
       ],
       "dog": "小狗互动预览",
       "ears": "耳朵",
@@ -251,15 +252,32 @@
       "turtleShellColor": "龟壳颜色",
       "turtleRimColor": "壳边颜色",
       "turtleHornColor": "角和头鳍颜色",
-      "turtleMarkColor": "壳纹颜色"
+      "turtleMarkColor": "壳纹颜色",
+      "sheep": "小羊互动预览",
+      "horns": "羊角",
+      "wool": "毛色",
+      "sheepFace": "脸和腿的颜色",
+      "sheepHorns": [
+        "没有",
+        "小角",
+        "盘角"
+      ],
+      "sheepKinds": [
+        "奶油",
+        "蜜桃",
+        "焦糖盘角",
+        "樱粉",
+        "雾蓝盘角",
+        "小黑羊"
+      ]
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "在插件详情里挑小猫、小狗、小鱼、小蜥蜴、小猫头鹰或小乌龟，装扮和取名，并在支持的聊天输入框上陪伴。",
-      "whenToUse": "当用户想把聊天宠物换成小猫、小狗、小鱼、小蜥蜴、小猫头鹰或小乌龟，或给它换毛色、肤色、耳朵、尾巴、头发、花纹、眼睛、项圈、体型、鱼鳍、龟壳、名字时使用。",
+      "description": "在插件详情里挑小猫、小狗、小鱼、小蜥蜴、小猫头鹰、小乌龟或小羊，装扮和取名，并在支持的聊天输入框上陪伴。",
+      "whenToUse": "当用户想把聊天宠物换成小猫、小狗、小鱼、小蜥蜴、小猫头鹰、小乌龟或小羊，或给它换毛色、肤色、耳朵、尾巴、头发、羊角、花纹、眼睛、项圈、体型、鱼鳍、龟壳、名字时使用。",
       "tools": {
         "pet_profile": {
-          "description": "读取或保存本实例的宠物（小猫、小狗、小鱼、小蜥蜴、小猫头鹰或小乌龟）、装扮、名字、落点，以及上次早安伸懒腰的日期，供宠物及装扮页面使用。"
+          "description": "读取或保存本实例的宠物（小猫、小狗、小鱼、小蜥蜴、小猫头鹰、小乌龟或小羊）、装扮、名字、落点，以及上次早安伸懒腰的日期，供宠物及装扮页面使用。"
         }
       }
     }
@@ -323,7 +341,8 @@
         "小魚",
         "小蜥蜴",
         "小貓頭鷹",
-        "小烏龜"
+        "小烏龜",
+        "小羊"
       ],
       "dog": "小狗互動預覽",
       "ears": "耳朵",
@@ -516,15 +535,32 @@
       "turtleShellColor": "龜殼顏色",
       "turtleRimColor": "殼邊顏色",
       "turtleHornColor": "角和頭鰭顏色",
-      "turtleMarkColor": "殼紋顏色"
+      "turtleMarkColor": "殼紋顏色",
+      "sheep": "小羊互動預覽",
+      "horns": "羊角",
+      "wool": "毛色",
+      "sheepFace": "臉和腿的顏色",
+      "sheepHorns": [
+        "沒有",
+        "小角",
+        "盤角"
+      ],
+      "sheepKinds": [
+        "奶油",
+        "蜜桃",
+        "焦糖盤角",
+        "櫻粉",
+        "霧藍盤角",
+        "小黑羊"
+      ]
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "在插件詳情裡挑小貓、小狗、小魚、小蜥蜴、小貓頭鷹或小烏龜，裝扮和取名，並在支援的聊天輸入框上陪伴。",
-      "whenToUse": "當使用者想把聊天寵物換成小貓、小狗、小魚、小蜥蜴、小貓頭鷹或小烏龜，或替牠更換毛色、膚色、耳朵、尾巴、頭髮、花紋、眼睛、項圈、體型、魚鰭、龜殼、名字時使用。",
+      "description": "在插件詳情裡挑小貓、小狗、小魚、小蜥蜴、小貓頭鷹、小烏龜或小羊，裝扮和取名，並在支援的聊天輸入框上陪伴。",
+      "whenToUse": "當使用者想把聊天寵物換成小貓、小狗、小魚、小蜥蜴、小貓頭鷹、小烏龜或小羊，或替牠更換毛色、膚色、耳朵、尾巴、頭髮、羊角、花紋、眼睛、項圈、體型、魚鰭、龜殼、名字時使用。",
       "tools": {
         "pet_profile": {
-          "description": "讀取或儲存此實例的寵物（小貓、小狗、小魚、小蜥蜴、小貓頭鷹或小烏龜）、裝扮、名字、落點，以及上次早安伸懶腰的日期，供寵物及裝扮頁面使用。"
+          "description": "讀取或儲存此實例的寵物（小貓、小狗、小魚、小蜥蜴、小貓頭鷹、小烏龜或小羊）、裝扮、名字、落點，以及上次早安伸懶腰的日期，供寵物及裝扮頁面使用。"
         }
       }
     }
@@ -588,7 +624,8 @@
         "Fish",
         "Lizard",
         "Owl",
-        "Turtle"
+        "Turtle",
+        "Sheep"
       ],
       "dog": "Interactive dog preview",
       "ears": "Ears",
@@ -781,15 +818,32 @@
       "turtleShellColor": "Shell colour",
       "turtleRimColor": "Shell rim colour",
       "turtleHornColor": "Horn and fin colour",
-      "turtleMarkColor": "Shell pattern colour"
+      "turtleMarkColor": "Shell pattern colour",
+      "sheep": "Interactive sheep preview",
+      "horns": "Horns",
+      "wool": "Wool",
+      "sheepFace": "Face and legs",
+      "sheepHorns": [
+        "None",
+        "Buds",
+        "Curled"
+      ],
+      "sheepKinds": [
+        "Cream",
+        "Peach",
+        "Caramel",
+        "Rose",
+        "Mist",
+        "Black sheep"
+      ]
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "Pick a cat, a dog, a fish, a lizard, an owl or a turtle, customize and name it in the plugin details, then keep it beside supported chat composers.",
-      "whenToUse": "Use when a user wants to switch the chat pet between cat, dog, fish, lizard, owl and turtle, or change its coat, skin, ears, tail, hair, pattern, eyes, collar, body shape, fins, shell, or name.",
+      "description": "Pick a cat, a dog, a fish, a lizard, an owl, a turtle or a sheep, customize and name it in the plugin details, then keep it beside supported chat composers.",
+      "whenToUse": "Use when a user wants to switch the chat pet between cat, dog, fish, lizard, owl, turtle and sheep, or change its coat, skin, ears, tail, hair, horns, pattern, eyes, collar, body shape, fins, shell, or name.",
       "tools": {
         "pet_profile": {
-          "description": "Read or save this instance’s pet (cat, dog, fish, lizard, owl or turtle), its appearance, name, perch position, and the date of its last morning stretch for the pet and wardrobe pages."
+          "description": "Read or save this instance’s pet (cat, dog, fish, lizard, owl, turtle or sheep), its appearance, name, perch position, and the date of its last morning stretch for the pet and wardrobe pages."
         }
       }
     }
@@ -853,7 +907,8 @@
         "魚",
         "トカゲ",
         "フクロウ",
-        "カメ"
+        "カメ",
+        "ヒツジ"
       ],
       "dog": "犬のインタラクティブプレビュー",
       "ears": "耳",
@@ -1046,15 +1101,32 @@
       "turtleShellColor": "甲羅の色",
       "turtleRimColor": "甲羅のふちの色",
       "turtleHornColor": "つのとひれの色",
-      "turtleMarkColor": "甲羅の模様の色"
+      "turtleMarkColor": "甲羅の模様の色",
+      "sheep": "ヒツジのプレビュー",
+      "horns": "ツノ",
+      "wool": "毛の色",
+      "sheepFace": "顔と足の色",
+      "sheepHorns": [
+        "なし",
+        "小さめ",
+        "巻きツノ"
+      ],
+      "sheepKinds": [
+        "クリーム",
+        "ピーチ",
+        "キャラメル",
+        "ローズ",
+        "ミスト",
+        "黒ヒツジ"
+      ]
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "プラグイン詳細で猫、犬、魚、トカゲ、フクロウ、カメから選んで着せ替えや名前付けをし、対応するチャット入力欄に表示します。",
-      "whenToUse": "チャットのペットを猫・犬・魚・トカゲ・フクロウ・カメで切り替えたり、毛色、体の色、耳、しっぽ、髪型、模様、目、首輪、体型、ひれ、甲羅、名前を変更したいときに使います。",
+      "description": "プラグイン詳細で猫、犬、魚、トカゲ、フクロウ、カメ、ヒツジから選んで着せ替えや名前付けをし、対応するチャット入力欄に表示します。",
+      "whenToUse": "チャットのペットを猫・犬・魚・トカゲ・フクロウ・カメ・ヒツジで切り替えたり、毛色、体の色、耳、しっぽ、髪型、角、模様、目、首輪、体型、ひれ、甲羅、名前を変更したいときに使います。",
       "tools": {
         "pet_profile": {
-          "description": "このインスタンスのペット（猫、犬、魚、トカゲ、フクロウまたはカメ）の外見、名前、配置位置、最後に朝の伸びをした日付を、ペットと着せ替えページ用に読み取り・保存します。"
+          "description": "このインスタンスのペット（猫、犬、魚、トカゲ、フクロウ、カメまたはヒツジ）の外見、名前、配置位置、最後に朝の伸びをした日付を、ペットと着せ替えページ用に読み取り・保存します。"
         }
       }
     }
@@ -1118,7 +1190,8 @@
         "물고기",
         "도마뱀",
         "부엉이",
-        "거북이"
+        "거북이",
+        "양"
       ],
       "dog": "강아지 인터랙티브 미리보기",
       "ears": "귀",
@@ -1311,15 +1384,32 @@
       "turtleShellColor": "등딱지 색",
       "turtleRimColor": "등딱지 테두리 색",
       "turtleHornColor": "뿔과 지느러미 색",
-      "turtleMarkColor": "등딱지 무늬 색"
+      "turtleMarkColor": "등딱지 무늬 색",
+      "sheep": "양 미리보기",
+      "horns": "뿔",
+      "wool": "털색",
+      "sheepFace": "얼굴과 다리 색",
+      "sheepHorns": [
+        "없음",
+        "작은 뿔",
+        "말린 뿔"
+      ],
+      "sheepKinds": [
+        "크림",
+        "복숭아",
+        "캐러멜",
+        "로즈",
+        "안개",
+        "검은 양"
+      ]
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "플러그인 상세에서 고양이, 강아지, 물고기, 도마뱀, 부엉이, 거북이 중 하나를 골라 꾸미고 이름을 정한 뒤 지원되는 채팅 입력창에 곁에 둘 수 있습니다.",
-      "whenToUse": "채팅 펫을 고양이, 강아지, 물고기, 도마뱀, 부엉이, 거북이로 바꾸거나 털 색, 몸 색, 귀, 꼬리, 머리털, 무늬, 눈, 목걸이, 체형, 지느러미, 등딱지, 이름을 바꾸고 싶을 때 사용합니다.",
+      "description": "플러그인 상세에서 고양이, 강아지, 물고기, 도마뱀, 부엉이, 거북이, 양 중 하나를 골라 꾸미고 이름을 정한 뒤 지원되는 채팅 입력창에 곁에 둘 수 있습니다.",
+      "whenToUse": "채팅 펫을 고양이, 강아지, 물고기, 도마뱀, 부엉이, 거북이, 양으로 바꾸거나 털 색, 몸 색, 귀, 꼬리, 머리털, 뿔, 무늬, 눈, 목걸이, 체형, 지느러미, 등딱지, 이름을 바꾸고 싶을 때 사용합니다.",
       "tools": {
         "pet_profile": {
-          "description": "이 인스턴스의 펫(고양이, 강아지, 물고기, 도마뱀, 부엉이 또는 거북이) 외형, 이름, 위치와 마지막 아침 기지개 날짜를 펫과 꾸미기 페이지용으로 읽고 저장합니다."
+          "description": "이 인스턴스의 펫(고양이, 강아지, 물고기, 도마뱀, 부엉이, 거북이 또는 양) 외형, 이름, 위치와 마지막 아침 기지개 날짜를 펫과 꾸미기 페이지용으로 읽고 저장합니다."
         }
       }
     }
@@ -1383,7 +1473,8 @@
         "Pez",
         "Lagartija",
         "Búho",
-        "Tortuga"
+        "Tortuga",
+        "Oveja"
       ],
       "dog": "Vista previa interactiva del perro",
       "ears": "Orejas",
@@ -1576,15 +1667,32 @@
       "turtleShellColor": "Color del caparazón",
       "turtleRimColor": "Borde del caparazón",
       "turtleHornColor": "Color de cuernos y aleta",
-      "turtleMarkColor": "Dibujo del caparazón"
+      "turtleMarkColor": "Dibujo del caparazón",
+      "sheep": "Vista interactiva de la oveja",
+      "horns": "Cuernos",
+      "wool": "Lana",
+      "sheepFace": "Cara y patas",
+      "sheepHorns": [
+        "Ninguno",
+        "Pequeños",
+        "Enroscados"
+      ],
+      "sheepKinds": [
+        "Crema",
+        "Melocotón",
+        "Caramelo",
+        "Rosa",
+        "Bruma",
+        "Oveja negra"
+      ]
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "Elige un gato, un perro, un pez, una lagartija, un búho o una tortuga, personalízalo y ponle nombre desde los detalles del complemento, y mantenlo junto a los compositores de chat compatibles.",
-      "whenToUse": "Úsalo cuando alguien quiera cambiar la mascota del chat entre gato, perro, pez, lagartija, búho y tortuga, o su pelaje, color, orejas, cola, pelo, patrón, ojos, collar, cuerpo, aletas, caparazón o nombre.",
+      "description": "Elige un gato, un perro, un pez, una lagartija, un búho, una tortuga o una oveja, personalízalo y ponle nombre desde los detalles del complemento, y mantenlo junto a los compositores de chat compatibles.",
+      "whenToUse": "Úsalo cuando alguien quiera cambiar la mascota del chat entre gato, perro, pez, lagartija, búho, tortuga y oveja, o su pelaje, color, orejas, cola, pelo, cuernos, patrón, ojos, collar, cuerpo, aletas, caparazón o nombre.",
       "tools": {
         "pet_profile": {
-          "description": "Lee o guarda la mascota (gato, perro, pez, lagartija, búho o tortuga) de esta instancia, su aspecto, nombre y posición, y la fecha de su último estiramiento matutino para la mascota y el vestidor."
+          "description": "Lee o guarda la mascota (gato, perro, pez, lagartija, búho, tortuga u oveja) de esta instancia, su aspecto, nombre y posición, y la fecha de su último estiramiento matutino para la mascota y el vestidor."
         }
       }
     }
@@ -1648,7 +1756,8 @@
         "Poisson",
         "Lézard",
         "Hibou",
-        "Tortue"
+        "Tortue",
+        "Mouton"
       ],
       "dog": "Aperçu interactif du chien",
       "ears": "Oreilles",
@@ -1841,15 +1950,32 @@
       "turtleShellColor": "Couleur de la carapace",
       "turtleRimColor": "Bord de la carapace",
       "turtleHornColor": "Couleur des cornes et de l’aileron",
-      "turtleMarkColor": "Motif de la carapace"
+      "turtleMarkColor": "Motif de la carapace",
+      "sheep": "Aperçu interactif du mouton",
+      "horns": "Cornes",
+      "wool": "Laine",
+      "sheepFace": "Tête et pattes",
+      "sheepHorns": [
+        "Aucune",
+        "Petites",
+        "Enroulées"
+      ],
+      "sheepKinds": [
+        "Crème",
+        "Pêche",
+        "Caramel",
+        "Rose",
+        "Brume",
+        "Mouton noir"
+      ]
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "Choisissez un chat, un chien, un poisson, un lézard, un hibou ou une tortue, personnalisez-le et nommez-le dans les détails du plugin, puis gardez-le près des compositeurs de chat compatibles.",
-      "whenToUse": "À utiliser pour passer du chat au chien, au poisson, au lézard, au hibou ou à la tortue, ou modifier le pelage, la couleur, les oreilles, la queue, les poils, le motif, les yeux, le collier, le corps, les nageoires, la carapace ou le nom de l’animal.",
+      "description": "Choisissez un chat, un chien, un poisson, un lézard, un hibou, une tortue ou un mouton, personnalisez-le et nommez-le dans les détails du plugin, puis gardez-le près des compositeurs de chat compatibles.",
+      "whenToUse": "À utiliser pour passer du chat au chien, au poisson, au lézard, au hibou, à la tortue ou au mouton, ou modifier le pelage, la couleur, les oreilles, la queue, les poils, les cornes, le motif, les yeux, le collier, le corps, les nageoires, la carapace ou le nom de l’animal.",
       "tools": {
         "pet_profile": {
-          "description": "Lire ou enregistrer l’animal (chat, chien, poisson, lézard, hibou ou tortue) de cette instance, son apparence, son nom, sa position et la date de son dernier étirement matinal pour l’animal et la garde-robe."
+          "description": "Lire ou enregistrer l’animal (chat, chien, poisson, lézard, hibou, tortue ou mouton) de cette instance, son apparence, son nom, sa position et la date de son dernier étirement matinal pour l’animal et la garde-robe."
         }
       }
     }
@@ -1913,7 +2039,8 @@
         "Fisch",
         "Echse",
         "Eule",
-        "Schildkröte"
+        "Schildkröte",
+        "Schaf"
       ],
       "dog": "Interaktive Hundevorschau",
       "ears": "Ohren",
@@ -2106,15 +2233,32 @@
       "turtleShellColor": "Panzerfarbe",
       "turtleRimColor": "Farbe des Panzerrands",
       "turtleHornColor": "Farbe von Hörnern und Flosse",
-      "turtleMarkColor": "Farbe des Panzermusters"
+      "turtleMarkColor": "Farbe des Panzermusters",
+      "sheep": "Interaktive Schafvorschau",
+      "horns": "Hörner",
+      "wool": "Wolle",
+      "sheepFace": "Gesicht und Beine",
+      "sheepHorns": [
+        "Keine",
+        "Klein",
+        "Gerollt"
+      ],
+      "sheepKinds": [
+        "Creme",
+        "Pfirsich",
+        "Karamell",
+        "Rosa",
+        "Nebel",
+        "Schwarz"
+      ]
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "Wähle Katze, Hund, Fisch, Echse, Eule oder Schildkröte, gestalte und benenne dein Haustier in den Plugin-Details und zeige es in unterstützten Chat-Eingabefeldern.",
-      "whenToUse": "Verwende es, wenn das Chat-Haustier zwischen Katze, Hund, Fisch, Echse, Eule und Schildkröte gewechselt oder Fellfarbe, Hautfarbe, Ohren, Schwanz, Haare, Muster, Augen, Halsband, Körperform, Flossen, Panzer oder Name geändert werden sollen.",
+      "description": "Wähle Katze, Hund, Fisch, Echse, Eule, Schildkröte oder Schaf, gestalte und benenne dein Haustier in den Plugin-Details und zeige es in unterstützten Chat-Eingabefeldern.",
+      "whenToUse": "Verwende es, wenn das Chat-Haustier zwischen Katze, Hund, Fisch, Echse, Eule, Schildkröte und Schaf gewechselt oder Fellfarbe, Hautfarbe, Ohren, Schwanz, Haare, Hörner, Muster, Augen, Halsband, Körperform, Flossen, Panzer oder Name geändert werden sollen.",
       "tools": {
         "pet_profile": {
-          "description": "Liest oder speichert das Haustier (Katze, Hund, Fisch, Echse, Eule oder Schildkröte) dieser Instanz, sein Aussehen, seinen Namen und seine Position sowie das Datum seines letzten morgendlichen Streckens für Haustier und Garderobe."
+          "description": "Liest oder speichert das Haustier (Katze, Hund, Fisch, Echse, Eule, Schildkröte oder Schaf) dieser Instanz, sein Aussehen, seinen Namen und seine Position sowie das Datum seines letzten morgendlichen Streckens für Haustier und Garderobe."
         }
       }
     }
@@ -2178,7 +2322,8 @@
         "Peixe",
         "Lagartixa",
         "Mocho",
-        "Tartaruga"
+        "Tartaruga",
+        "Ovelha"
       ],
       "dog": "Pré-visualização interativa do cão",
       "ears": "Orelhas",
@@ -2371,15 +2516,32 @@
       "turtleShellColor": "Cor da carapaça",
       "turtleRimColor": "Borda da carapaça",
       "turtleHornColor": "Cor dos chifres e da barbatana",
-      "turtleMarkColor": "Cor do desenho da carapaça"
+      "turtleMarkColor": "Cor do desenho da carapaça",
+      "sheep": "Pré-visualização da ovelha",
+      "horns": "Chifres",
+      "wool": "Lã",
+      "sheepFace": "Cara e patas",
+      "sheepHorns": [
+        "Nenhuns",
+        "Pequenos",
+        "Enrolados"
+      ],
+      "sheepKinds": [
+        "Creme",
+        "Pêssego",
+        "Caramelo",
+        "Rosa",
+        "Névoa",
+        "Ovelha negra"
+      ]
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "Escolha um gato, um cão, um peixe, uma lagartixa, um mocho ou uma tartaruga, personalize-o e dê-lhe um nome nos detalhes do plugin e mantenha-o junto aos compositores de chat compatíveis.",
-      "whenToUse": "Use quando quiser trocar o animal do chat entre gato, cão, peixe, lagartixa, mocho e tartaruga, ou alterar a pelagem, a cor, as orelhas, a cauda, o pelo, o padrão, os olhos, a coleira, o corpo, as barbatanas, a carapaça ou o nome.",
+      "description": "Escolha um gato, um cão, um peixe, uma lagartixa, um mocho, uma tartaruga ou uma ovelha, personalize-o e dê-lhe um nome nos detalhes do plugin e mantenha-o junto aos compositores de chat compatíveis.",
+      "whenToUse": "Use quando quiser trocar o animal do chat entre gato, cão, peixe, lagartixa, mocho, tartaruga e ovelha, ou alterar a pelagem, a cor, as orelhas, a cauda, o pelo, os chifres, o padrão, os olhos, a coleira, o corpo, as barbatanas, a carapaça ou o nome.",
       "tools": {
         "pet_profile": {
-          "description": "Lê ou guarda o animal (gato, cão, peixe, lagartixa, mocho ou tartaruga) desta instância, o aspeto, o nome, a posição e a data do último espreguiçar matinal para o animal e o guarda-roupa."
+          "description": "Lê ou guarda o animal (gato, cão, peixe, lagartixa, mocho, tartaruga ou ovelha) desta instância, o aspeto, o nome, a posição e a data do último espreguiçar matinal para o animal e o guarda-roupa."
         }
       }
     }
@@ -2443,7 +2605,8 @@
         "Peixe",
         "Lagartixa",
         "Coruja",
-        "Tartaruga"
+        "Tartaruga",
+        "Ovelha"
       ],
       "dog": "Prévia interativa do cachorro",
       "ears": "Orelhas",
@@ -2636,15 +2799,32 @@
       "turtleShellColor": "Cor do casco",
       "turtleRimColor": "Borda do casco",
       "turtleHornColor": "Cor dos chifres e da nadadeira",
-      "turtleMarkColor": "Cor do desenho do casco"
+      "turtleMarkColor": "Cor do desenho do casco",
+      "sheep": "Prévia interativa da ovelha",
+      "horns": "Chifres",
+      "wool": "Lã",
+      "sheepFace": "Rosto e patas",
+      "sheepHorns": [
+        "Nenhum",
+        "Pequenos",
+        "Enrolados"
+      ],
+      "sheepKinds": [
+        "Creme",
+        "Pêssego",
+        "Caramelo",
+        "Rosa",
+        "Névoa",
+        "Ovelha negra"
+      ]
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "Escolha um gato, um cachorro, um peixe, uma lagartixa, uma coruja ou uma tartaruga, personalize e dê um nome a ele nos detalhes do plugin e mantenha-o junto aos compositores de chat compatíveis.",
-      "whenToUse": "Use quando quiser trocar o pet do chat entre gato, cachorro, peixe, lagartixa, coruja e tartaruga, ou mudar a pelagem, a cor, as orelhas, o rabo, o pelo, o padrão, os olhos, a coleira, o corpo, as nadadeiras, o casco ou o nome.",
+      "description": "Escolha um gato, um cachorro, um peixe, uma lagartixa, uma coruja, uma tartaruga ou uma ovelha, personalize e dê um nome a ele nos detalhes do plugin e mantenha-o junto aos compositores de chat compatíveis.",
+      "whenToUse": "Use quando quiser trocar o pet do chat entre gato, cachorro, peixe, lagartixa, coruja, tartaruga e ovelha, ou mudar a pelagem, a cor, as orelhas, o rabo, o pelo, os chifres, o padrão, os olhos, a coleira, o corpo, as nadadeiras, o casco ou o nome.",
       "tools": {
         "pet_profile": {
-          "description": "Lê ou salva o pet (gato, cachorro, peixe, lagartixa, coruja ou tartaruga) desta instância, a aparência, o nome, a posição e a data da última espreguiçada matinal para o pet e o guarda-roupa."
+          "description": "Lê ou salva o pet (gato, cachorro, peixe, lagartixa, coruja, tartaruga ou ovelha) desta instância, a aparência, o nome, a posição e a data da última espreguiçada matinal para o pet e o guarda-roupa."
         }
       }
     }
@@ -2708,7 +2888,8 @@
         "Ikan",
         "Kadal",
         "Burung hantu",
-        "Kura-kura"
+        "Kura-kura",
+        "Domba"
       ],
       "dog": "Pratinjau anjing interaktif",
       "ears": "Telinga",
@@ -2901,15 +3082,32 @@
       "turtleShellColor": "Warna tempurung",
       "turtleRimColor": "Tepi tempurung",
       "turtleHornColor": "Warna tanduk dan sirip",
-      "turtleMarkColor": "Warna corak tempurung"
+      "turtleMarkColor": "Warna corak tempurung",
+      "sheep": "Pratinjau interaktif domba",
+      "horns": "Tanduk",
+      "wool": "Warna bulu",
+      "sheepFace": "Wajah dan kaki",
+      "sheepHorns": [
+        "Tidak ada",
+        "Kecil",
+        "Melingkar"
+      ],
+      "sheepKinds": [
+        "Krem",
+        "Persik",
+        "Karamel",
+        "Merah muda",
+        "Kabut",
+        "Domba hitam"
+      ]
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "Pilih kucing, anjing, ikan, kadal, burung hantu, atau kura-kura, sesuaikan dan beri nama di detail plugin, lalu tampilkan di kolom chat yang didukung.",
-      "whenToUse": "Gunakan saat pengguna ingin mengganti peliharaan chat antara kucing, anjing, ikan, kadal, burung hantu, dan kura-kura, atau mengubah bulu, warna kulit, telinga, ekor, rambut, pola, mata, kalung, bentuk badan, sirip, tempurung, atau nama.",
+      "description": "Pilih kucing, anjing, ikan, kadal, burung hantu, kura-kura, atau domba, sesuaikan dan beri nama di detail plugin, lalu tampilkan di kolom chat yang didukung.",
+      "whenToUse": "Gunakan saat pengguna ingin mengganti peliharaan chat antara kucing, anjing, ikan, kadal, burung hantu, kura-kura, dan domba, atau mengubah bulu, warna kulit, telinga, ekor, rambut, tanduk, pola, mata, kalung, bentuk badan, sirip, tempurung, atau nama.",
       "tools": {
         "pet_profile": {
-          "description": "Baca atau simpan peliharaan (kucing, anjing, ikan, kadal, burung hantu, atau kura-kura) pada instans ini, tampilan, nama, posisi, dan tanggal peregangan pagi terakhirnya untuk peliharaan dan halaman pakaian."
+          "description": "Baca atau simpan peliharaan (kucing, anjing, ikan, kadal, burung hantu, kura-kura, atau domba) pada instans ini, tampilan, nama, posisi, dan tanggal peregangan pagi terakhirnya untuk peliharaan dan halaman pakaian."
         }
       }
     }
