@@ -49,9 +49,10 @@
 .irises .swatch:not(.picker)::after { content:''; width:7px; height:12px; border-radius:50%; background:#1c1b21; }
 
 @media(max-width:539px) {
-  /* Four pets do not fit next to every title. */
+  /* The pets do not fit next to every title. */
   .studio-page > header { flex-wrap:wrap; margin-bottom:6px; }
-  .studio-page > header .options button { padding:0 9px; }
+  .studio-page > header .options { display:flex; flex-wrap:wrap; } /* More pets than fit in a row go on in the next. */
+  .studio-page > header .options button { flex:1 0 auto; padding:0 9px; }
   .studio-page fieldset { grid-template-columns:minmax(0,1fr); gap:12px; } /* The host scrolls beyond 800px. */
   .cards:is(.seven,.eight) { grid-template-columns:repeat(4,minmax(0,1fr)); }
   .cards:is(.whole,.five,.seven,.eight) .card { font-size:11px; }

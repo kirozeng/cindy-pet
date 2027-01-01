@@ -5,10 +5,10 @@
   "icon": "assets/icon.png",
   "version": "0.7.0",
   "minCindyVersion": "0.1.184",
-  "description": "Customize and name a cat, a dog, a fish or a lizard in the plugin details, then show it beside supported chat composers.",
+  "description": "Customize and name a cat, a dog, a fish, a lizard or an owl in the plugin details, then show it beside supported chat composers.",
   "entry": "main.js",
   "settingsHtml": "settings.html",
-  "whenToUse": "Use when a user wants to switch the chat pet between cat, dog, fish (or blue whale) and lizard, customize it or name it.",
+  "whenToUse": "Use when a user wants to switch the chat pet between cat, dog, fish (or blue whale), lizard and owl, customize it or name it.",
   "releaseNotes": "四种宠物换了新质感：像哑光的搪胶小手办，光影更柔和，看起来更立体，各种底色上都清楚。\n身体、腿、脚、尾巴和耳朵连得更自然，动作里爪子和尾巴穿进身体的情况少了很多。\n小狗的蓬蓬头变成软软的一整团，变色龙的头冠边缘更柔和。\n名字、装扮和位置都不变，动作还是原来那些。",
   "mcpApps": {
     "ui": {
@@ -104,7 +104,7 @@
   "tools": [
     {
       "name": "pet_profile",
-      "description": "Read or save this instance’s pet (cat, dog, fish or lizard), its appearance and name, perch position, and the date of its last morning stretch for the pet and wardrobe pages.",
+      "description": "Read or save this instance’s pet (cat, dog, fish, lizard or owl), its appearance and name, perch position, and the date of its last morning stretch for the pet and wardrobe pages.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -165,7 +165,8 @@
                   "cat",
                   "dog",
                   "fish",
-                  "lizard"
+                  "lizard",
+                  "owl"
                 ]
               },
               "dogName": {
@@ -365,6 +366,56 @@
               },
               "lizardCollar": {
                 "type": "string",
+                "maxLength": 24
+              },
+              "owlName": {
+                "type": "string",
+                "maxLength": 24
+              },
+              "owlEars": {
+                "enum": [
+                  "tufts",
+                  "horns",
+                  "none"
+                ]
+              },
+              "owlFace": {
+                "enum": [
+                  "twin",
+                  "round"
+                ]
+              },
+              "owlPattern": {
+                "enum": [
+                  "plain",
+                  "drops",
+                  "bars",
+                  "flecks"
+                ]
+              },
+              "owlFeather": {
+                "type": "string",
+                "description": "Colour of the back and wings as #rrggbb.",
+                "maxLength": 24
+              },
+              "owlBelly": {
+                "type": "string",
+                "description": "Colour of the face and belly as #rrggbb.",
+                "maxLength": 24
+              },
+              "owlMark": {
+                "type": "string",
+                "description": "Colour of the markings as #rrggbb.",
+                "maxLength": 24
+              },
+              "owlIris": {
+                "type": "string",
+                "description": "Colour of the eyes as #rrggbb.",
+                "maxLength": 24
+              },
+              "owlBeak": {
+                "type": "string",
+                "description": "Colour of the beak and feet as #rrggbb.",
                 "maxLength": 24
               }
             },
