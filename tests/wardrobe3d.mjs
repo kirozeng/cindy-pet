@@ -195,6 +195,30 @@ try {
   assert.equal(await meadow.page.locator('canvas.cat3d').count(), 1); assert.equal(await meadow.page.locator('[data-absent]').count(), 0)
   await meadow.page.close(); console.log('sheep OK')
 
+  // So does the duck, which wears no collar either. Ready to wear first, then everything by itself.
+  const pond = await open({ data: { ...third.state.data, pet: 'cat' } }), don = name => pond.page.getByRole('button', { name, exact: true }).click(), taken = () => pond.page.locator('.card[aria-pressed=true]').allTextContents()
+  await don('小鸭'); assert.equal(await pond.page.inputValue('#nickname'), ''); assert.deepEqual(await taken(), ['小黄团', '弯毛', '小圆嘴', '圆眼', '纯色'])
+  assert.equal(await pond.page.locator('canvas.still').count(), 21); assert.equal(await pond.page.getByText('铃铛').count(), 0)
+  for (const [kind, parts] of [['池塘绅士', ['光头', '宽扁嘴', '慵懒眼', '白颈环']], ['雪球', ['光头', '小圆嘴', '豆豆眼', '纯色']], ['晴天懵懵', ['竖毛', '宽扁嘴', '呆眼', '浅肚皮']], ['可可栗', ['弯毛', '小圆嘴', '豆豆眼', '深头顶']], ['夜航员', ['竖毛', '宽扁嘴', '圆眼', '白颈环']], ['蜜桃', ['弯毛', '小圆嘴', '圆眼', '浅肚皮']], ['葡萄', ['光头', '宽扁嘴', '慵懒眼', '深头顶']]]) { await don(kind); assert.deepEqual(await taken(), [kind, ...parts]) }
+  // No two cards of a row look alike, and the two bills and the four pairs of eyes least of all.
+  await don('晴天懵懵'); await pond.page.waitForTimeout(200)
+  for (const [row, count, least] of [[2, 2, .035], [3, 4, .03], [1, 3, .01], [4, 4, .03]]) {
+    const apart = await pond.page.locator('.cards').nth(row).evaluate(cards => { const all = [...cards.querySelectorAll('canvas')].map(from => { const to = document.createElement('canvas'), pen = to.getContext('2d'); to.width = from.width; to.height = from.height; pen.drawImage(from, 0, 0); return pen.getImageData(0, 0, to.width, to.height).data })
+      return all.flatMap((a, i) => all.slice(i+1).map(b => { let n = 0, seen = 0; for (let k = 0; k < a.length; k += 4) { if (a[k+3] > 40 || b[k+3] > 40) seen++; if (Math.abs(a[k]-b[k])+Math.abs(a[k+1]-b[k+1])+Math.abs(a[k+2]-b[k+2])+Math.abs(a[k+3]-b[k+3]) > 90) n++ } return n/seen })) })
+    assert.equal(apart.length, count*(count-1)/2); console.log('     row', row, 'differs by', apart.map(n => n.toFixed(3)).join(' ')); assert(Math.min(...apart) > least, 'cards too much alike in row '+row)
+  }
+  for (const part of ['豆豆眼', '小圆嘴', '光头', '身体颜色 #ffd451', '嘴和脚颜色 #e8694a', '花纹和头顶毛颜色 #1f7f62']) await don(part)
+  await don('纯色'); assert.equal(await pond.page.getByText('花纹和头顶毛颜色').count(), 0, 'nothing has that colour now'); await don('深头顶')
+  await pond.page.fill('#nickname', '阿呆'); await pond.page.screenshot({ path: resolve(root, 'dist/cat3d/wardrobe-duck.png') }); assert.equal(pond.state.writes, 0)
+  for (let i = 0; i < 20; i++) await don('随机搭配')
+  for (const part of ['豆豆眼', '小圆嘴', '光头', '深头顶', '身体颜色 #ffd451', '嘴和脚颜色 #e8694a', '花纹和头顶毛颜色 #1f7f62']) await don(part)
+  await pond.page.locator('[type=submit]').click(); await pond.page.waitForTimeout(300)
+  assert.deepEqual(['pet', 'duckName', 'duckHair', 'duckBill', 'duckEyes', 'duckPattern', 'duckFeather', 'duckMark', 'duckBeak', 'lizardName', 'dogName'].map(key => pond.state.data[key]), ['duck', '阿呆', 'none', undefined, 'beads', 'cap', undefined, '#1f7f62', '#e8694a', '阿绿', '豆豆']) // what is as it was from the start is not written
+  for (const [name, called] of [['小蜥蜴', '阿绿'], ['小狗', '豆豆'], ['小鱼', ''], ['小鸭', '阿呆']]) { await don(name); assert.equal(await pond.page.inputValue('#nickname'), called) }
+  assert.equal(await pond.page.locator('canvas.cat3d').count(), 1); assert.equal(await pond.page.locator('[data-absent]').count(), 0)
+  await pond.page.reload(); await pond.page.waitForSelector('.eight'); assert.equal(await pond.page.inputValue('#nickname'), '阿呆')
+  await pond.page.close(); console.log('duck OK')
+
   // The graphics process restarts: the cat comes back in the coat of the draft, and new pictures can be drawn.
   const reset = await open()
   await reset.page.evaluate(() => window.lose()); await reset.page.locator('.cards.whole .card').nth(4).click(); await reset.page.waitForTimeout(300)
@@ -243,11 +267,11 @@ try {
   console.log('view OK', await host.evaluate(() => window.size))
   await host.screenshot({ path: resolve(root, 'dist/cat3d/wardrobe-view.png') }); await host.close()
 
-  for (const locale of Object.keys(locales)) for (const [width, height, pet] of [[656, 620, 'cat'], [320, 900, 'cat'], [656, 620, 'dog'], [320, 900, 'dog'], [656, 620, 'fish'], [320, 900, 'fish'], [656, 620, 'lizard'], [320, 900, 'lizard'], [656, 620, 'owl'], [320, 900, 'owl'], [656, 620, 'turtle'], [320, 900, 'turtle'], [656, 620, 'sheep'], [390, 900, 'sheep'], [320, 900, 'sheep']]) {
+  for (const locale of Object.keys(locales)) for (const [width, height, pet] of [[656, 620, 'cat'], [320, 900, 'cat'], [656, 620, 'dog'], [320, 900, 'dog'], [656, 620, 'fish'], [320, 900, 'fish'], [656, 620, 'lizard'], [320, 900, 'lizard'], [656, 620, 'owl'], [320, 900, 'owl'], [656, 620, 'turtle'], [320, 900, 'turtle'], [656, 620, 'sheep'], [390, 900, 'sheep'], [320, 900, 'sheep'], [656, 620, 'duck'], [390, 900, 'duck'], [320, 900, 'duck']]) {
     const { page } = await open({ locale, width, height, data: { pet } })
     assert.equal(await page.locator('h1').textContent(), locales[locale].ui.pageTitle)
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), locale+' overflows')
-    const cut = await page.evaluate(() => [...document.querySelectorAll('.card > span:last-child, .studio-page h2')].filter(e => e.scrollWidth > e.clientWidth).map(e => e.textContent))
+    const cut = await page.evaluate(() => [...document.querySelectorAll('.card > span:last-child, .studio-page h2, .options button')].filter(e => e.scrollWidth > e.clientWidth).map(e => e.textContent))
     if (cut.length) console.log(locale, width, pet, 'shortened:', cut.join(' | '))
     if (locale === 'de' || locale === 'zh-CN' && pet === 'owl') await page.screenshot({ path: resolve(root, `dist/cat3d/wardrobe-${locale}-${pet}-${width}.png`) })
     await page.close()

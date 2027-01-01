@@ -8,7 +8,9 @@ export const MAX_VERTS = 16000
 
 type Uniforms = Record<string, number | ArrayLike<number>>
 /** Shader inputs by name: the coat changes when the cat is dressed, the face every frame. */
-export type Look = { fur: number[], coat: Uniforms, edge: Uniforms }
+export type Look = { fur: number[], coat: Uniforms, edge: Uniforms,
+  /** How much darker it gets where one part lies close behind another, .8 by default. */
+  nook?: number }
 export type Face = {
   /** half width, upper lid, lower lid, openness — for each eye */
   uLid: Float32Array
@@ -388,7 +390,7 @@ const postFs = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 oColor;
 uniform sampler2D uColor, uData; uniform vec2 uTexel; uniform float uRim, uUnit, uSs; // all three in subsamples, uSs of them side by side in a pixel
-uniform vec3 uRimA, uRimB, uRimC; uniform vec2 uRimX;
+uniform vec3 uRimA, uRimB, uRimC; uniform vec2 uRimX; uniform float uNook;
 float depth(vec2 p){ vec4 d = texture(uData,p); return d.a<.5 ? -999. : (d.r*255.+d.g)/255.*240.-120.; }
 void main(){
   vec3 sum = vec3(0.); float a = 0., rim = 0.;
@@ -415,7 +417,7 @@ void main(){
   }
   if(near>0.){
     vec3 own = sum/a; float dark = 1.-smoothstep(.06,.34,dot(own,vec3(.3,.6,.1)));
-    sum *= mix(vec3(1.), mix(pow(max(own,.001), vec3(.9))*.72, vec3(.56,.50,.46), dark), near*.8); // deeper, not greyer
+    sum *= mix(vec3(1.), mix(pow(max(own,.001), vec3(.9))*.72, vec3(.56,.50,.46), dark), near*uNook); // deeper, not greyer
   }
   float g = clamp((vUv.x-uRimX.x)/(uRimX.y-uRimX.x),0.,1.);
   oColor = vec4(sum + (g<.46 ? mix(uRimA,uRimB,g/.46) : mix(uRimB,uRimC,(g-.46)/.54))*rim, a + rim);
@@ -541,7 +543,7 @@ export function createRenderer(canvas: HTMLCanvasElement, shader: string) {
       const strokes = (list: Fx[]) => { fx(view); for (const stroke of list) { fx(stroke); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4) } }
       strokes(under)
       const rim = Math.max(1.55 * unit, 1.05)
-      post({ uTexel: [1 / (w * ss), 1 / (h * ss)], uSs: ss, uRim: rim * ss, uUnit: unit * ss, uRimX: [(ox - 29 * unit) / w, (ox + 39 * unit) / w] })
+      post({ uTexel: [1 / (w * ss), 1 / (h * ss)], uSs: ss, uRim: rim * ss, uUnit: unit * ss, uNook: look.nook ?? .8, uRimX: [(ox - 29 * unit) / w, (ox + 39 * unit) / w] })
       // The outline costs far more than the pet. Most of the page is empty and needs none.
       gl.enable(gl.SCISSOR_TEST); gl.scissor(...covered(mesh, verts * STRIDE, unit, ox, oy, rim + 2))
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)

@@ -139,7 +139,7 @@ export function owlOf({ owlEars: ears, owlFace }: Pick<Profile, 'owlEars' | 'owl
   if (had) return had
   const hit: Animal['ear']['hit'] = (x, y, side, yaw) => Math.cos(yaw) > -.2 && y > (long ? 12 : 9) && y < (long ? 28 : 25) && Math.abs(x - side*(long ? 20 : 18)*Math.cos(yaw)) < 9
   const animal: Animal = {
-    look, shader: owlFs, jaw: true, poses, moves: owlMoves, limbs, neck: [118, 168], arch: 0, paw: 1, darts: true, rest: [-26, -8],
+    look, shader: owlFs, jaw: true, poses, moves: owlMoves, limbs, stout: true, neck: [118, 168], arch: 0, paw: 1, darts: true, rest: [-26, -8],
     round: [SKULL.wide, SKULL.high, SKULL.back, 2.3],
     skull: [{ shell: skull, mat: FACE }, { shell: beak, mat: HORN }],
     ear: ears === 'none' ? { hit } : long ? { path: [...brows[owlFace], ...tip], root: [17,16], flat: .84, open: [0,0], firm: 4, hit } : { path: corners, root: [13,10], flat: .62, open: [0,30], hit },

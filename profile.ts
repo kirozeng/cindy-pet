@@ -1,6 +1,6 @@
 export const patterns = ['solid', 'tabby', 'bib', 'calico'] as const
 export const collars = ['none', 'bell', 'bow', 'scarf'] as const
-export const pets = ['cat', 'dog', 'fish', 'lizard', 'owl', 'turtle', 'sheep'] as const
+export const pets = ['cat', 'dog', 'fish', 'lizard', 'owl', 'turtle', 'sheep', 'duck'] as const
 /** What a dog is put together from. */
 export const dogEars = ['hanging', 'long', 'short', 'woolly', 'button', 'small', 'tall', 'round'] as const
 export const dogTails = ['short', 'thin', 'curl', 'pompon', 'plume'] as const
@@ -51,6 +51,14 @@ export const turtleHorns = ['#f3e0b4', '#4fa9bd', '#f2d8ae', '#e98a7d', '#7d64a8
 export const sheepHorns = ['none', 'buds', 'curled'] as const
 export const sheepWools = ['#f6ead8', '#fffaf2', '#d9a772', '#f2b8bf', '#a9c4e0', '#b8b2bf', '#3d3943']
 export const sheepFaces = ['#5b4643', '#e8bb9a', '#fbeede', '#dcb497', '#a9714a', '#3f4257', '#2f2a30']
+/** What a duck is put together from. */
+export const duckHairs = ['none', 'tuft', 'sprigs'] as const
+export const duckBills = ['small', 'wide'] as const
+export const duckEyes = ['round', 'daze', 'calm', 'beads'] as const
+export const duckPatterns = ['plain', 'belly', 'cap', 'ring'] as const
+export const duckFeathers = ['#ffd451', '#fbf5ea', '#8cc4ea', '#f3e3c4', '#f7b3b8', '#b98d68', '#9aa5b8']
+export const duckMarks = ['#f6b32c', '#f1dfbe', '#3d5f96', '#1f7f62', '#8a5a3c', '#dd6f7f', '#31405f']
+export const duckBeaks = ['#f5832f', '#f3b13a', '#f6a548', '#e8694a', '#f2a7a0', '#8a8f9d', '#4a4650']
 /** The fields of the cat are the ones it has always had. The others keep their own next to them. */
 export type Profile = {
   nickname: string
@@ -129,6 +137,16 @@ export type Profile = {
   /** Face, ears and legs. */
   sheepFace: string
   sheepCollar: typeof collars[number]
+  duckName: string
+  duckHair: typeof duckHairs[number]
+  duckBill: typeof duckBills[number]
+  duckEyes: typeof duckEyes[number]
+  duckPattern: typeof duckPatterns[number]
+  duckFeather: string
+  /** Markings and whatever stands up on its head. */
+  duckMark: string
+  /** Bill and feet. */
+  duckBeak: string
 }
 /** What a coat of the cat is made of. */
 export type CatCoat = Pick<Profile, 'fur' | 'eyes' | 'pattern' | 'collar'>
@@ -180,12 +198,27 @@ export const sheepKinds = {
   mist: { sheepHorns: 'curled', sheepWool: sheepWools[4], sheepFace: sheepFaces[5] },
   black: { sheepHorns: 'buds', sheepWool: sheepWools[6], sheepFace: sheepFaces[3] },
 } satisfies Record<string, Partial<Profile>>
+/** What a duck looks like, without its name. */
+export type Plumage = Pick<Profile, 'duckHair' | 'duckBill' | 'duckEyes' | 'duckPattern' | 'duckFeather' | 'duckMark' | 'duckBeak'>
+const plumage = (duckHair: Plumage['duckHair'], duckBill: Plumage['duckBill'], eyes: Plumage['duckEyes'], duckPattern: Plumage['duckPattern'], duckFeather: string, duckMark: string, duckBeak: string): Plumage => ({ duckHair, duckBill, duckEyes: eyes, duckPattern, duckFeather, duckMark, duckBeak })
+/** Ready to wear, everything free to mix afterwards. */
+export const duckKinds = {
+  duckling: plumage('tuft', 'small', 'round', 'plain', '#ffd451', '#f6b32c', '#f5832f'),
+  mallard: plumage('none', 'wide', 'calm', 'ring', '#b98d68', '#1f7f62', '#f3b13a'),
+  white: plumage('none', 'small', 'beads', 'plain', '#fbf5ea', '#f1dfbe', '#f59436'),
+  dazed: plumage('sprigs', 'wide', 'daze', 'belly', '#8cc4ea', '#3d5f96', '#f6a548'),
+  cocoa: plumage('tuft', 'small', 'beads', 'cap', '#f3e3c4', '#8a5a3c', '#f0973c'),
+  night: plumage('sprigs', 'wide', 'round', 'ring', '#9aa5b8', '#31405f', '#f2b134'),
+  peach: plumage('tuft', 'small', 'round', 'belly', '#f7b3b8', '#dd6f7f', '#f08a3e'),
+  grape: plumage('none', 'wide', 'calm', 'cap', '#ece2f5', '#7a62ad', '#f3b13a'),
+}
 export const initial: Profile = { ...presets[0], nickname: '', pet: 'cat', dogName: '', dogEars: 'hanging', dogTail: 'short', dogHair: 'none', dogPattern: 'patch', dogFur: dogFurs[0], dogAccent: dogAccents[0], dogCollar: 'none',
   fishName: '', fishBody: 'round', fishEyes: 'big', fishTail: 'skirt', fishFin: 'small', fishExtra: 'none', fishPattern: 'belly', fishColor: '#ee7a35', fishAccent: '#ffe3bd', fishTrim: '#ffd9a6',
   lizardName: '', ...lizardKinds.chameleon, lizardCollar: 'none',
   owlName: '', ...owlKinds.horned,
   turtleName: '', ...turtleKinds.pond, turtleCollar: 'none',
-  sheepName: '', ...sheepKinds.cream, sheepCollar: 'none' }
+  sheepName: '', ...sheepKinds.cream, sheepCollar: 'none',
+  duckName: '', ...duckKinds.duckling }
 
 /** 宿主原生设置可以单独修改每个字段，逐项校验后再绘制。 */
 export function profile(raw: unknown): Profile {
@@ -258,14 +291,23 @@ export function profile(raw: unknown): Profile {
     sheepWool: color(data.sheepWool, initial.sheepWool),
     sheepFace: color(data.sheepFace, initial.sheepFace),
     sheepCollar: one(collars, data.sheepCollar, initial.sheepCollar),
+    duckName: name(data.duckName),
+    duckHair: one(duckHairs, data.duckHair, initial.duckHair),
+    duckBill: one(duckBills, data.duckBill, initial.duckBill),
+    duckEyes: one(duckEyes, data.duckEyes, initial.duckEyes),
+    duckPattern: one(duckPatterns, data.duckPattern, initial.duckPattern),
+    duckFeather: color(data.duckFeather, initial.duckFeather),
+    duckMark: color(data.duckMark, initial.duckMark),
+    duckBeak: color(data.duckBeak, initial.duckBeak),
   }
 }
-/** Where each pet keeps its name and its collar. A fish has no neck to put one on, and that of an owl is under its chin. */
+/** Where each pet keeps its name and its collar. A fish has no neck to put one on, and those of an owl and a duck are under the chin. */
 const fields = { cat: { name: 'nickname', collar: 'collar' }, dog: { name: 'dogName', collar: 'dogCollar' }, fish: { name: 'fishName', collar: null },
   lizard: { name: 'lizardName', collar: 'lizardCollar' },
   owl: { name: 'owlName', collar: null },
   turtle: { name: 'turtleName', collar: 'turtleCollar' },
-  sheep: { name: 'sheepName', collar: 'sheepCollar' } } as const
+  sheep: { name: 'sheepName', collar: 'sheepCollar' },
+  duck: { name: 'duckName', collar: null } } as const
 export const fieldsOf = (pet: Profile['pet']) => fields[pet]
 /** What the pet of a profile wears around its neck. */
 export function collarOf(pet: Profile) { const { collar } = fieldsOf(pet.pet); return collar ? pet[collar] : 'none' }

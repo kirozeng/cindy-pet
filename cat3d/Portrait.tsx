@@ -62,7 +62,7 @@ function open(shader: string) {
 }
 
 export type Frame = [x: number, y: number, across: number, tall: number, turn?: number]
-export const frames = { whole: [6, 34, 104, 100], face: [1, 50, 84, 80], dog: [0, 56, 94, 84], tail: [2.5, 45.6, 104, 108], lizard: [4, 40, 104, 96], lizardFace: [2, 38, 76, 70], lizardBack: [16, 30, 78, 72], owl: [1, 39, 104, 96], owlFace: [0, 54, 82, 74], turtle: [2, 31, 104, 96], turtleFace: [-12, 36, 76, 70], turtleShell: [4, 31, 92, 86], turtleTail: [9, 26, 78, 72, -146], turtleBack: [4, 30, 80, 74, -76], fish: [19, 0, 128, 112], whale: [21, 14, 148, 124], eyes: [-5, 2, 92, 78], sheep: [1, 37, 112, 104], sheepHead: [-4, 50, 92, 78] } satisfies Record<string, Frame>
+export const frames = { whole: [6, 34, 104, 100], face: [1, 50, 84, 80], dog: [0, 56, 94, 84], tail: [2.5, 45.6, 104, 108], lizard: [4, 40, 104, 96], lizardFace: [2, 38, 76, 70], lizardBack: [16, 30, 78, 72], owl: [1, 39, 104, 96], owlFace: [0, 54, 82, 74], turtle: [2, 31, 104, 96], turtleFace: [-12, 36, 76, 70], turtleShell: [4, 31, 92, 86], turtleTail: [9, 26, 78, 72, -146], turtleBack: [4, 30, 80, 74, -76], fish: [19, 0, 128, 112], whale: [21, 14, 148, 124], eyes: [-5, 2, 92, 78], sheep: [1, 37, 112, 104], sheepHead: [-4, 50, 92, 78], duck: [3, 39, 100, 96], duckTop: [-1, 70, 62, 52], duckBill: [-2, 43, 48, 41], duckCoat: [1, 42, 84, 78], duckEyes: [-2, 54, 54, 46] } satisfies Record<string, Frame>
 
 /** A still of any pet. */
 export function Portrait({ pet, dark, frame, spouts = false }: { pet: Profile, dark: boolean, frame: Frame, spouts?: boolean }) {

@@ -59,7 +59,8 @@
         "小蜥蜴",
         "小猫头鹰",
         "小乌龟",
-        "小羊"
+        "小羊",
+        "小鸭"
       ],
       "dog": "小狗互动预览",
       "ears": "耳朵",
@@ -269,15 +270,51 @@
         "樱粉",
         "雾蓝盘角",
         "小黑羊"
+      ],
+      "duck": "小鸭互动预览",
+      "tuft": "头顶毛",
+      "duckHairs": [
+        "光头",
+        "弯毛",
+        "竖毛"
+      ],
+      "bill": "嘴",
+      "duckBills": [
+        "小圆嘴",
+        "宽扁嘴"
+      ],
+      "duckEyes": [
+        "圆眼",
+        "呆眼",
+        "慵懒眼",
+        "豆豆眼"
+      ],
+      "duckPatterns": [
+        "纯色",
+        "浅肚皮",
+        "深头顶",
+        "白颈环"
+      ],
+      "duckMark": "花纹和头顶毛颜色",
+      "duckBeak": "嘴和脚颜色",
+      "duckKinds": [
+        "小黄团",
+        "池塘绅士",
+        "雪球",
+        "晴天懵懵",
+        "可可栗",
+        "夜航员",
+        "蜜桃",
+        "葡萄"
       ]
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "在插件详情里挑小猫、小狗、小鱼、小蜥蜴、小猫头鹰、小乌龟或小羊，装扮和取名，并在支持的聊天输入框上陪伴。",
-      "whenToUse": "当用户想把聊天宠物换成小猫、小狗、小鱼、小蜥蜴、小猫头鹰、小乌龟或小羊，或给它换毛色、肤色、耳朵、尾巴、头发、羊角、花纹、眼睛、项圈、体型、鱼鳍、龟壳、名字时使用。",
+      "description": "在插件详情里挑小猫、小狗、小鱼、小蜥蜴、小猫头鹰、小乌龟、小羊或小鸭，装扮和取名，并在支持的聊天输入框上陪伴。",
+      "whenToUse": "当用户想把聊天宠物换成小猫、小狗、小鱼、小蜥蜴、小猫头鹰、小乌龟、小羊或小鸭，或给它换毛色、肤色、耳朵、尾巴、头发、羊角、花纹、眼睛、项圈、体型、鱼鳍、龟壳、嘴、名字时使用。",
       "tools": {
         "pet_profile": {
-          "description": "读取或保存本实例的宠物（小猫、小狗、小鱼、小蜥蜴、小猫头鹰、小乌龟或小羊）、装扮、名字、落点，以及上次早安伸懒腰的日期，供宠物及装扮页面使用。"
+          "description": "读取或保存本实例的宠物（小猫、小狗、小鱼、小蜥蜴、小猫头鹰、小乌龟、小羊或小鸭）、装扮、名字、落点，以及上次早安伸懒腰的日期，供宠物及装扮页面使用。"
         }
       }
     }
@@ -342,7 +379,8 @@
         "小蜥蜴",
         "小貓頭鷹",
         "小烏龜",
-        "小羊"
+        "小羊",
+        "小鴨"
       ],
       "dog": "小狗互動預覽",
       "ears": "耳朵",
@@ -552,15 +590,51 @@
         "櫻粉",
         "霧藍盤角",
         "小黑羊"
+      ],
+      "duck": "小鴨互動預覽",
+      "tuft": "頭頂毛",
+      "duckHairs": [
+        "光頭",
+        "彎毛",
+        "豎毛"
+      ],
+      "bill": "嘴",
+      "duckBills": [
+        "小圓嘴",
+        "寬扁嘴"
+      ],
+      "duckEyes": [
+        "圓眼",
+        "呆眼",
+        "慵懶眼",
+        "豆豆眼"
+      ],
+      "duckPatterns": [
+        "純色",
+        "淺肚皮",
+        "深頭頂",
+        "白頸環"
+      ],
+      "duckMark": "花紋和頭頂毛顏色",
+      "duckBeak": "嘴和腳顏色",
+      "duckKinds": [
+        "小黃團",
+        "池塘紳士",
+        "雪球",
+        "晴天懵懵",
+        "可可栗",
+        "夜航員",
+        "蜜桃",
+        "葡萄"
       ]
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "在插件詳情裡挑小貓、小狗、小魚、小蜥蜴、小貓頭鷹、小烏龜或小羊，裝扮和取名，並在支援的聊天輸入框上陪伴。",
-      "whenToUse": "當使用者想把聊天寵物換成小貓、小狗、小魚、小蜥蜴、小貓頭鷹、小烏龜或小羊，或替牠更換毛色、膚色、耳朵、尾巴、頭髮、羊角、花紋、眼睛、項圈、體型、魚鰭、龜殼、名字時使用。",
+      "description": "在插件詳情裡挑小貓、小狗、小魚、小蜥蜴、小貓頭鷹、小烏龜、小羊或小鴨，裝扮和取名，並在支援的聊天輸入框上陪伴。",
+      "whenToUse": "當使用者想把聊天寵物換成小貓、小狗、小魚、小蜥蜴、小貓頭鷹、小烏龜、小羊或小鴨，或替牠更換毛色、膚色、耳朵、尾巴、頭髮、羊角、花紋、眼睛、項圈、體型、魚鰭、龜殼、嘴、名字時使用。",
       "tools": {
         "pet_profile": {
-          "description": "讀取或儲存此實例的寵物（小貓、小狗、小魚、小蜥蜴、小貓頭鷹、小烏龜或小羊）、裝扮、名字、落點，以及上次早安伸懶腰的日期，供寵物及裝扮頁面使用。"
+          "description": "讀取或儲存此實例的寵物（小貓、小狗、小魚、小蜥蜴、小貓頭鷹、小烏龜、小羊或小鴨）、裝扮、名字、落點，以及上次早安伸懶腰的日期，供寵物及裝扮頁面使用。"
         }
       }
     }
@@ -625,7 +699,8 @@
         "Lizard",
         "Owl",
         "Turtle",
-        "Sheep"
+        "Sheep",
+        "Duck"
       ],
       "dog": "Interactive dog preview",
       "ears": "Ears",
@@ -835,15 +910,51 @@
         "Rose",
         "Mist",
         "Black sheep"
+      ],
+      "duck": "Interactive duck preview",
+      "tuft": "Tuft",
+      "duckHairs": [
+        "None",
+        "Curl",
+        "Sprigs"
+      ],
+      "bill": "Bill",
+      "duckBills": [
+        "Small",
+        "Wide"
+      ],
+      "duckEyes": [
+        "Round",
+        "Dazed",
+        "Relaxed",
+        "Beady"
+      ],
+      "duckPatterns": [
+        "Plain",
+        "Pale belly",
+        "Dark cap",
+        "Neck ring"
+      ],
+      "duckMark": "Markings and tuft",
+      "duckBeak": "Bill and feet",
+      "duckKinds": [
+        "Sunny",
+        "Gent",
+        "Snowball",
+        "Dizzy",
+        "Cocoa",
+        "Night",
+        "Peach",
+        "Grape"
       ]
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "Pick a cat, a dog, a fish, a lizard, an owl, a turtle or a sheep, customize and name it in the plugin details, then keep it beside supported chat composers.",
-      "whenToUse": "Use when a user wants to switch the chat pet between cat, dog, fish, lizard, owl, turtle and sheep, or change its coat, skin, ears, tail, hair, horns, pattern, eyes, collar, body shape, fins, shell, or name.",
+      "description": "Pick a cat, a dog, a fish, a lizard, an owl, a turtle, a sheep or a duck, customize and name it in the plugin details, then keep it beside supported chat composers.",
+      "whenToUse": "Use when a user wants to switch the chat pet between cat, dog, fish, lizard, owl, turtle, sheep and duck, or change its coat, skin, ears, tail, hair, horns, pattern, eyes, collar, body shape, fins, shell, bill, or name.",
       "tools": {
         "pet_profile": {
-          "description": "Read or save this instance’s pet (cat, dog, fish, lizard, owl, turtle or sheep), its appearance, name, perch position, and the date of its last morning stretch for the pet and wardrobe pages."
+          "description": "Read or save this instance’s pet (cat, dog, fish, lizard, owl, turtle, sheep or duck), its appearance, name, perch position, and the date of its last morning stretch for the pet and wardrobe pages."
         }
       }
     }
@@ -908,7 +1019,8 @@
         "トカゲ",
         "フクロウ",
         "カメ",
-        "ヒツジ"
+        "ヒツジ",
+        "アヒル"
       ],
       "dog": "犬のインタラクティブプレビュー",
       "ears": "耳",
@@ -1118,15 +1230,51 @@
         "ローズ",
         "ミスト",
         "黒ヒツジ"
+      ],
+      "duck": "アヒルのインタラクティブプレビュー",
+      "tuft": "頭の毛",
+      "duckHairs": [
+        "なし",
+        "くるん",
+        "つんつん"
+      ],
+      "bill": "くちばし",
+      "duckBills": [
+        "小さめ",
+        "幅広"
+      ],
+      "duckEyes": [
+        "まんまる",
+        "ぼんやり",
+        "のんびり",
+        "つぶら"
+      ],
+      "duckPatterns": [
+        "単色",
+        "白いおなか",
+        "濃い頭",
+        "首に白い輪"
+      ],
+      "duckMark": "模様と頭の毛の色",
+      "duckBeak": "くちばしと足の色",
+      "duckKinds": [
+        "ひよこ色",
+        "池の紳士",
+        "雪玉",
+        "ぽかん",
+        "ココア",
+        "夜間飛行",
+        "もも",
+        "ぶどう"
       ]
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "プラグイン詳細で猫、犬、魚、トカゲ、フクロウ、カメ、ヒツジから選んで着せ替えや名前付けをし、対応するチャット入力欄に表示します。",
-      "whenToUse": "チャットのペットを猫・犬・魚・トカゲ・フクロウ・カメ・ヒツジで切り替えたり、毛色、体の色、耳、しっぽ、髪型、角、模様、目、首輪、体型、ひれ、甲羅、名前を変更したいときに使います。",
+      "description": "プラグイン詳細で猫、犬、魚、トカゲ、フクロウ、カメ、ヒツジ、アヒルから選んで着せ替えや名前付けをし、対応するチャット入力欄に表示します。",
+      "whenToUse": "チャットのペットを猫・犬・魚・トカゲ・フクロウ・カメ・ヒツジ・アヒルで切り替えたり、毛色、体の色、耳、しっぽ、髪型、角、模様、目、首輪、体型、ひれ、甲羅、くちばし、名前を変更したいときに使います。",
       "tools": {
         "pet_profile": {
-          "description": "このインスタンスのペット（猫、犬、魚、トカゲ、フクロウ、カメまたはヒツジ）の外見、名前、配置位置、最後に朝の伸びをした日付を、ペットと着せ替えページ用に読み取り・保存します。"
+          "description": "このインスタンスのペット（猫、犬、魚、トカゲ、フクロウ、カメ、ヒツジまたはアヒル）の外見、名前、配置位置、最後に朝の伸びをした日付を、ペットと着せ替えページ用に読み取り・保存します。"
         }
       }
     }
@@ -1191,7 +1339,8 @@
         "도마뱀",
         "부엉이",
         "거북이",
-        "양"
+        "양",
+        "오리"
       ],
       "dog": "강아지 인터랙티브 미리보기",
       "ears": "귀",
@@ -1401,15 +1550,51 @@
         "로즈",
         "안개",
         "검은 양"
+      ],
+      "duck": "오리 인터랙티브 미리보기",
+      "tuft": "머리 깃",
+      "duckHairs": [
+        "없음",
+        "말린 깃",
+        "삐죽 깃"
+      ],
+      "bill": "부리",
+      "duckBills": [
+        "작은 부리",
+        "넓은 부리"
+      ],
+      "duckEyes": [
+        "동그란 눈",
+        "멍한 눈",
+        "느긋한 눈",
+        "콩알 눈"
+      ],
+      "duckPatterns": [
+        "단색",
+        "밝은 배",
+        "짙은 머리",
+        "흰 목띠"
+      ],
+      "duckMark": "무늬와 머리 깃 색",
+      "duckBeak": "부리와 발 색",
+      "duckKinds": [
+        "노랑이",
+        "연못 신사",
+        "눈덩이",
+        "어리둥절",
+        "코코아",
+        "밤비행",
+        "복숭아",
+        "포도"
       ]
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "플러그인 상세에서 고양이, 강아지, 물고기, 도마뱀, 부엉이, 거북이, 양 중 하나를 골라 꾸미고 이름을 정한 뒤 지원되는 채팅 입력창에 곁에 둘 수 있습니다.",
-      "whenToUse": "채팅 펫을 고양이, 강아지, 물고기, 도마뱀, 부엉이, 거북이, 양으로 바꾸거나 털 색, 몸 색, 귀, 꼬리, 머리털, 뿔, 무늬, 눈, 목걸이, 체형, 지느러미, 등딱지, 이름을 바꾸고 싶을 때 사용합니다.",
+      "description": "플러그인 상세에서 고양이, 강아지, 물고기, 도마뱀, 부엉이, 거북이, 양, 오리 중 하나를 골라 꾸미고 이름을 정한 뒤 지원되는 채팅 입력창에 곁에 둘 수 있습니다.",
+      "whenToUse": "채팅 펫을 고양이, 강아지, 물고기, 도마뱀, 부엉이, 거북이, 양, 오리로 바꾸거나 털 색, 몸 색, 귀, 꼬리, 머리털, 뿔, 무늬, 눈, 목걸이, 체형, 지느러미, 등딱지, 부리, 이름을 바꾸고 싶을 때 사용합니다.",
       "tools": {
         "pet_profile": {
-          "description": "이 인스턴스의 펫(고양이, 강아지, 물고기, 도마뱀, 부엉이, 거북이 또는 양) 외형, 이름, 위치와 마지막 아침 기지개 날짜를 펫과 꾸미기 페이지용으로 읽고 저장합니다."
+          "description": "이 인스턴스의 펫(고양이, 강아지, 물고기, 도마뱀, 부엉이, 거북이, 양 또는 오리) 외형, 이름, 위치와 마지막 아침 기지개 날짜를 펫과 꾸미기 페이지용으로 읽고 저장합니다."
         }
       }
     }
@@ -1474,7 +1659,8 @@
         "Lagartija",
         "Búho",
         "Tortuga",
-        "Oveja"
+        "Oveja",
+        "Pato"
       ],
       "dog": "Vista previa interactiva del perro",
       "ears": "Orejas",
@@ -1684,15 +1870,51 @@
         "Rosa",
         "Bruma",
         "Oveja negra"
+      ],
+      "duck": "Vista previa interactiva del pato",
+      "tuft": "Copete",
+      "duckHairs": [
+        "Sin copete",
+        "Rizo",
+        "Brotes"
+      ],
+      "bill": "Pico",
+      "duckBills": [
+        "Pequeño",
+        "Ancho"
+      ],
+      "duckEyes": [
+        "Redondos",
+        "Aturdidos",
+        "Relajados",
+        "Botones"
+      ],
+      "duckPatterns": [
+        "Liso",
+        "Panza",
+        "Gorro",
+        "Collar"
+      ],
+      "duckMark": "Color de manchas y copete",
+      "duckBeak": "Color de pico y patas",
+      "duckKinds": [
+        "Solete",
+        "Señorito",
+        "Nieve",
+        "Despiste",
+        "Cacao",
+        "Noche",
+        "Melocotón",
+        "Uva"
       ]
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "Elige un gato, un perro, un pez, una lagartija, un búho, una tortuga o una oveja, personalízalo y ponle nombre desde los detalles del complemento, y mantenlo junto a los compositores de chat compatibles.",
-      "whenToUse": "Úsalo cuando alguien quiera cambiar la mascota del chat entre gato, perro, pez, lagartija, búho, tortuga y oveja, o su pelaje, color, orejas, cola, pelo, cuernos, patrón, ojos, collar, cuerpo, aletas, caparazón o nombre.",
+      "description": "Elige un gato, un perro, un pez, una lagartija, un búho, una tortuga, una oveja o un pato, personalízalo y ponle nombre desde los detalles del complemento, y mantenlo junto a los compositores de chat compatibles.",
+      "whenToUse": "Úsalo cuando alguien quiera cambiar la mascota del chat entre gato, perro, pez, lagartija, búho, tortuga, oveja y pato, o su pelaje, color, orejas, cola, pelo, cuernos, patrón, ojos, collar, cuerpo, aletas, caparazón, pico o nombre.",
       "tools": {
         "pet_profile": {
-          "description": "Lee o guarda la mascota (gato, perro, pez, lagartija, búho, tortuga u oveja) de esta instancia, su aspecto, nombre y posición, y la fecha de su último estiramiento matutino para la mascota y el vestidor."
+          "description": "Lee o guarda la mascota (gato, perro, pez, lagartija, búho, tortuga, oveja o pato) de esta instancia, su aspecto, nombre y posición, y la fecha de su último estiramiento matutino para la mascota y el vestidor."
         }
       }
     }
@@ -1757,7 +1979,8 @@
         "Lézard",
         "Hibou",
         "Tortue",
-        "Mouton"
+        "Mouton",
+        "Canard"
       ],
       "dog": "Aperçu interactif du chien",
       "ears": "Oreilles",
@@ -1967,15 +2190,51 @@
         "Rose",
         "Brume",
         "Mouton noir"
+      ],
+      "duck": "Aperçu interactif du canard",
+      "tuft": "Houppe",
+      "duckHairs": [
+        "Aucune",
+        "Boucle",
+        "Brins"
+      ],
+      "bill": "Bec",
+      "duckBills": [
+        "Petit",
+        "Large"
+      ],
+      "duckEyes": [
+        "Ronds",
+        "Ahuris",
+        "Détendus",
+        "Perles"
+      ],
+      "duckPatterns": [
+        "Uni",
+        "Ventre",
+        "Calotte",
+        "Collier"
+      ],
+      "duckMark": "Couleur des motifs et de la houppe",
+      "duckBeak": "Couleur du bec et des pattes",
+      "duckKinds": [
+        "Soleil",
+        "Dandy",
+        "Neige",
+        "Ahuri",
+        "Cacao",
+        "Nuit",
+        "Pêche",
+        "Raisin"
       ]
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "Choisissez un chat, un chien, un poisson, un lézard, un hibou, une tortue ou un mouton, personnalisez-le et nommez-le dans les détails du plugin, puis gardez-le près des compositeurs de chat compatibles.",
-      "whenToUse": "À utiliser pour passer du chat au chien, au poisson, au lézard, au hibou, à la tortue ou au mouton, ou modifier le pelage, la couleur, les oreilles, la queue, les poils, les cornes, le motif, les yeux, le collier, le corps, les nageoires, la carapace ou le nom de l’animal.",
+      "description": "Choisissez un chat, un chien, un poisson, un lézard, un hibou, une tortue, un mouton ou un canard, personnalisez-le et nommez-le dans les détails du plugin, puis gardez-le près des compositeurs de chat compatibles.",
+      "whenToUse": "À utiliser pour passer du chat au chien, au poisson, au lézard, au hibou, à la tortue, au mouton ou au canard, ou modifier le pelage, la couleur, les oreilles, la queue, les poils, les cornes, le motif, les yeux, le collier, le corps, les nageoires, la carapace, le bec ou le nom de l’animal.",
       "tools": {
         "pet_profile": {
-          "description": "Lire ou enregistrer l’animal (chat, chien, poisson, lézard, hibou, tortue ou mouton) de cette instance, son apparence, son nom, sa position et la date de son dernier étirement matinal pour l’animal et la garde-robe."
+          "description": "Lire ou enregistrer l’animal (chat, chien, poisson, lézard, hibou, tortue, mouton ou canard) de cette instance, son apparence, son nom, sa position et la date de son dernier étirement matinal pour l’animal et la garde-robe."
         }
       }
     }
@@ -2040,7 +2299,8 @@
         "Echse",
         "Eule",
         "Schildkröte",
-        "Schaf"
+        "Schaf",
+        "Ente"
       ],
       "dog": "Interaktive Hundevorschau",
       "ears": "Ohren",
@@ -2250,15 +2510,51 @@
         "Rosa",
         "Nebel",
         "Schwarz"
+      ],
+      "duck": "Interaktive Entenvorschau",
+      "tuft": "Schopf",
+      "duckHairs": [
+        "Ohne",
+        "Locke",
+        "Halme"
+      ],
+      "bill": "Schnabel",
+      "duckBills": [
+        "Klein",
+        "Breit"
+      ],
+      "duckEyes": [
+        "Rund",
+        "Verdutzt",
+        "Entspannt",
+        "Knopf"
+      ],
+      "duckPatterns": [
+        "Einfarbig",
+        "Bauch",
+        "Kappe",
+        "Halsring"
+      ],
+      "duckMark": "Farbe von Zeichnung und Schopf",
+      "duckBeak": "Farbe von Schnabel und Füßen",
+      "duckKinds": [
+        "Sonne",
+        "Kavalier",
+        "Schnee",
+        "Verdutzt",
+        "Kakao",
+        "Nacht",
+        "Pfirsich",
+        "Traube"
       ]
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "Wähle Katze, Hund, Fisch, Echse, Eule, Schildkröte oder Schaf, gestalte und benenne dein Haustier in den Plugin-Details und zeige es in unterstützten Chat-Eingabefeldern.",
-      "whenToUse": "Verwende es, wenn das Chat-Haustier zwischen Katze, Hund, Fisch, Echse, Eule, Schildkröte und Schaf gewechselt oder Fellfarbe, Hautfarbe, Ohren, Schwanz, Haare, Hörner, Muster, Augen, Halsband, Körperform, Flossen, Panzer oder Name geändert werden sollen.",
+      "description": "Wähle Katze, Hund, Fisch, Echse, Eule, Schildkröte, Schaf oder Ente, gestalte und benenne dein Haustier in den Plugin-Details und zeige es in unterstützten Chat-Eingabefeldern.",
+      "whenToUse": "Verwende es, wenn das Chat-Haustier zwischen Katze, Hund, Fisch, Echse, Eule, Schildkröte, Schaf und Ente gewechselt oder Fellfarbe, Hautfarbe, Ohren, Schwanz, Haare, Hörner, Muster, Augen, Halsband, Körperform, Flossen, Panzer, Schnabel oder Name geändert werden sollen.",
       "tools": {
         "pet_profile": {
-          "description": "Liest oder speichert das Haustier (Katze, Hund, Fisch, Echse, Eule, Schildkröte oder Schaf) dieser Instanz, sein Aussehen, seinen Namen und seine Position sowie das Datum seines letzten morgendlichen Streckens für Haustier und Garderobe."
+          "description": "Liest oder speichert das Haustier (Katze, Hund, Fisch, Echse, Eule, Schildkröte, Schaf oder Ente) dieser Instanz, sein Aussehen, seinen Namen und seine Position sowie das Datum seines letzten morgendlichen Streckens für Haustier und Garderobe."
         }
       }
     }
@@ -2323,7 +2619,8 @@
         "Lagartixa",
         "Mocho",
         "Tartaruga",
-        "Ovelha"
+        "Ovelha",
+        "Pato"
       ],
       "dog": "Pré-visualização interativa do cão",
       "ears": "Orelhas",
@@ -2533,15 +2830,51 @@
         "Rosa",
         "Névoa",
         "Ovelha negra"
+      ],
+      "duck": "Pré-visualização interativa do pato",
+      "tuft": "Poupa",
+      "duckHairs": [
+        "Sem poupa",
+        "Caracol",
+        "Espigas"
+      ],
+      "bill": "Bico",
+      "duckBills": [
+        "Pequeno",
+        "Largo"
+      ],
+      "duckEyes": [
+        "Redondos",
+        "Atordoados",
+        "Relaxados",
+        "Botões"
+      ],
+      "duckPatterns": [
+        "Liso",
+        "Barriga",
+        "Touca",
+        "Anel"
+      ],
+      "duckMark": "Cor das manchas e da poupa",
+      "duckBeak": "Cor do bico e das patas",
+      "duckKinds": [
+        "Solzinho",
+        "Fidalgo",
+        "Neve",
+        "Distraído",
+        "Cacau",
+        "Noite",
+        "Pêssego",
+        "Uva"
       ]
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "Escolha um gato, um cão, um peixe, uma lagartixa, um mocho, uma tartaruga ou uma ovelha, personalize-o e dê-lhe um nome nos detalhes do plugin e mantenha-o junto aos compositores de chat compatíveis.",
-      "whenToUse": "Use quando quiser trocar o animal do chat entre gato, cão, peixe, lagartixa, mocho, tartaruga e ovelha, ou alterar a pelagem, a cor, as orelhas, a cauda, o pelo, os chifres, o padrão, os olhos, a coleira, o corpo, as barbatanas, a carapaça ou o nome.",
+      "description": "Escolha um gato, um cão, um peixe, uma lagartixa, um mocho, uma tartaruga, uma ovelha ou um pato, personalize-o e dê-lhe um nome nos detalhes do plugin e mantenha-o junto aos compositores de chat compatíveis.",
+      "whenToUse": "Use quando quiser trocar o animal do chat entre gato, cão, peixe, lagartixa, mocho, tartaruga, ovelha e pato, ou alterar a pelagem, a cor, as orelhas, a cauda, o pelo, os chifres, o padrão, os olhos, a coleira, o corpo, as barbatanas, a carapaça, o bico ou o nome.",
       "tools": {
         "pet_profile": {
-          "description": "Lê ou guarda o animal (gato, cão, peixe, lagartixa, mocho, tartaruga ou ovelha) desta instância, o aspeto, o nome, a posição e a data do último espreguiçar matinal para o animal e o guarda-roupa."
+          "description": "Lê ou guarda o animal (gato, cão, peixe, lagartixa, mocho, tartaruga, ovelha ou pato) desta instância, o aspeto, o nome, a posição e a data do último espreguiçar matinal para o animal e o guarda-roupa."
         }
       }
     }
@@ -2606,7 +2939,8 @@
         "Lagartixa",
         "Coruja",
         "Tartaruga",
-        "Ovelha"
+        "Ovelha",
+        "Pato"
       ],
       "dog": "Prévia interativa do cachorro",
       "ears": "Orelhas",
@@ -2816,15 +3150,51 @@
         "Rosa",
         "Névoa",
         "Ovelha negra"
+      ],
+      "duck": "Prévia interativa do pato",
+      "tuft": "Topete",
+      "duckHairs": [
+        "Sem topete",
+        "Cacho",
+        "Espetado"
+      ],
+      "bill": "Bico",
+      "duckBills": [
+        "Pequeno",
+        "Largo"
+      ],
+      "duckEyes": [
+        "Redondos",
+        "Atordoados",
+        "Relaxados",
+        "Botões"
+      ],
+      "duckPatterns": [
+        "Liso",
+        "Barriga",
+        "Touca",
+        "Anel"
+      ],
+      "duckMark": "Cor das manchas e do topete",
+      "duckBeak": "Cor do bico e dos pés",
+      "duckKinds": [
+        "Solzinho",
+        "Elegante",
+        "Neve",
+        "Distraído",
+        "Cacau",
+        "Noite",
+        "Pêssego",
+        "Uva"
       ]
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "Escolha um gato, um cachorro, um peixe, uma lagartixa, uma coruja, uma tartaruga ou uma ovelha, personalize e dê um nome a ele nos detalhes do plugin e mantenha-o junto aos compositores de chat compatíveis.",
-      "whenToUse": "Use quando quiser trocar o pet do chat entre gato, cachorro, peixe, lagartixa, coruja, tartaruga e ovelha, ou mudar a pelagem, a cor, as orelhas, o rabo, o pelo, os chifres, o padrão, os olhos, a coleira, o corpo, as nadadeiras, o casco ou o nome.",
+      "description": "Escolha um gato, um cachorro, um peixe, uma lagartixa, uma coruja, uma tartaruga, uma ovelha ou um pato, personalize e dê um nome a ele nos detalhes do plugin e mantenha-o junto aos compositores de chat compatíveis.",
+      "whenToUse": "Use quando quiser trocar o pet do chat entre gato, cachorro, peixe, lagartixa, coruja, tartaruga, ovelha e pato, ou mudar a pelagem, a cor, as orelhas, o rabo, o pelo, os chifres, o padrão, os olhos, a coleira, o corpo, as nadadeiras, o casco, o bico ou o nome.",
       "tools": {
         "pet_profile": {
-          "description": "Lê ou salva o pet (gato, cachorro, peixe, lagartixa, coruja, tartaruga ou ovelha) desta instância, a aparência, o nome, a posição e a data da última espreguiçada matinal para o pet e o guarda-roupa."
+          "description": "Lê ou salva o pet (gato, cachorro, peixe, lagartixa, coruja, tartaruga, ovelha ou pato) desta instância, a aparência, o nome, a posição e a data da última espreguiçada matinal para o pet e o guarda-roupa."
         }
       }
     }
@@ -2889,7 +3259,8 @@
         "Kadal",
         "Burung hantu",
         "Kura-kura",
-        "Domba"
+        "Domba",
+        "Bebek"
       ],
       "dog": "Pratinjau anjing interaktif",
       "ears": "Telinga",
@@ -3099,15 +3470,51 @@
         "Merah muda",
         "Kabut",
         "Domba hitam"
+      ],
+      "duck": "Pratinjau bebek interaktif",
+      "tuft": "Jambul",
+      "duckHairs": [
+        "Tanpa",
+        "Ikal",
+        "Tegak"
+      ],
+      "bill": "Paruh",
+      "duckBills": [
+        "Kecil",
+        "Lebar"
+      ],
+      "duckEyes": [
+        "Bulat",
+        "Bengong",
+        "Santai",
+        "Manik"
+      ],
+      "duckPatterns": [
+        "Polos",
+        "Perut",
+        "Topi",
+        "Kalung"
+      ],
+      "duckMark": "Warna corak dan jambul",
+      "duckBeak": "Warna paruh dan kaki",
+      "duckKinds": [
+        "Mentari",
+        "Tuan Kolam",
+        "Salju",
+        "Bengong",
+        "Kakao",
+        "Malam",
+        "Persik",
+        "Anggur"
       ]
     },
     "manifest": {
       "name": "Cindy Pet",
-      "description": "Pilih kucing, anjing, ikan, kadal, burung hantu, kura-kura, atau domba, sesuaikan dan beri nama di detail plugin, lalu tampilkan di kolom chat yang didukung.",
-      "whenToUse": "Gunakan saat pengguna ingin mengganti peliharaan chat antara kucing, anjing, ikan, kadal, burung hantu, kura-kura, dan domba, atau mengubah bulu, warna kulit, telinga, ekor, rambut, tanduk, pola, mata, kalung, bentuk badan, sirip, tempurung, atau nama.",
+      "description": "Pilih kucing, anjing, ikan, kadal, burung hantu, kura-kura, domba, atau bebek, sesuaikan dan beri nama di detail plugin, lalu tampilkan di kolom chat yang didukung.",
+      "whenToUse": "Gunakan saat pengguna ingin mengganti peliharaan chat antara kucing, anjing, ikan, kadal, burung hantu, kura-kura, domba, dan bebek, atau mengubah bulu, warna kulit, telinga, ekor, rambut, tanduk, pola, mata, kalung, bentuk badan, sirip, tempurung, paruh, atau nama.",
       "tools": {
         "pet_profile": {
-          "description": "Baca atau simpan peliharaan (kucing, anjing, ikan, kadal, burung hantu, kura-kura, atau domba) pada instans ini, tampilan, nama, posisi, dan tanggal peregangan pagi terakhirnya untuk peliharaan dan halaman pakaian."
+          "description": "Baca atau simpan peliharaan (kucing, anjing, ikan, kadal, burung hantu, kura-kura, domba, atau bebek) pada instans ini, tampilan, nama, posisi, dan tanggal peregangan pagi terakhirnya untuk peliharaan dan halaman pakaian."
         }
       }
     }

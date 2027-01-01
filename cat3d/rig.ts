@@ -121,7 +121,9 @@ export type Extras = { collar: number, bell: number, bow: number, scarf: number,
   /** Tongue out, 0 to about 1.4, and its angle in degrees: 0 straight down, 140 round to the eye. */
   flick?: number, flickTo?: number
   /** How much of the tongue shoots straight ahead instead, 0 to 1, and how far a beard is puffed out. */
-  ahead?: number, puff?: number }
+  ahead?: number, puff?: number
+  /** How far a beak is open, 0 to 1. */
+  open?: number }
 
 // Materials 0–4 are told apart in the shader, the rest index the palette directly.
 const FUR = 0, EAR = 2, LEG = 3, BRUSH = 4, RED = 5, SCARF = 7, BOW = 8, CLAPPER = 10, WING = 11
@@ -184,7 +186,11 @@ export type Animal = {
   /** Half the width, height and depth of the head where the neck and the ears meet it, and how boxy it is (2 is an egg). */
   round?: [number, number, number, number]
   /** In head space, all moved as one. */
-  skull: { shell: Shell, mat: number }[]
+  skull: { shell: Shell, mat: number,
+    /** Turns down about this point in head space, up and ahead, by so many degrees as the mouth opens. */
+    jaw?: [up: number, ahead: number, degrees: number]
+    /** Something soft that stands on the head: it lags behind a quick move about this height, by a few degrees, and swings out. */
+    springs?: number }[]
   /** Without ears there is still a place that answers like one. */
   ear: Ear | { path?: undefined, folded?: undefined, swing?: undefined, hit: Ear['hit'] }
   /** Spikes on the head, from root to tip in head space. */
@@ -220,8 +226,8 @@ export type Animal = {
   darts?: boolean
   /** Which way it faces when nothing goes on, body and head, in degrees. A long animal turns more of its side to you. */
   rest?: [number, number]
-  /** The same while it sleeps, −50 and −30 by default. */
-  nap?: [number, number]
+  /** The same while it sleeps, −50 and −30 by default, and how far its head is raised, −5. */
+  nap?: [body: number, head: number, raised?: number]
   /** Its skin goes darker at work, grey after a failure and bright when it is happy, as a chameleon's does. */
   tones?: boolean
   /** Which way an elbow bends, for the right leg: out, up, ahead. A cat's tuck in under it, a lizard's stick out. */
@@ -241,6 +247,8 @@ export type Animal = {
   neck?: [before: number, most: number]
   /** Draws what it has instead of four legs. */
   limbs?: Limbs
+  /** Broader than it is long, with its tail behind it: the rings of its body never cut into each other, and looking down it pushes its head forward. */
+  stout?: boolean
   /** How far the back rounds, seen from the side. */
   arch: number
   moves: Moves
@@ -384,6 +392,8 @@ export function createRig(animal: Animal, mesh = new Float32Array(MAX_VERTS * ST
   let links: V3[] = [], spins: V3[] = [], long = 0
   let fine = false, globe = globes[0]
   let fold = { x: 1, v: 0 }, was: { yaw: number, y: number, roll: number } | null = null
+  const nod = { x: 0, v: 0 }, lean = { x: 0, v: 0 }
+  let stood: [yaw: number, pitch: number, roll: number, y: number] | null = null
 
   function vertex(x: number, y: number, z: number, nx: number, ny: number, nz: number, a: number, b: number, c: number, mat: number, detail: number) {
     const o = verts++ * STRIDE
@@ -398,7 +408,7 @@ export function createRig(animal: Animal, mesh = new Float32Array(MAX_VERTS * ST
     const course: number[][] = []
     const path = extend(points), spans = points.length - 1, around = circle(sides)
     // A body wider than it is long: from ring to ring it turns no further than they can without cutting through each other.
-    const stout = animal.limbs && mat === FUR
+    const stout = animal.stout && mat === FUR
     let last: V3 | null = null, lastAt: V3 = [0, 0, 0], run = 0, belly: V3 = [0, 0, 0]
     for (let i = -caps.length; i <= rings + caps.length; i++) {
       const t = clamp(i / rings, 0, 1), j = Math.min(spans - 1, Math.floor(t * spans)), f = t * spans - j, f2 = f * f, f3 = f2 * f
@@ -599,6 +609,23 @@ export function createRig(animal: Animal, mesh = new Float32Array(MAX_VERTS * ST
     return Math.max(Math.abs(fold.v)*3, Math.abs(1-fold.x)*20)
   }
 
+  /** What stands on the head comes after it: back and forth, and from side to side. At rest both are exactly 0. */
+  function trail(yaw: number, pitch: number, roll: number, y: number, dt: number) {
+    if (!stood || dt <= 0) nod.x = nod.v = lean.x = lean.v = 0
+    else {
+      const turned = yaw-stood[0]
+      nod.v += clamp((pitch-stood[1])*7 + (stood[3]-y)*.16, -2.4, 2.4)
+      lean.v += clamp((turned - Math.round(turned/Math.PI/2)*Math.PI*2)*5 + (roll-stood[2])*-7, -2.4, 2.4)
+      const steps = Math.max(1, Math.ceil(dt/.008)), h = dt/steps
+      for (const s of [nod, lean]) {
+        for (let n = 0; n < steps; n++) { s.v += (-s.x*330 - s.v*13)*h; s.x = clamp(s.x + s.v*h, -.2, .2) }
+        if (Math.abs(s.x) < .002 && Math.abs(s.v) < .02) s.x = s.v = 0
+      }
+    }
+    stood = [yaw, pitch, roll, y]
+    return Math.max(Math.abs(nod.x), Math.abs(lean.x))*20 + Math.max(Math.abs(nod.v), Math.abs(lean.v))
+  }
+
   /** `floor` is where the bell comes to lie. */
   function collar(floor: number, kind: number, body: Trunk, head: Trunk | undefined, chest: number[], neck: number[], yaw: number, look: number, roll: number, { bell, bow, scarf }: Extras, own?: { at: V3, along: V3, knot: V3 }) {
     // Sits square to the spine just above the shoulders, whatever the pose.
@@ -703,7 +730,17 @@ export function createRig(animal: Animal, mesh = new Float32Array(MAX_VERTS * ST
     if (animal.ridge) ridge(animal.ridge, [neck, chest, spine[1], hip], points, cr, sr, add(place([0, 0, -1], root.hip, 0), place([0, 0, 0], root.hip, 0), -1))
 
     const onHead = (p: ArrayLike<number>) => axes.reduce((at, axis, k) => add(at, axis, p[k]), skullAt), ground = loose > .5 ? -Infinity : root.y
-    for (const { shell, mat } of animal.skull) stamp(shell, skullAt, ...axes, mat)
+    const trails = animal.skull.some(part => part.springs) ? trail(head.yaw, head.pitch, roll, skullAt[1], dt) : 0
+    for (const { shell, mat, jaw, springs } of animal.skull) {
+      if (springs && (nod.x || lean.x)) {
+        const ca = Math.cos(nod.x), sa = Math.sin(nod.x), cb = Math.cos(lean.x), sb = Math.sin(lean.x), to = (x: number, y: number, z: number) => add(onHead([x, y, z]), skullAt, -1)
+        stamp(shell, onHead([sb*ca*springs, springs - cb*ca*springs, -sa*springs]), to(cb, sb, 0), to(-sb*ca, cb*ca, sa), to(sb*sa, -cb*sa, ca), mat)
+        continue
+      }
+      if (!jaw) { stamp(shell, skullAt, ...axes, mat); continue }
+      const [up, ahead, degrees] = jaw, a = degrees*DEG*(extra.open ?? 0), cos = Math.cos(a), sin = Math.sin(a), [ax, ay, az] = axes
+      stamp(shell, onHead([0, up - up*cos + ahead*sin, ahead - up*sin - ahead*cos]), ax, add(scale(ay, cos), az, sin), add(scale(az, cos), ay, -sin), mat)
+    }
     const puff = extra.puff ?? 0
     for (const { shell, at, tip, r, mat, puffs } of animal.crown ?? []) {
       // A puffed beard stands its spikes out and longer.
@@ -760,7 +797,7 @@ export function createRig(animal: Animal, mesh = new Float32Array(MAX_VERTS * ST
       }
       indices = new Uint16Array(list)
     }
-    return { mesh, verts, indices, energy: Math.max(energy, swung), head: skullAt, axes, tail: points }
+    return { mesh, verts, indices, energy: Math.max(energy, swung, trails), head: skullAt, axes, tail: points }
   }
-  return { build, rest() { links = []; was = null } }
+  return { build, rest() { links = []; was = stood = null } }
 }

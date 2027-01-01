@@ -64,7 +64,7 @@ function current<T>(steps: [number, T][] | undefined, t: number) { return steps?
 function nextChange(c: Clip, e: number) {
   let next = c.ms
   const edge = (ms: number) => { if (ms > e && ms < next) next = ms }
-  for (const beats of [c.head, c.back, c.ear, c.otherEar, c.paw, c.otherPaw, c.foot, c.pads, c.otherPads, c.tail, c.curl, c.raise, c.eyes, c.worry, c.flick, c.stray, c.puff, c.pupil, c.crane] as (Beats | undefined)[]) {
+  for (const beats of [c.head, c.back, c.ear, c.otherEar, c.paw, c.otherPaw, c.foot, c.pads, c.otherPads, c.tail, c.curl, c.raise, c.eyes, c.worry, c.flick, c.stray, c.puff, c.pupil, c.crane, c.otherFoot, c.go] as (Beats | undefined)[]) {
     const [from, to] = beats ? around(beats, e) : []
     if (!to) continue
     if (to.some((v, k) => k && (v ?? 0) !== (from?.[k] ?? (beats === c.back && k > 3 ? 1 : 0)))) return 0
@@ -81,7 +81,7 @@ function nextChange(c: Clip, e: number) {
 }
 
 // Gesture offsets, added on top of the sprung skeleton.
-const O = { hx: 0, hy: 1, hr: 2, hyaw: 3, hpitch: 4, bx: 5, broll: 6, bw: 7, bh: 8, earL: 9, foldL: 10, earR: 11, foldR: 12, pawL: 13, pawR: 16, padL: 19, padR: 20, tail: 21, curl: 22, ex: 23, ey: 24, shake: 25, raise: 26, kick: 27, wag: 28, hop: 29, swish: 30, worry: 31, footL: 32, footR: 35, flick: 38, flickTo: 39, stray: 40, ahead: 44, puff: 45, pupil: 46, crane: 47, size: 49 }
+const O = { hx: 0, hy: 1, hr: 2, hyaw: 3, hpitch: 4, bx: 5, broll: 6, bw: 7, bh: 8, earL: 9, foldL: 10, earR: 11, foldR: 12, pawL: 13, pawR: 16, padL: 19, padR: 20, tail: 21, curl: 22, ex: 23, ey: 24, shake: 25, raise: 26, kick: 27, wag: 28, hop: 29, swish: 30, worry: 31, footL: 32, footR: 35, flick: 38, flickTo: 39, stray: 40, ahead: 44, puff: 45, pupil: 46, crane: 47, go: 49, size: 50 }
 
 type Slot = 'task' | 'reaction' | 'greeting' | 'ambient' | 'ear' | 'blink'
 type Playing = { clip: Clip, side: number, start: number, from: number, slot: Slot, done?: () => void, reach?: [number, number], rung?: boolean }
@@ -298,7 +298,7 @@ export function createStage(el: HTMLElement, animal = feline) {
     const [px, py = .5] = air && el.style.transformOrigin ? el.style.transformOrigin.split(' ').map(n => parseFloat(n)/100) : [.5, .5]
     const root = {
       chest: view.x + (animal.encase ? trunk() : chest.x) + spin.x + o[O.hyaw]*DEG*(animal.neck ? 0 : .16), hip: view.x + (animal.encase ? trunk() : hip.x) + spin.x*.8 - o[O.swish]*1.6*DEG, feet: feet.map(yaw => view.x + yaw),
-      x: tx/UNIT, y: (lifted()/(page?.k ?? 1)-ty)/UNIT + Math.max(0, o[O.hop]), roll: -angle, px: px*86-41, py: 84-py*84,
+      x: tx/UNIT + o[O.go], y: (lifted()/(page?.k ?? 1)-ty)/UNIT + Math.max(0, o[O.hop]), roll: -angle, px: px*86-41, py: 84-py*84,
       sway: sway.x + o[O.wag], shake: o[O.shake], tail: (o[O.tail]*1.15 - (air ? css('--tail-swish') : 0))*DEG, curl: o[O.curl], raise: clamp(o[O.raise],0,1),
       drift: reduced ? { x: 0, y: 0 } : drift,
     }
@@ -323,7 +323,7 @@ export function createStage(el: HTMLElement, animal = feline) {
     }
     const cat = rig.build(out, root, head, {
       collar, bell: charm.x - angle*.4, bow: -Math.abs(charm.x)*.35 + charm.x*.15, scarf: charm.x*1.2 - angle*.5,
-      pads: [o[O.padL], o[O.padR], hind, hind], flick: o[O.flick], flickTo: o[O.flickTo], ahead: o[O.ahead], puff: o[O.puff],
+      pads: [o[O.padL], o[O.padR], hind, hind], flick: o[O.flick], flickTo: o[O.flickTo], ahead: o[O.ahead], puff: o[O.puff], open: Math.min(1, Math.abs(face.uTongue)),
     }, reduced ? 0 : dt, air ? .55 : sleeping ? .35 : 0, (measured()?.k ?? 1) > 2)
     headBox = { x: cat.head[0], y: cat.head[1] }; tail = cat.tail
     energy = Math.max(energy, cat.energy*.07, expression(t, dt, s, cat.axes))
@@ -389,9 +389,10 @@ export function createStage(el: HTMLElement, animal = feline) {
       if (c.puff) add[O.puff] += at(c.puff,e,1)
       if (c.pupil) add[O.pupil] += at(c.pupil,e,1)
       if (c.crane) { add[O.crane] += gently(c.crane,e,1); add[O.crane+1] += gently(c.crane,e,2) }
+      if (c.go) add[O.go] += at(c.go,e,1)*m
       // The near eye is the one on the side of the touch.
       if (c.stray) for (const eye of [0, 1]) { const from = (m > 0 ? eye : 1-eye)*2; add[O.stray+eye*2] += at(c.stray,e,from+1)*m; add[O.stray+eye*2+1] += at(c.stray,e,from+2) }
-      for (const [dir, ear, paw, pads, foot] of [[m, c.ear, c.paw, c.pads, c.foot], [-m, c.otherEar, c.otherPaw, c.otherPads, undefined]] as const) {
+      for (const [dir, ear, paw, pads, foot] of [[m, c.ear, c.paw, c.pads, c.foot], [-m, c.otherEar, c.otherPaw, c.otherPads, c.otherFoot]] as const) {
         const [lobe, hand, pad, hind] = dir < 0 ? [O.earL, O.pawL, O.padL, O.footL] : [O.earR, O.pawR, O.padR, O.footR], up = -at(paw,e,2), [far, high] = p.reach ?? [1, 1]
         add[lobe] += at(ear,e,1); add[lobe+1] += at(ear,e,2)
         add[hand] += at(paw,e,1)*dir*far; add[hand+1] += up*high; add[hand+2] += at(paw,e,5) + Math.max(0,up)*.16
@@ -444,9 +445,11 @@ export function createStage(el: HTMLElement, animal = feline) {
       const sunk = s.air ? 0 : Math.max(0, out[H+3]-out[H+1]-.8)
       for (const j of [H, M, C, N, HEAD, FS, FS+4]) out[j+1] += sunk
       out[HEAD+1] = Math.max(out[HEAD+1], out[N+1]+4.4)
-      // Looking down it pushes its head forward, or its chin would go into its chest.
-      const nod = Math.max(0, (o[O.hy]*.7-o[O.hpitch])*DEG - skull.pitch.x), side = Math.cos(skull.yaw.x-chest.x + (o[O.hx]*1.7+o[O.hyaw])*DEG)
-      out[HEAD+2] += 20*Math.sin(Math.min(nod,.6))*Math.max(0,side)
+      if (animal.stout) {
+        // Looking down it pushes its head forward, or its chin would go into its chest.
+        const nod = Math.max(0, (o[O.hy]*.7-o[O.hpitch])*DEG - skull.pitch.x), side = Math.cos(skull.yaw.x-chest.x + (o[O.hx]*1.7+o[O.hyaw])*DEG)
+        out[HEAD+2] += 20*Math.sin(Math.min(nod,.6))*Math.max(0,side)
+      }
       out[C+3] = Math.min(out[C+3], out[HEAD+2]+17.6-out[C+2]); out[N+3] = Math.min(out[N+3], out[HEAD+2]+15.6-out[N+2])
     }
     const since = t-asleepAt-2850
@@ -506,7 +509,7 @@ export function createStage(el: HTMLElement, animal = feline) {
     if (s.held && animal.carried) { body = (animal.carried[0] + carryLook.x*12)*DEG; want = (animal.carried[1] + carryLook.x*24)*DEG; pitch = -Math.max(0,carryLook.y)*13*DEG }
     else if (s.held || s.falling) { body = (-14 + carryLook.x*16)*DEG; want = body*.5 + carryLook.x*34*DEG; pitch = -Math.max(0,carryLook.y)*13*DEG }
     else if (s.gripping) { const way = chest.x < 0 ? -1 : 1; body = Math.PI*way; want = body - way*(98 + carryLook.x*8)*DEG; pitch = -.30*carryLook.y - .02 }
-    else if (s.sleeping) { body = animal.nap ? animal.nap[0]*DEG : SLEEP_YAW; want = animal.nap ? animal.nap[1]*DEG : SLEEP_YAW + 20*DEG; pitch = -5*DEG }
+    else if (s.sleeping) { body = animal.nap ? animal.nap[0]*DEG : SLEEP_YAW; want = animal.nap ? animal.nap[1]*DEG : SLEEP_YAW + 20*DEG; pitch = (animal.nap?.[2] ?? -5)*DEG }
     else if (s.lying) { body = 0; want = 6*DEG; pitch = -.04 }
     else if (s.reading && caret) {
       // Low over the ledge. The face stays in sight, however far away the cursor is.
@@ -847,7 +850,7 @@ export function createStage(el: HTMLElement, animal = feline) {
     tailAt(at: number, down: number) {
       const { x, y } = toCat({ x: at, y: down })
       // The short fan of one that sits on its round bottom is behind it, all but the end: its belly is not its tail.
-      if (animal.limbs && Math.abs(x) < 14) return false
+      if (animal.stout && Math.abs(x) < 14) return false
       return tail.some(p => Math.hypot(p[0]-x, p[1]-y) < 10)
     },
     point(x: number, y: number) {

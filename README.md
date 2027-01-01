@@ -1,6 +1,6 @@
 # Cindy Pet
 
-Cindy 聊天输入框上的 3D 宠物。现在有小猫、小狗、小鱼（蓝鲸也在里面）、小蜥蜴、小猫头鹰、小乌龟和小羊，在插件详情的「装扮与取名」里换宠物、取名字、改样子。每只各自记住名字和装扮，来回换不会丢。
+Cindy 聊天输入框上的 3D 宠物。现在有小猫、小狗、小鱼（蓝鲸也在里面）、小蜥蜴、小猫头鹰、小乌龟、小羊和小鸭，在插件详情的「装扮与取名」里换宠物、取名字、改样子。每只各自记住名字和装扮，来回换不会丢。
 
 这里是源码。发布用的包在 [cindy-official-plugins](https://github.com/makecindy/cindy-official-plugins) 的 `cindy-pet/`，由这里的 `npm run build` 生成到 `dist/official`，内容逐字节一致。想做一只新宠物，看下面的「做一只新宠物」。
 
@@ -38,16 +38,17 @@ npm test          # 类型、构建、宠物生命周期、装扮页和 11 种�
 - 完全拿不到 WebGL2 时不显示猫，并发 `cindy:pet-visibility` 让宿主释放点击区。WebGL 回来后猫也会回来。装扮页收起展示区，名字和选项照常可改可存。
 - 猫狗共用骨架、弹簧、上色、项圈、调度和任务判断，不同的都在 `rig.ts` 的 `Animal` 里：身体尺寸、耳朵、尾巴、姿势（`poses`）和动作（`moves`）。`stage.ts` 只按 `Animal` 办事，每种宠物带一整份着色器（`shader`）：猫狗共用 `gl.ts` 里的 `sceneFs`，只在 `DOG` 处分开（小鱼也用它，在 `FISH` 处分开），小蜥蜴的在 `lizardShader.ts`，开头、光影和深度三段取自 `gl.ts`，画眼睛时把 `painted` 设为真，那一处就保持平涂、不打光。`dog.ts` 是狗的身体、耳朵、头发、花纹和姿势，`dogClips.ts` 是动作，`dogTasks.ts` 是任务状态和庆祝。小狗由耳朵、尾巴、花纹、头发和两个颜色搭成，`dogAccent` 管耳朵、尾巴、蓬蓬头和花斑，呆毛跟头同色。`animals.ts` 的 `bodyOf` 按装扮给出身体，用到时才生成。加一种耳朵、尾巴、花纹或头发要改 `dog.ts`、`profile.ts` 和 `locales.json`。
 - 小蜥蜴在 `lizard.ts`（头型、眼睛、背脊、尾巴、姿势、上色）、`lizardShader.ts`（皮肤、眼睛和嘴的着色器）和 `lizardClips.ts`（动作）。它像小狗一样由部件搭成：头型、瞳孔、背脊、尾巴、花纹，加上身体、肚皮、斑纹、眼睛、瞳孔五个颜色，`lizardOf` 按部件生成并缓存身体，`lizardKinds` 是变色龙、守宫、鬃狮蜥三套预设。尾巴有 18 个引导点、30 节，卷尾会卷起来（`tail.coils`）；手有三根脚趾（`hand`），手肘朝外撑（`elbow`），背上的刺沿脊椎一路排到尾巴（`ridge`），头上的刺和刺须在 `crown`；会吐舌头（从 `mouth` 伸出，动作里的 `flick`），两只眼睛能各看各的（`stray`），头跟着指针时先定住、再一下转过去（`darts`）。闲着时每隔 5 到 10 秒自己做点事（`moves.fidget`），每个品种有自己的习惯，有任务时立刻停下。猫和狗没有这些，画面不受影响。
-- 小猫头鹰在 `owl.ts`（身体、翅膀、耳羽、脸盘、姿势、上色）、`owlShader.ts`（羽毛、花纹和眼睛的着色器）和 `owlClips.ts`（动作）。它由耳羽、脸型、花纹三个部件和羽毛、肚皮、斑纹、眼睛、喙和脚五个颜色搭成，`owlOf` 按耳羽（长耳羽还看脸型）生成并缓存身体，`owlKinds` 是角鸮、仓鸮、雪鸮三套预设。翅膀用前腿的骨架（`limbs`），动作里的 `paw` 就是翅膀，`tongue` 是张喙。`stage.ts` 里只有带 `neck` 或 `limbs` 的身体才走它的分支，别的宠物画面不受影响。
+- 小猫头鹰在 `owl.ts`（身体、翅膀、耳羽、脸盘、姿势、上色）、`owlShader.ts`（羽毛、花纹和眼睛的着色器）和 `owlClips.ts`（动作）。它由耳羽、脸型、花纹三个部件和羽毛、肚皮、斑纹、眼睛、喙和脚五个颜色搭成，`owlOf` 按耳羽（长耳羽还看脸型）生成并缓存身体，`owlKinds` 是角鸮、仓鸮、雪鸮三套预设。翅膀用前腿的骨架（`limbs`），动作里的 `paw` 就是翅膀，`tongue` 是张喙。`neck` 和 `limbs` 小鸭也用，只有猫头鹰才有的写成 `stout`：身体宽大于长，低头时头往前伸，尾巴藏在身后。
 - 小乌龟在 `turtle.ts`（头型、龟壳、尾巴、姿势、上色）、`turtleShader.ts` 和 `turtleClips.ts`（动作），也由部件搭成，任何头、壳、尾巴都能配在一起，`turtleKinds` 是小乌龟、甲龙龟、海浪龟三套预设。壳是硬的：`encase` 在身体画完后按躯干的位置整块画上去，有它的宠物躯干前后不会扭，缩壳时脚跟着壳一起转（`stage.ts` 的 `trunk`）。缩壳是 `catch`、`sleep` 两个姿势加动作里的 `duck`：先低头再往里收，头才不会穿过壳沿。项圈跟着头走，缩进去时挂饰停在壳口外（`collared`）。脚底没有肉垫（`hoofs`）。最费的搭配约 15,000 个顶点，上限是 `gl.ts` 的 `MAX_VERTS`。
-- [猫狗并排](dist/cat3d/pets.html) 可以直接打开，只供开发。`node tests/pets.mjs` 出动作总览、任务状态对照、搭配图和动图到 `dist/dog`。`node tests/dogs.mjs` 按 60 Hz 逐帧检查小狗的每个动作有没有跳帧、出框，结束后有没有回到原位，`node tests/lizards.mjs` 对三个品种和三种混搭的小蜥蜴做同样的检查，`node tests/owls.mjs` 检查小猫头鹰，`node tests/turtles.mjs` 检查三个品种和六种混搭的小乌龟，`node tests/sheep.mjs` 检查小羊，都用 `tests/deeds.mjs`。`node tests/sameCat.mjs <另一版的 pet.html> [种子]`（`PET=dog` 比小狗，`PET=fish` 比小鱼，`PET=lizard` 比小蜥蜴，`PET=owl` 比小猫头鹰，`PET=turtle` 比小乌龟，`PET=sheep` 比小羊）让两版宠物收同样的操作，逐帧逐像素比较，改共用代码后用它确认小猫没变。
+- 小鸭在 `duck.ts`（头、嘴、眼睛、头顶毛、翅膀、姿势、上色）、`duckShader.ts`（羽毛、花纹、眼睛和嘴的着色器）和 `duckClips.ts`（动作）。它的前爪就是翅膀，动作里的 `paw`、`otherPaw` 管翅膀抬多高，`tongue` 管嘴张多大。头顶毛在头的外壳里标了 `springs`，头一动就晚半拍跟上，静止时分毫不差，不标的部件不走这段代码。入睡时头先抬起再从上面落到肩上，嘴才不会从翅膀里穿过，改 `bed` 和 `out` 时要留着这一步。只顾自己的动作（`own`）里头只跟身体转四分之一，身体转得多时要在 `head` 里补上角度，不然像拧了脖子。
+- [猫狗并排](dist/cat3d/pets.html) 可以直接打开，只供开发。`node tests/pets.mjs` 出动作总览、任务状态对照、搭配图和动图到 `dist/dog`。`node tests/dogs.mjs` 按 60 Hz 逐帧检查小狗的每个动作有没有跳帧、出框，结束后有没有回到原位，`node tests/lizards.mjs` 对三个品种和三种混搭的小蜥蜴做同样的检查，`node tests/owls.mjs` 检查小猫头鹰，`node tests/turtles.mjs` 检查三个品种和六种混搭的小乌龟，`node tests/sheep.mjs` 检查小羊，`node tests/ducks.mjs` 检查小鸭的两种嘴配三种头顶毛，都用 `tests/deeds.mjs`。`node tests/sameCat.mjs <另一版的 pet.html> [种子]`（`PET=dog` 比小狗，`PET=fish` 比小鱼，`PET=lizard` 比小蜥蜴，`PET=owl` 比小猫头鹰，`PET=turtle` 比小乌龟，`PET=sheep` 比小羊，`PET=duck` 比小鸭）让两版宠物收同样的操作，逐帧逐像素比较，改共用代码后用它确认小猫没变。
 - `node tests/wardrobe3d.mjs` 检查 3D 装扮页的转圈、拎起、保存、上下文恢复、无 WebGL 和 11 种语言的排版。`node tests/picker.mjs` 检查取色面板。
-- `node tests/cat3d.mjs` 检查静止、隐藏、减弱动态、资源释放、无 WebGL，以及静坐、拎着、睡着时丢失再恢复。`node tests/actions3d.mjs` 用宿主事件逐个触发全部动作，检查每个都会开始、画出来并自己结束，后面加 `dog`、`lizard`、`owl`、`turtle` 或 `sheep` 检查别的宠物。`PET=dog node tests/status3d.mjs` 用小狗走任务状态，`PET=fish` 用小鱼，`PET=lizard` 用小蜥蜴，`PET=owl` 用小猫头鹰，`PET=turtle` 用小乌龟，`PET=sheep` 用小羊。`node tests/cat3dPerf.mjs` 对比各宠物的帧数、CPU 和体积。`node tests/compare.mjs <输出目录> [旧版提交]` 把发布过的宠物和现在的放到同一个网页里，同时做同一个动作。隔离宿主测试加 `--absent` 检查拖动中丢失上下文，以及无 WebGL 时点击能否穿到聊天。
+- `node tests/cat3d.mjs` 检查静止、隐藏、减弱动态、资源释放、无 WebGL，以及静坐、拎着、睡着时丢失再恢复。`node tests/actions3d.mjs` 用宿主事件逐个触发全部动作，检查每个都会开始、画出来并自己结束，后面加 `dog`、`lizard`、`owl`、`turtle`、`sheep` 或 `duck` 检查别的宠物。`PET=dog node tests/status3d.mjs` 用小狗走任务状态，`PET=fish` 用小鱼，`PET=lizard` 用小蜥蜴，`PET=owl` 用小猫头鹰，`PET=turtle` 用小乌龟，`PET=sheep` 用小羊，`PET=duck` 用小鸭。`node tests/cat3dPerf.mjs` 对比各宠物的帧数、CPU 和体积。`node tests/compare.mjs <输出目录> [旧版提交]` 把发布过的宠物和现在的放到同一个网页里，同时做同一个动作。隔离宿主测试加 `--absent` 检查拖动中丢失上下文，以及无 WebGL 时点击能否穿到聊天。
 - `node tests/upgrade.mjs <0.1.4 包目录>` 先用线上 0.1.4 保存装扮和落点，再用正式包读同一份数据，检查外观、名字和位置不变。
 
 ## 做一只新宠物
 
-小狗、小蜥蜴、小猫头鹰、小乌龟和小羊都是这样加进来的，照着它们做。没有腿和脖子的（像小鱼）用不上这副骨架，另写一个舞台，见「小鱼和蓝鲸」。有腿的宠物共用骨架、弹簧、上色、项圈、调度和任务判断，一只宠物自己的东西都在 `rig.ts` 的 `Animal` 里。
+小狗、小蜥蜴、小猫头鹰、小乌龟、小羊和小鸭都是这样加进来的，照着它们做。没有腿和脖子的（像小鱼）用不上这副骨架，另写一个舞台，见「小鱼和蓝鲸」。有腿的宠物共用骨架、弹簧、上色、项圈、调度和任务判断，一只宠物自己的东西都在 `rig.ts` 的 `Animal` 里。
 
 1. **身体**：新建 `cat3d/<宠物>.ts`，参照 `cat3d/dog.ts` 写出 `Animal`：头（`skull`，在头部空间里的外壳）、耳朵（`ear`，含点中判断 `hit`）、尾巴（`tail`）、姿势（`poses`，`sit`、`stand`、`sleep`、`held`、`fall` 等全套）、上色（`look`）和眼睛（`eye`）。`shader` 是整份着色器：和小猫差得不多就给 `sceneFs` 加一个宏，像小狗的 `#define DOG`；差得多就像小蜥蜴那样自己写一份。嘴会张开的加 `jaw`。尾巴节数、手、头上的刺和舌头也都在 `Animal` 里，见 `lizard.ts`。
 2. **动作**：`moves` 给出这只宠物的反应、问候、任务姿势和庆祝。参照 `cat3d/dogClips.ts` 和 `cat3d/dogTasks.ts`，没写的沿用小猫的。
@@ -222,6 +223,26 @@ npm test          # 类型、构建、宠物生命周期、装扮页和 11 种�
 - 一只宠物最多 16000 个顶点（`gl.ts` 的 `MAX_VERTS`），超过就整只画不出来。盘角加领结是最多的一种，15389 个，再加部件要先减别处的格子。
 - 翻身时头和腿会互相扫过，所以先转到正面，再用 `hug` 姿势收着腿倒下，躺稳了才伸开；起身反过来。`node tests/sheep.mjs` 逐帧检查四种装扮有没有跳帧、出框，结束后有没有回到原位。`node tests/sheepParts.mjs [none|buds|curled] [列几条] [动作名…]` 逐帧查穿插：抬起的腿不能碰脸、头毛、耳朵、角和别的腿，从毛里出来要是完整的一圈，不能只冒出碎块或尖角；角不能碰耳朵，低头时最多陷进背上的毛一点点；顶点数不能超。下巴搁在着地的腿上是正常姿势，只列出来。`PET=sheep node tests/pets.mjs <输出目录>` 出总览图和动图，`node tests/actions3d.mjs sheep`、`PET=sheep node tests/status3d.mjs` 和 `PET=sheep node tests/cat3dPerf.mjs` 同其他宠物。
 
+## 小鸭
+
+计时和触发方式跟小猫一样，不加右键菜单，点击区沿用小猫的，所以不用重新授权。
+
+装扮页先选现成款：小黄团、池塘绅士、雪球、晴天懵懵、可可栗、夜航员、蜜桃、葡萄。选完还能逐项换头顶毛（光头、弯毛、竖毛）、嘴（小圆嘴、宽扁嘴）、眼睛（圆眼、豆豆眼、慵懒眼、呆眼）、花纹（纯色、浅肚皮、深头顶、白颈环），以及身体、花纹和头顶毛、嘴和脚三种颜色，随意混搭。没有花纹也没有头顶毛时不显示那一种颜色。小鸭不戴项圈。
+
+| 情境 | 小鸭的样子 |
+| --- | --- |
+| 干活中 | 翘起尾巴盯着看，每隔 7 到 12 秒啄一下、原地踏几步或抖抖尾巴 |
+| 等你确认 | 抬头看你，用嘴点点卡片，再催时又点一下 |
+| 失败 | 先用翅膀抱住头，再趴平叹气 |
+| 完成 | 摇摆着走一圈、扑翅膀蹦起来、转圈、左右摇着跳舞、甩水、仰头唱歌，随机挑，不连着重复 |
+| 摸它、点它 | 眯眼把头靠过来、张嘴嘎一声、抖尾巴；戳脸会往后缩 |
+| 长按 | 一屁股坐倒，两只脚蹬来蹬去 |
+| 拎起来 | 扑几下翅膀，然后垂着脚晃；下落时张开翅膀，落地后抖抖身子 |
+| 睡觉 | 打个哈欠，侧过头靠在肩上，闭着的眼睛、脸颊和嘴都看得见；醒来先抬头再转回来，抖抖毛 |
+| 自己待着 | 每隔几秒：摇摆走几步、理毛、低头喝水、甩水、抖尾巴、伸展、张望、单脚站、抱着头发懵 |
+
+它不扒墙、不踩奶、不翻肚皮，这些都换成了鸭子自己的动作。
+
 ## 聊天宠物落点
 
 同一插件实例的所有对话共用最近一次主动拖放的落点。等小猫落稳再切换对话，打开后会按新输入框可移动宽度恢复原来的比例。Cindy 0.1.184 不向宠物传递任务标识。初始布局、取消拖动、宽度为零时都不会保存。窗口过窄时等宽度恢复再移动，开启减弱动态仍可记住位置。旧版没有存过位置，升级后需要先拖放一次。
@@ -238,7 +259,7 @@ npm test          # 类型、构建、宠物生命周期、装扮页和 11 种�
 
 ## 数据与挂载
 
-插件通过顶层 `settingsHtml` 嵌入装扮页。详情页通过同源 `/kv` 读写原实例顶层的 `nickname`、`fur`、`eyes`、`pattern`、`collar`。`pet` 是现在养的（`cat`、`dog`、`fish`、`lizard`、`owl`、`turtle` 或 `sheep`，没存过就是猫），小狗用自己的 `dogName`、`dogEars`、`dogTail`、`dogHair`、`dogPattern`、`dogFur`、`dogAccent`、`dogCollar`，小鱼用 `fishName`、`fishBody`、`fishEyes`、`fishTail`、`fishFin`、`fishExtra`、`fishPattern`、`fishColor`、`fishAccent`、`fishTrim`，小蜥蜴用 `lizardName`、`lizardHead`、`lizardEyes`、`lizardBack`、`lizardTail`、`lizardPattern`、`lizardSkin`、`lizardBelly`、`lizardMark`、`lizardIris`、`lizardPupil`、`lizardCollar`，小猫头鹰用 `owlName`、`owlEars`、`owlFace`、`owlPattern`、`owlFeather`、`owlBelly`、`owlMark`、`owlIris`、`owlBeak`，小乌龟用 `turtleName`、`turtleHead`、`turtleBack`、`turtleTail`、`turtlePattern`、`turtleSkin`、`turtleBelly`、`turtleShell`、`turtleMark`、`turtleRim`、`turtleHorn`、`turtleCollar`，小羊用 `sheepName`、`sheepHorns`、`sheepWool`、`sheepFace`、`sheepCollar`。PUT 会替换整份数据，因此写入前重读并合并改动字段。读取失败时禁用保存，保存失败保留草稿。多个页面同时写入同一字段可能相互覆盖。
+插件通过顶层 `settingsHtml` 嵌入装扮页。详情页通过同源 `/kv` 读写原实例顶层的 `nickname`、`fur`、`eyes`、`pattern`、`collar`。`pet` 是现在养的（`cat`、`dog`、`fish`、`lizard`、`owl`、`turtle`、`sheep` 或 `duck`，没存过就是猫），小狗用自己的 `dogName`、`dogEars`、`dogTail`、`dogHair`、`dogPattern`、`dogFur`、`dogAccent`、`dogCollar`，小鱼用 `fishName`、`fishBody`、`fishEyes`、`fishTail`、`fishFin`、`fishExtra`、`fishPattern`、`fishColor`、`fishAccent`、`fishTrim`，小蜥蜴用 `lizardName`、`lizardHead`、`lizardEyes`、`lizardBack`、`lizardTail`、`lizardPattern`、`lizardSkin`、`lizardBelly`、`lizardMark`、`lizardIris`、`lizardPupil`、`lizardCollar`，小猫头鹰用 `owlName`、`owlEars`、`owlFace`、`owlPattern`、`owlFeather`、`owlBelly`、`owlMark`、`owlIris`、`owlBeak`，小乌龟用 `turtleName`、`turtleHead`、`turtleBack`、`turtleTail`、`turtlePattern`、`turtleSkin`、`turtleBelly`、`turtleShell`、`turtleMark`、`turtleRim`、`turtleHorn`、`turtleCollar`，小羊用 `sheepName`、`sheepHorns`、`sheepWool`、`sheepFace`、`sheepCollar`，小鸭用 `duckName`、`duckHair`、`duckBill`、`duckEyes`、`duckPattern`、`duckFeather`、`duckMark`、`duckBeak`。PUT 会替换整份数据，因此写入前重读并合并改动字段。读取失败时禁用保存，保存失败保留草稿。多个页面同时写入同一字段可能相互覆盖。
 
 聊天宠物使用页面私有工具 `pet_profile`，让宠物和右键装扮页访问同一份实例数据。除上述各项外，宠物在收到主动拖放的落地确认后，保存相对位置 petPerch.ratio 和用于丢弃旧请求的时间戳 at。早上伸过懒腰后，再存一个当天日期 petMorning（如 `Fri Dec 25 2026`），每天覆盖，不记录时刻和其他行为。工具对模型不可见。插件不请求网络、文件或聊天正文权限。空配置直接渲染无名黑猫，SDK 连接后读取外观，可见时每 5 秒刷新，悬停也会触发刷新。悬停时不显示名字。右键菜单只有一项「Cindy Pet」，打开装扮页。
 

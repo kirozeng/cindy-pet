@@ -71,7 +71,7 @@ try {
   // The new fields only have their defaults, and nothing asks for another pet.
   const get = async plugin => JSON.parse(JSON.stringify((await plugin.call({ operation: 'get' })).result.structuredContent.state))
   const { value: { pet, dogName, dogEars, dogTail, dogHair, dogPattern, dogFur, dogAccent, dogCollar, ...others }, ...rest } = await get(after)
-  const value = Object.fromEntries(Object.entries(others).filter(([key]) => !/^(fish|lizard|owl|turtle|sheep)/.test(key))), known = await get(before)
+  const value = Object.fromEntries(Object.entries(others).filter(([key]) => !/^(fish|lizard|owl|turtle|sheep|duck)/.test(key))), known = await get(before)
   known.value = Object.fromEntries(Object.entries(known.value).filter(([key]) => key in value))
   assert.deepEqual({ value, ...rest }, known); assert.deepEqual([pet, dogName], ['cat', ''])
   await after.settings()
@@ -96,6 +96,17 @@ try {
   const afloat = await after.chat(); assert.equal(afloat.left, was.left); assert.equal(afloat.fur, '4d6bfe')
   await after.settings(); await pick('小猫'); assert.equal(await page.inputValue('#nickname'), 'Mia'); await save()
   assert.deepEqual(kv, { ...saved, nickname: 'Mia', ...dog, ...whale, pet: 'cat' }); assert.deepEqual(await after.chat(), solid)
+  // And for the duck. Until it is chosen and dressed nothing of it is stored.
+  assert(!Object.keys(kv).some(key => key.startsWith('duck')))
+  await after.settings(); await pick('小鸭'); assert.equal(await page.inputValue('#nickname'), ''); for (const part of ['晴天懵懵', '慵懒眼', '弯毛', '身体颜色 #f7b3b8']) await pick(part); await page.fill('#nickname', '阿呆'); await save()
+  const duck = { pet: 'duck', duckName: '阿呆', duckBill: 'wide', duckEyes: 'calm', duckPattern: 'belly', duckFeather: '#f7b3b8', duckMark: '#3d5f96', duckBeak: '#f6a548' }
+  assert.deepEqual(kv, { ...saved, nickname: 'Mia', ...dog, ...whale, ...duck })
+  const ashore = await after.chat(); assert.equal(ashore.left, was.left); assert.equal(ashore.fur, 'f7b3b8')
+  await after.settings(); await pick('小猫'); assert.equal(await page.inputValue('#nickname'), 'Mia'); await save()
+  assert.deepEqual(kv, { ...saved, nickname: 'Mia', ...dog, ...whale, ...duck, pet: 'cat' }); assert.deepEqual(await after.chat(), solid)
+  // Nonsense that got into the store falls back to the defaults, field by field.
+  const good = kv; kv = { ...good, pet: 'duck', duckHair: 'mohawk', duckEyes: 7, duckFeather: 'yellow' }
+  const mended = (await get(after)).value; assert.deepEqual([mended.pet, mended.duckHair, mended.duckEyes, mended.duckFeather, mended.duckBill, mended.duckName, mended.nickname], ['duck', 'tuft', 'round', '#ffd451', 'wide', '阿呆', 'Mia']); kv = good
   // The older version still finds its cat.
   assert.deepEqual(await before.chat(), was)
   assert.equal((await after.call({ operation: 'update', patch: { pet: 'dog' } })).ok, true); assert.equal(kv.pet, 'dog')
@@ -108,6 +119,8 @@ try {
   assert.equal((await after.call({ operation: 'update', patch: { turtleBack: 'box' } })).ok, false)
   assert.equal((await after.call({ operation: 'update', patch: { pet: 'sheep', sheepHorns: 'curled', sheepWool: '#a9c4e0' } })).ok, true); assert.deepEqual([kv.pet, kv.sheepHorns, kv.sheepWool], ['sheep', 'curled', '#a9c4e0'])
   assert.equal((await after.call({ operation: 'update', patch: { sheepHorns: 'antlers' } })).ok, false)
+  assert.equal((await after.call({ operation: 'update', patch: { pet: 'duck', duckHair: 'sprigs', duckMark: '#1f7f62' } })).ok, true); assert.deepEqual([kv.pet, kv.duckHair, kv.duckMark], ['duck', 'sprigs', '#1f7f62'])
+  for (const patch of [{ duckBill: 'hooked' }, { duckEyes: 'laser' }, { duckBeak: 'orange' }]) assert.equal((await after.call({ operation: 'update', patch })).ok, false)
   assert.deepEqual(errors, [])
   console.log('PASS upgrade', JSON.stringify(saved), JSON.stringify(now))
 } finally { await browser.close() }

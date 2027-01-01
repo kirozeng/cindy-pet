@@ -25,6 +25,10 @@ export type Clip = {
   paw?: Beat[]; otherPaw?: Beat[]
   /** A hind paw, in the same terms. `scratch` sets it going wherever it is by then. */
   foot?: Beat[]; scratch?: Wave
+  /** The other one, for walking. */
+  otherFoot?: Beat[]
+  /** The whole pet moves this far aside, in cat units. It must come back. */
+  go?: [at: number, x: number][]
   pads?: [number, number][]; otherPads?: [number, number][]
   tail?: Angle[]; curl?: Angle[]
   /** 0 lets the tail hang, 1 holds it up. */
