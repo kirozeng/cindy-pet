@@ -4,6 +4,7 @@ import locales from '../locales.json'
 import type { Reaction } from './reactions.ts'
 import { bodyOf } from './animals.ts'
 import type { Greeting } from './clips.ts'
+import { idles as ponyIdles } from './ponyClips.ts'
 import { createStage } from './stage.ts'
 import { idles } from './lizardClips.ts'
 import { owlActs } from './owlClips.ts'
@@ -18,7 +19,7 @@ const parts = { dogEars: [dogEars, copy.earKinds], dogTail: [dogTails, copy.tail
 type Kind = Profile['pet']
 let shown: Kind | 'both' = 'both', dark = matchMedia('(prefers-color-scheme: dark)').matches, collar: Profile['collar'] | null = null, side = 1, dog: Partial<Profile> = {}
 
-const pets = (['cat', 'dog', 'lizard', 'owl', 'turtle', 'sheep', 'duck'] as const).flatMap(kind => [$('#big'), $('#row')].map(room => {
+const pets = (['cat', 'dog', 'lizard', 'owl', 'turtle', 'sheep', 'duck', 'pony'] as const).flatMap(kind => [$('#big'), $('#row')].map(room => {
   const box = document.createElement('div'), el = document.createElement('span')
   box.className = 'pet'; el.className = 'winter-mascot'; el.dataset.show = ''
   box.append(el); room.append(box)
@@ -56,8 +57,8 @@ function mark() {
 }
 function deed({ el, stage, kind }: typeof pets[number], name: string) {
   const [, id, sign, ms] = /^([\w-]+)([!:])?(\d+)?$/.exec(name)!
-  // `idle-rock` and the like: a habit of the lizard, the owl, the turtle, the sheep or the duck, on demand.
-  if (id.startsWith('idle-')) { const habit = (kind === 'lizard' ? idles : kind === 'owl' ? owlActs : kind === 'turtle' ? turtleIdles : kind === 'sheep' ? sheepIdles : kind === 'duck' ? duckActs : {})[id.slice(5)]; if (habit) stage.act(typeof habit === 'function' ? habit() : habit, side); return }
+  // `idle-rock` and the like: a habit of the lizard, the owl, the turtle, the sheep, the duck or the pony, on demand.
+  if (id.startsWith('idle-')) { const habit = (kind === 'lizard' ? idles : kind === 'owl' ? owlActs : kind === 'turtle' ? turtleIdles : kind === 'sheep' ? sheepIdles : kind === 'duck' ? duckActs : kind === 'pony' ? ponyIdles : {})[id.slice(5)]; if (habit) stage.act(typeof habit === 'function' ? habit() : habit, side); return }
   if (sign === '!') stage.greet(id as Greeting, side, () => {})
   else if (sign === ':' || id === 'held') {
     el.dataset[id.replace(/-(\w)/g, (_, c) => c.toUpperCase())] = ''
@@ -107,7 +108,7 @@ function work(next: Task) {
 function dress() {
   document.documentElement.dataset.theme = dark ? 'dark' : 'light'
   $('#theme').textContent = dark ? '浅色' : '深色'
-  for (const { kind, stage } of pets) { const profile = { ...initial, ...dog, pet: kind, collar: collar ?? initial.collar, dogCollar: collar ?? 'none', lizardCollar: collar ?? 'none', turtleCollar: collar ?? 'none', sheepCollar: collar ?? 'none' }; stage.wear(bodyOf(profile), profile, dark) }
+  for (const { kind, stage } of pets) { const profile = { ...initial, ...dog, pet: kind, collar: collar ?? initial.collar, dogCollar: collar ?? 'none', lizardCollar: collar ?? 'none', turtleCollar: collar ?? 'none', sheepCollar: collar ?? 'none', ponyCollar: collar ?? 'none' }; stage.wear(bodyOf(profile), profile, dark) }
   const worn = { ...initial, ...dog }
   for (const button of document.querySelectorAll<HTMLElement>('#parts button')) button.setAttribute('aria-pressed', String(worn[button.dataset.key as keyof typeof parts] === button.dataset.v))
 }

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { lab } from './cat3dLab.mjs'
 
-// PET=dog asks the same of the dog, PET=lizard of the lizard, PET=owl of the owl, PET=turtle of the turtle, PET=sheep of the sheep, PET=duck of the duck, PET=fish of the fish. That last one swims at 24 pictures a second, by turns with a rest while it waits, and takes two rounds for a big party, as the unhurried turtle does.
+// PET=dog asks the same of the dog, PET=lizard of the lizard, PET=owl of the owl, PET=turtle of the turtle, PET=sheep of the sheep, PET=duck of the duck, PET=pony of the pony, PET=fish of the fish. That last one swims at 24 pictures a second, by turns with a rest while it waits, and takes two rounds for a big party, as the unhurried turtle does.
 const pet = process.env.PET ?? 'cat'
 async function cat(first = {}, { reduced = false } = {}) {
   const l = await lab([{ profile: { pet, collar: 'bell' } }], { columns: 1, live: true, clock: true }), { pass, page, send, inside } = l
@@ -145,8 +145,8 @@ const cases = {
     for (const state of ['running', 'waiting', 'failed']) {
       await c.inside(0, () => { Math.random = () => .5 }); await c.is(state); await c.pass(4500); const from = await c.draws(); await c.pass(12000); const n = await c.draws()-from
       // The dog wags once in that time and the owl looks round once, 96 frames, and both blink up to three times, 18 frames each. The lizard rolls its tail out
-      // and back and tastes the air once while it works, about 130 frames. The turtle takes four more steps, which is as long. The sheep chews five times, about 180. The duck marches a few steps, about 110. More would mean that it does not come to rest.
-      console.log('     ', state, n, 'frames in 12 s'); assert(n < (pet === 'fish' ? state === 'waiting' ? 170 : 12*24+20 : pet === 'dog' || pet === 'owl' ? 96+3*18+5 : ['lizard', 'turtle', 'duck'].includes(pet) ? 130+3*18+5 : pet === 'sheep' ? 180+3*18+5 : 90), state+' draws '+n)
+      // and back and tastes the air once while it works, about 130 frames. The turtle takes four more steps, which is as long. The sheep chews five times, about 180. The duck marches a few steps, about 110, and the pony marks time with its hooves. More would mean that it does not come to rest.
+      console.log('     ', state, n, 'frames in 12 s'); assert(n < (pet === 'fish' ? state === 'waiting' ? 170 : 12*24+20 : pet === 'dog' || pet === 'owl' ? 96+3*18+5 : ['lizard', 'turtle', 'duck', 'pony'].includes(pet) ? 130+3*18+5 : pet === 'sheep' ? 180+3*18+5 : 90), state+' draws '+n)
     }
     assert.equal(await c.posts(), posts, 'no position messages'); await c.end()
   },

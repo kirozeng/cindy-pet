@@ -218,6 +218,24 @@ try {
   assert.equal(await pond.page.locator('canvas.cat3d').count(), 1); assert.equal(await pond.page.locator('[data-absent]').count(), 0)
   await pond.page.reload(); await pond.page.waitForSelector('.eight'); assert.equal(await pond.page.inputValue('#nickname'), '阿呆')
   await pond.page.close(); console.log('duck OK')
+  // And so does the pony, which a horn makes a unicorn and stripes a zebra.
+  const herd = await open({ data: { ...both.state.data, pet: 'cat' } }), ride = name => herd.page.getByRole('button', { name, exact: true }).click(), wears = () => herd.page.locator('.card[aria-pressed=true]').allTextContents()
+  await ride('小马'); assert.equal(await herd.page.inputValue('#nickname'), ''); assert.deepEqual(await wears(), ['焦糖小马', '没有', '长鬃', '纯色', '直尾', '不戴'])
+  await herd.page.waitForTimeout(150); assert.equal(await herd.page.locator('canvas.still').count(), 18); await herd.page.screenshot({ path: resolve(root, 'dist/cat3d/wardrobe-pony.png') })
+  await ride('粉紫独角兽'); assert.deepEqual(await wears(), ['粉紫独角兽', '独角', '长鬃', '纯色', '卷尾', '不戴'])
+  // Ends of their own colour stay when the mane gets another, and otherwise go with it.
+  const ends = () => herd.page.getByRole('group', { name: '发尾的颜色', exact: true }).locator('.swatch[aria-pressed=true]').first().getAttribute('title')
+  await ride('鬃毛和尾巴的颜色 #8fd8cf'); assert.equal(await ends(), '#a99be8')
+  await ride('黑白斑马'); assert.deepEqual(await wears(), ['黑白斑马', '没有', '短鬃', '条纹', '直尾', '不戴'])
+  await ride('鬃毛和尾巴的颜色 #f5a9c4'); assert.equal(await ends(), '#f5a9c4')
+  for (const part of ['独角', '卷鬃', '铃铛', '发尾的颜色 #8fb2ee']) await ride(part)
+  assert.deepEqual(await wears(), ['独角', '卷鬃', '条纹', '直尾', '铃铛']); await herd.page.fill('#nickname', '棉花糖')
+  await herd.page.locator('[type=submit]').click(); await herd.page.waitForTimeout(300)
+  assert.deepEqual(['pet', 'ponyName', 'ponyHorn', 'ponyMane', 'ponyPattern', 'ponyHair', 'ponyTip', 'ponyCollar', 'dogName'].map(key => herd.state.data[key]), ['pony', '棉花糖', 'horn', 'curly', 'stripes', '#f5a9c4', '#8fb2ee', 'bell', '豆豆'])
+  for (let i = 0; i < 5; i++) await ride('随机搭配')
+  await ride('小狗'); assert.equal(await herd.page.inputValue('#nickname'), '豆豆'); await ride('小马'); assert.equal(await herd.page.inputValue('#nickname'), '棉花糖')
+  assert.equal(await herd.page.locator('canvas.cat3d').count(), 1); assert.equal(await herd.page.locator('[data-absent]').count(), 0)
+  await herd.page.close(); console.log('pony OK')
 
   // The graphics process restarts: the cat comes back in the coat of the draft, and new pictures can be drawn.
   const reset = await open()
@@ -267,7 +285,7 @@ try {
   console.log('view OK', await host.evaluate(() => window.size))
   await host.screenshot({ path: resolve(root, 'dist/cat3d/wardrobe-view.png') }); await host.close()
 
-  for (const locale of Object.keys(locales)) for (const [width, height, pet] of [[656, 620, 'cat'], [320, 900, 'cat'], [656, 620, 'dog'], [320, 900, 'dog'], [656, 620, 'fish'], [320, 900, 'fish'], [656, 620, 'lizard'], [320, 900, 'lizard'], [656, 620, 'owl'], [320, 900, 'owl'], [656, 620, 'turtle'], [320, 900, 'turtle'], [656, 620, 'sheep'], [390, 900, 'sheep'], [320, 900, 'sheep'], [656, 620, 'duck'], [390, 900, 'duck'], [320, 900, 'duck']]) {
+  for (const locale of Object.keys(locales)) for (const [width, height, pet] of [[656, 620, 'cat'], [320, 900, 'cat'], [656, 620, 'dog'], [320, 900, 'dog'], [656, 620, 'fish'], [320, 900, 'fish'], [656, 620, 'lizard'], [320, 900, 'lizard'], [656, 620, 'owl'], [320, 900, 'owl'], [656, 620, 'turtle'], [320, 900, 'turtle'], [656, 620, 'sheep'], [390, 900, 'sheep'], [320, 900, 'sheep'], [656, 620, 'duck'], [390, 900, 'duck'], [320, 900, 'duck'], [656, 620, 'pony'], [390, 900, 'pony'], [320, 900, 'pony']]) {
     const { page } = await open({ locale, width, height, data: { pet } })
     assert.equal(await page.locator('h1').textContent(), locales[locale].ui.pageTitle)
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), locale+' overflows')

@@ -1,9 +1,9 @@
-// Lifecycle checks for the 3D cat: when it may draw, and what happens when WebGL goes away. PET=duck asks the same of the duck.
+// Lifecycle checks for the 3D cat: when it may draw, and what happens when WebGL goes away. PET=duck asks the same of the duck, PET=pony of the pony.
 import assert from 'node:assert/strict'
 import { PNG } from 'pngjs'
 import { lab } from './cat3dLab.mjs'
 
-const profile = process.env.PET === 'duck' ? { pet: 'duck', duckFeather: '#db8a47', duckPattern: 'belly' } : { fur: '#db8a47', eyes: '#9cdd85', pattern: 'tabby', collar: 'bell' }
+const pony = process.env.PET === 'pony', profile = process.env.PET === 'duck' ? { pet: 'duck', duckFeather: '#db8a47', duckPattern: 'belly' } : pony ? { pet: 'pony', ponyCoat: '#db8a47', ponyMane: 'curly', ponyPattern: 'star', ponyCollar: 'bell' } : { fur: '#db8a47', eyes: '#9cdd85', pattern: 'tabby', collar: 'bell' }
 const l = await lab([{ profile }], { columns: 1, live: true })
 const { page, send, inside, noise } = l
 const wait = ms => page.waitForTimeout(ms)
@@ -43,11 +43,11 @@ assert.deepEqual(await shown(), [false, true]); await page.evaluate(() => { wind
 
 // The graphics process may restart at any time. The cat lives on, and is back with the context.
 const lose = async () => { await inside(0, () => window.lose()); await wait(150); assert.equal(await draws(100), 0) }
-const restore = async () => { await inside(0, () => window.restore()); await wait(250); await sees(); assert.equal(await inside(0, () => window.drawn.uPattern[0]), 1, 'lost its coat') }
+const restore = async () => { await inside(0, () => window.restore()); await wait(250); await sees(); assert.equal(await inside(0, () => (window.drawn.uPattern ?? window.drawn.uMark)[0]), 1, 'lost its coat') }
 await lose()
-await send(0, { kind: 'tap', x: 56, y: 51 }); await wait(500)
+await send(0, { kind: 'tap', ...pony ? { x: 52, y: 44 } : { x: 56, y: 51 } }); await wait(500)
 assert(await has('[data-reaction=back]'), 'deaf while the picture is gone')
-await wait(2000); assert(!await has('[data-reaction]'), 'a reaction hangs while the picture is gone')
+await wait(pony ? 2500 : 2000); assert(!await has('[data-reaction]'), 'a reaction hangs while the picture is gone')
 await restore()
 await send(0, { kind: 'pointer', x: 100, y: 20 }); assert(await draws(300) > 5)
 
