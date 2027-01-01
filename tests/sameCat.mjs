@@ -1,6 +1,6 @@
 // Is the cat still the same cat? Two builds of the chat page get the same events, clock and
 // random numbers. Every pixel of every frame they paint must agree.
-// node tests/sameCat.mjs <pet.html of the other build> [seed], with PET=dog, PET=fish, PET=lizard, PET=owl or PET=turtle for the others
+// node tests/sameCat.mjs <pet.html of the other build> [seed], with PET=dog, PET=fish, PET=lizard, PET=owl, PET=turtle or PET=sheep for the others
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { lab, pages } from './cat3dLab.mjs'
@@ -49,6 +49,7 @@ const lists = {
   lizard: { lizardHead: 'lizardHeads', lizardEyes: 'lizardEyes', lizardBack: 'lizardBacks', lizardTail: 'lizardTails', lizardPattern: 'lizardPatterns', lizardSkin: 'lizardSkins', lizardBelly: 'lizardBellies', lizardMark: 'lizardMarks', lizardIris: 'lizardIrises', lizardPupil: 'lizardPupils', lizardCollar: 'collars' },
   owl: { owlEars: 'owlEars', owlFace: 'owlFaces', owlPattern: 'owlPatterns', owlFeather: 'owlFeathers', owlBelly: 'owlBellies', owlMark: 'owlMarks', owlIris: 'owlIrises', owlBeak: 'owlBeaks' },
   turtle: { turtleHead: 'turtleHeads', turtleBack: 'turtleBacks', turtleTail: 'turtleTails', turtlePattern: 'turtlePatterns', turtleSkin: 'turtleSkins', turtleBelly: 'turtleBellies', turtleShell: 'turtleShells', turtleMark: 'turtleMarks', turtleRim: 'turtleRims', turtleHorn: 'turtleHorns', turtleCollar: 'collars' },
+  sheep: { sheepHorns: 'sheepHorns', sheepWool: 'sheepWools', sheepFace: 'sheepFaces', sheepCollar: 'collars' },
 }
 const fish = Object.values(species).map(outfit => ({ pet: 'fish', ...wornBy(outfit) }))
 const pet = process.env.PET, presets = pet === 'fish' ? fish : lists[pet] ? Array.from({ length: 5 }, (_, i) => ({ pet, ...Object.fromEntries(Object.entries(lists[pet]).map(([key, list], n) => [key, profiles[list][(pet === 'dog' ? i : i + n*(i > 2)) % profiles[list].length]])) })) : profiles.presets

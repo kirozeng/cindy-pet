@@ -181,6 +181,19 @@ try {
   await fourth.page.locator('[role=group] >> nth=0').getByRole('button', { name: '小乌龟' }).click(); assert.equal(await fourth.page.inputValue('#nickname'), '阿慢')
   assert.equal(await fourth.page.locator('canvas.cat3d').count(), 1); assert.equal(await fourth.page.locator('[data-absent]').count(), 0)
   await fourth.page.close(); console.log('turtle OK')
+  // And so does the sheep.
+  const meadow = await open({ data: { ...night.state.data, pet: 'cat' } }), push = name => meadow.page.getByRole('button', { name, exact: true }).click(), worn = () => meadow.page.locator('.card[aria-pressed=true]').allTextContents()
+  await push('小羊'); assert.equal(await meadow.page.inputValue('#nickname'), ''); assert.deepEqual(await worn(), ['奶油', '没有', '不戴'])
+  await meadow.page.waitForTimeout(150); assert.equal(await meadow.page.locator('canvas.still').count(), 9); await meadow.page.screenshot({ path: resolve(root, 'dist/cat3d/wardrobe-sheep.png') })
+  await push('小黑羊'); assert.deepEqual(await worn(), ['小黑羊', '小角', '不戴'])
+  for (const part of ['盘角', '铃铛', '毛色 #a9c4e0', '脸和腿的颜色 #2f2a30']) await push(part)
+  assert.deepEqual(await worn(), ['盘角', '铃铛']); await meadow.page.fill('#nickname', '棉花')
+  await meadow.page.locator('[type=submit]').click(); await meadow.page.waitForTimeout(300)
+  assert.deepEqual(['pet', 'sheepName', 'sheepHorns', 'sheepWool', 'sheepFace', 'sheepCollar', 'dogName'].map(key => meadow.state.data[key]), ['sheep', '棉花', 'curled', '#a9c4e0', '#2f2a30', 'bell', '豆豆'])
+  for (let i = 0; i < 5; i++) await push('随机搭配')
+  await push('小狗'); assert.equal(await meadow.page.inputValue('#nickname'), '豆豆'); await push('小羊'); assert.equal(await meadow.page.inputValue('#nickname'), '棉花')
+  assert.equal(await meadow.page.locator('canvas.cat3d').count(), 1); assert.equal(await meadow.page.locator('[data-absent]').count(), 0)
+  await meadow.page.close(); console.log('sheep OK')
 
   // The graphics process restarts: the cat comes back in the coat of the draft, and new pictures can be drawn.
   const reset = await open()
@@ -230,7 +243,7 @@ try {
   console.log('view OK', await host.evaluate(() => window.size))
   await host.screenshot({ path: resolve(root, 'dist/cat3d/wardrobe-view.png') }); await host.close()
 
-  for (const locale of Object.keys(locales)) for (const [width, height, pet] of [[656, 620, 'cat'], [320, 900, 'cat'], [656, 620, 'dog'], [320, 900, 'dog'], [656, 620, 'fish'], [320, 900, 'fish'], [656, 620, 'lizard'], [320, 900, 'lizard'], [656, 620, 'owl'], [320, 900, 'owl'], [656, 620, 'turtle'], [320, 900, 'turtle']]) {
+  for (const locale of Object.keys(locales)) for (const [width, height, pet] of [[656, 620, 'cat'], [320, 900, 'cat'], [656, 620, 'dog'], [320, 900, 'dog'], [656, 620, 'fish'], [320, 900, 'fish'], [656, 620, 'lizard'], [320, 900, 'lizard'], [656, 620, 'owl'], [320, 900, 'owl'], [656, 620, 'turtle'], [320, 900, 'turtle'], [656, 620, 'sheep'], [390, 900, 'sheep'], [320, 900, 'sheep']]) {
     const { page } = await open({ locale, width, height, data: { pet } })
     assert.equal(await page.locator('h1').textContent(), locales[locale].ui.pageTitle)
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), locale+' overflows')

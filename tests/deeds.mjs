@@ -1,4 +1,4 @@
-// Shared bench of dogs.mjs, lizards.mjs, owls.mjs and turtles.mjs: every deed of a pet at 60 Hz on a canvas of the chat's size. Nothing may pop for a
+// Shared bench of dogs.mjs, lizards.mjs, owls.mjs, turtles.mjs and sheep.mjs: every deed of a pet at 60 Hz on a canvas of the chat's size. Nothing may pop for a
 // single frame, leave the picture, or fail to settle.
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -12,12 +12,13 @@ await page.addInitScript(clock)
 await page.goto(pathToFileURL(resolve(import.meta.dirname, '../dist/cat3d/pets.html')).href)
 export const parts = () => page.evaluate(() => parts)
 /** Goes through all looks, or those whose numbers are on the command line. A `restless` pet does things of its own between
- *  deeds, up to five seconds long: what counts is that it comes back to rest at all, not that it stays there. */
-export async function watch(kind, looks, { restless = false } = {}) {
+ *  deeds, up to five seconds long: what counts is that it comes back to rest at all, not that it stays there.
+ *  A `pop` is that many pixels that change for a single frame. */
+export async function watch(kind, looks, { restless = false, pop = 260 } = {}) {
   let failed = 0
   for (const [i, dog] of looks.entries()) {
     if (only.length && !only.includes(i)) continue
-    const report = await page.evaluate(async ({ kind, dog, restless }) => {
+    const report = await page.evaluate(async ({ kind, dog, restless, pop }) => {
       const size = document.createElement('style'); document.head.append(size)
       size.textContent = '.row{height:60px}.row .pet{flex:none;width:88px}.row .winter-mascot{left:25px;margin:0}'
       // Only the one at its real size is watched. The large ones would cost time.
@@ -44,7 +45,7 @@ export async function watch(kind, looks, { restless = false } = {}) {
           const now = shoot(); let filled = 0
           for (let i = 3; i < now.length; i += 16) if (now[i] > 40) filled++
           least = Math.min(least, filled); over = Math.max(over, outside(now))
-          if (before) { const a = apart(before, last), b = apart(last, now), c = apart(before, now); if (Math.min(a, b) > 260 && c < Math.min(a, b)*.35) pops.push(Math.round(t)) }
+          if (before) { const a = apart(before, last), b = apart(last, now), c = apart(before, now); if (Math.min(a, b) > pop && c < Math.min(a, b)*.35) pops.push(Math.round(t)) }
           before = last; last = now
         })
         if (deed.startsWith('task-') || deed === 'sleep' || deed === 'dream') { work('idle'); if (el.hasAttribute('data-napping')) act('sleep'); await run(5000) }
@@ -55,7 +56,7 @@ export async function watch(kind, looks, { restless = false } = {}) {
       }
       size.remove()
       return { size: [W, H], scenes: scenes.length, wrong }
-    }, { kind, dog, restless })
+    }, { kind, dog, restless, pop })
     failed += report.wrong.length
     console.log(...Object.values(dog), JSON.stringify(report))
   }

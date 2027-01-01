@@ -1,11 +1,11 @@
 // Every action of the official chat page, triggered the way the host would. Each must begin, be drawn and end by itself.
-// node tests/actions3d.mjs [dog|lizard|owl|turtle]
+// node tests/actions3d.mjs [dog|lizard|owl|turtle|sheep]
 import assert from 'node:assert/strict'
 import { lab } from './cat3dLab.mjs'
 
 const pet = process.argv[2] ?? 'cat', dog = pet === 'dog' // its tail stands beside it, where the cat has its back
-const grounded = dog || pet === 'owl' || pet === 'turtle'
-const l = await lab([{ profile: { pet, collar: 'bell', dogCollar: 'bell' } }], { columns: 1, live: true, clock: true }), { pass, page, send, inside } = l
+const sheep = pet === 'sheep', grounded = dog || sheep || pet === 'owl' || pet === 'turtle'
+const l = await lab([{ profile: { pet, collar: 'bell', dogCollar: 'bell', sheepCollar: 'bell' } }], { columns: 1, live: true, clock: true }), { pass, page, send, inside } = l
 await inside(0, () => {
   const el = document.querySelector('.winter-mascot'), open = new Map()
   window.log = []; window.running = open
@@ -50,10 +50,10 @@ await scene('above', ['stand'], () => path([35, -10, 700]))
 await scene('below', ['extend'], () => path([5, 39, 700]))
 await scene('cheek', ['cheek', 'flinch'], async () => { for (let i = 0; i < 3; i++) await tap(9, 21) })
 await scene('back', ['back'], () => dog ? tap(27, 21) : pet === 'lizard' ? tap(28, 27) : pet === 'turtle' ? tap(28, 21) : tap(31, 28))
-await scene('tail', ['tail'], () => dog ? tap(34, 28) : pet === 'owl' ? tap(26, 32) : pet === 'turtle' ? tap(31, 30) : tap(32, 38))
+await scene('tail', ['tail'], () => dog ? tap(34, 28) : pet === 'owl' ? tap(26, 32) : pet === 'turtle' ? tap(31, 30) : sheep ? tap(32, 21) : tap(32, 38)) // a sheep's is short and up on its rump
 await scene('wash', ['groom'], () => tap(10, 34))
 // A lizard has no ears. What answers in their place is the top of its eyes.
-const [ex, ey] = pet === 'lizard' ? [14, 19] : pet === 'turtle' ? [8, 17] : [8, 5] // it lies low and side on: its near eye, well down the box. A turtle's crown is as low
+const [ex, ey] = pet === 'lizard' ? [14, 19] : pet === 'turtle' ? [8, 17] : sheep ? [2, 15] : [8, 5] // it lies low and side on: its near eye, well down the box. A turtle's crown is as low, and the ears of a sheep are small, level with its eyes
 await scene('ear', ['nuzzle', 'petted'], () => tap(ex, ey))
 // Lying low, its eye and face are where a cat's chest is: a lizard is tapped higher up, clear of them.
 const [bx, by] = pet === 'lizard' ? [8, 12] : [18, 22]
@@ -76,13 +76,13 @@ await scene('caught', ['spring', 'caught'], () => path(...chase))
 await scene('miss', ['spring', 'miss'], () => path(...chase, [19, 4, 270], [-5, 4]))
 await scene('feint', ['spring', 'brake'], () => path(...chase, [19, 4, 120], [-5, 4]))
 await scene('drop low', ['lift', 'held', 'soft', 'landed'], async () => { await lift(); await drop(130, 6) })
-await scene('drop high', ['lift', 'brace', 'falling', 'firm'], async () => { await lift(); await drop(130, 90) })
-await scene('wall', [grounded ? 'falling' : 'grip', 'brace'], async () => { await lift(); await inside(0, () => { Math.random = () => 0 }); await drop(130, 90) })
+await scene('drop high', ['lift', 'brace', 'falling', 'firm'], async () => { await lift(); await drop(130, 90); if (sheep) await pass(600) }) // all that wool takes longer to shake out
+await scene('wall', [grounded ? 'falling' : 'grip', 'brace'], async () => { await lift(); await inside(0, () => { Math.random = () => 0 }); await drop(130, 90); if (sheep) await pass(600) })
 await scene('typing', ['typing', 'keys', 'pause', 'ponder'], async () => { for (let i = 0; i < 9; i++) { await key(); await pass(90) } await pass(8500) })
 const work = async (ms, end = 'idle') => { await send(0, { kind: 'activity', state: 'running' }); await pass(2000); await page.clock.fastForward(ms); await pass(60); await send(0, { kind: 'activity', state: end }); await pass(1500) }
 await scene('task', ['begin', 'task-start', 'done', 'task-done', 'wake-stretch'], () => work(20_000))
 await scene('small task', ['begin', 'noted'], () => work(1000))
-await scene('long task', ['begin', 'triumph', 'task-done'], async () => { await work(6*60_000); if (pet !== 'cat') await pass(1600) })
+await scene('long task', ['begin', 'triumph', 'task-done'], async () => { if (sheep) await inside(0, () => { Math.random = () => .5 }); await work(6*60_000); if (pet !== 'cat') await pass(1600) }) // its longest would end when it is already bored
 await scene('approval', ['wait', 'thinking'], async () => { await send(0, { kind: 'status', status: { state: 'waiting', x: 10, y: -12 } }); await pass(1500); await send(0, { kind: 'status', status: null }) })
 await scene('working', ['paw-at-status'], async () => { await send(0, { kind: 'status', status: { state: 'working', x: 10, y: -12 } }); await pass(1500); await send(0, { kind: 'status', status: null }) })
 await scene('right click', ['context-menu'], () => send(0, { kind: 'contextmenu' }))
@@ -92,7 +92,7 @@ await scene('deep nap', ['shake', 'dream'], async () => { await nap(6950); await
 for (const [stage, ms] of [['dozing', 900], ['light', 3600], ['deep', 5900], ['dreaming', 7300]])
   await scene('key while '+stage, ['keyWake', 'napping'], async () => { await nap(ms); await key(); await pass(300); await key() })
 const press = (x, y) => at('down', x, y), release = async (x, y) => { await at('up', x, y); await at('tap', x, y) }
-await scene('own tail', ['chase', 'groom'], async () => { for (const kind of ['tap', 'doubletap', 'tap']) { await (dog ? at(kind, 32, 30) : pet === 'owl' ? at(kind, 26, 32) : at(kind, 27, 33)); await pass(150) } await pass(dog ? 2200 : 1700) })
+await scene('own tail', ['chase', 'groom'], async () => { for (const kind of ['tap', 'doubletap', 'tap']) { await (dog ? at(kind, 32, 30) : pet === 'owl' ? at(kind, 26, 32) : sheep ? at(kind, 32, 21) : at(kind, 27, 33)); await pass(150) } await pass(dog ? 2200 : 1700) })
 await scene('belly', ['belly', 'hug', 'laze', 'upright'], async () => { await press(19, 22); await pass(11500); await release(19, 22) })
 const all = 'ponder chase belly hug laze upright stand extend rouse shake nest nod groom dream lean peek trust flinch cheek back tail startle return search pass hesitate spring caught miss brake lift grip brace soft firm keyWake keys pause begin wait noted done triumph lick farewell curious playful nuzzle sniff knead delighted'.split(' ')
 assert.deepEqual(all.filter(name => !done.has(name)), grounded ? ['grip'] : []) // none of them ever climbs

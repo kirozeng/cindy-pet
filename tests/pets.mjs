@@ -1,4 +1,4 @@
-// Pictures and moving pictures of the cat and the dog, from the development page with a clock of its own.
+// Pictures and moving pictures of the cat and the dog, from the development page with a clock of its own. PET=sheep does the sheep.
 // node tests/pets.mjs [out] [name...], after a build. Needs ffmpeg.
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -6,7 +6,7 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
 
-const dist = resolve(import.meta.dirname, '../dist'), [to, ...only] = process.argv.slice(2), out = resolve(to ?? resolve(dist, 'dog')), wanted = name => !only.length || only.includes(name)
+const pet = process.env.PET ?? 'dog', dist = resolve(import.meta.dirname, '../dist'), [to, ...only] = process.argv.slice(2), out = resolve(to ?? resolve(dist, pet)), wanted = name => !only.length || only.includes(name)
 mkdirSync(out, { recursive: true })
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' })
 const page = await browser.newPage({ viewport: { width: 700, height: 900 }, deviceScaleFactor: 2, reducedMotion: 'no-preference' }), errors = []
@@ -58,11 +58,12 @@ const save = (name, url) => writeFileSync(resolve(out, name+'.png'), Buffer.from
 
 /** Cells: { kind, dog, dark, title, deed, at }. Without `at` it is the moment that looks least like sitting still. */
 async function sheet(name, cells, { columns = 4, w = 270, h = 280, scale = 4 } = {}) {
+  cells = cells.map(cell => ({ kind: pet, ...cell }))
   if (!wanted(name)) return
   save(name, await page.evaluate(async ([cells, columns, w, h, scale]) => {
     const canvas = () => { const it = document.createElement('canvas'); it.width = w; it.height = h; return it.getContext('2d', { willReadFrequently: true }) }
     const to = document.createElement('canvas'), pen = to.getContext('2d'); to.width = columns*w; to.height = Math.ceil(cells.length/columns)*h
-    for (const [i, { kind = 'dog', dog = {}, dark = false, title, deed, at }] of cells.entries()) {
+    for (const [i, { kind, dog = {}, dark = false, title, deed, at }] of cells.entries()) {
       const x = i%columns*w, y = Math.floor(i/columns)*h
       pose(kind, scale, dog, dark)
       if (!deed) { await play('noted'); for (let n = 0; n < 240; n++) await step(16); photo(pen, dark, x, y, w, h, scale, title); continue }
@@ -87,7 +88,11 @@ const states = [['干活中', 'task-running', 700], ['等确认', 'task-waiting'
 await sheet('actions-1', [...all[0], ...all[1]])
 await sheet('actions-2', all[2])
 await sheet('actions-3', [...all[3], { title: '睡着', deed: 'sleep', at: 1500 }, ...all[4], ...all[5], ...states.map(([title, deed, at]) => ({ title, deed, at }))])
-for (const dark of [false, true]) await sheet(dark ? 'states-dark' : 'states', ['cat', 'dog'].flatMap(kind => states.map(([title, deed, at]) => ({ kind, dark, title: kind === 'cat' ? title : '', deed, at }))))
+for (const dark of [false, true]) await sheet(dark ? 'states-dark' : 'states', ['cat', pet].flatMap(kind => states.map(([title, deed, at]) => ({ kind, dark, title: kind === 'cat' ? title : '', deed, at }))))
+if (pet === 'sheep') {
+  const wool = [['#f6ead8', '#5b4643'], ['#f6ead8', '#e8bb9a'], ['#d9a772', '#fbeede'], ['#a9c4e0', '#3f4257']], names = { none: '没有角', buds: '小角', curled: '盘角' }
+  for (const dark of [false, true]) await sheet(dark ? 'parts-dark' : 'parts', Object.entries(names).flatMap(([sheepHorns, title]) => wool.map(([sheepWool, sheepFace]) => ({ title, dark, dog: { sheepHorns, sheepWool, sheepFace } }))))
+} else {
 const parts = await page.evaluate(() => Object.entries(parts).map(([key, [kinds, names]]) => kinds.map((kind, i) => ({ title: names[i], dog: { [key]: kind } }))))
 await sheet('parts', parts.flat())
 // What comes out of putting them together.
@@ -100,18 +105,19 @@ const mixed = [
   ['大垂耳 + 蓬蓬头', { dogHair: 'curls', dogPattern: 'solid', dogFur: '#d9995a', dogAccent: '#a9592f' }], ['半折耳 + 呆毛 + 大花', { dogEars: 'button', dogTail: 'plume', dogHair: 'tuft', dogPattern: 'patches', dogFur: '#fdf4e6', dogAccent: '#a9592f' }],
 ].map(([title, dog]) => ({ title, dog }))
 for (const dark of [false, true]) await sheet(dark ? 'mixed-dark' : 'mixed', mixed.map(cell => ({ ...cell, dark })))
+}
 
 // ————— Moving pictures —————
 const MS = 30
 async function film(name, deed, ms, { dark = false, dog = {}, scale = 8, w = 74, h = 66 } = {}) {
   if (!wanted(name)) return
   const frames = resolve(out, 'frames'); rmSync(frames, { recursive: true, force: true }); mkdirSync(frames)
-  const shots = await page.evaluate(async ([deed, ms, dark, dog, scale, w, h, MS]) => {
+  const shots = await page.evaluate(async ([pet, deed, ms, dark, dog, scale, w, h, MS]) => {
     const list = [], to = document.createElement('canvas'), pen = to.getContext('2d'); to.width = w*scale; to.height = h*scale
-    pose('dog', scale, dog, dark); await play(deed)
+    pose(pet, scale, dog, dark); await play(deed)
     for (let t = 0; t < ms; t += MS) { await step(MS); photo(pen, dark, 0, 0, to.width, to.height, scale); list.push(to.toDataURL()) }
     return list
-  }, [deed, ms, dark, dog, scale, w, h, MS])
+  }, [pet, deed, ms, dark, dog, scale, w, h, MS])
   shots.forEach((url, i) => writeFileSync(resolve(frames, String(i).padStart(3, '0')+'.png'), Buffer.from(url.split(',')[1], 'base64')))
   execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', '100/3', '-i', resolve(frames, '%03d.png'), '-vf', 'split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=none', '-loop', '0', resolve(out, name+'.gif')])
   rmSync(frames, { recursive: true })
@@ -123,7 +129,7 @@ await film('running', 'task-running', 9000)
 await film('waiting', 'task-waiting', 4200)
 await film('failed', 'task-failed', 4200)
 await film('party', 'triumph', 5600)
-await film('party-dark', 'triumph', 5600, { dog: mixed[6].dog, dark: true })
+await film('party-dark', 'triumph', 5600, { dog: pet === 'sheep' ? { sheepHorns: 'buds', sheepWool: '#3d3943', sheepFace: '#dcb497' } : { dogEars: 'small', dogTail: 'curl', dogHair: 'tuft', dogPattern: 'mask', dogFur: '#2f2a30', dogAccent: '#d9995a' }, dark: true })
 await film('chase', 'chase', 2700)
 await film('lick', 'lick', 1800)
 await film('belly', belly.deed, 11500)
