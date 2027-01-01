@@ -1,6 +1,6 @@
 export const patterns = ['solid', 'tabby', 'bib', 'calico'] as const
 export const collars = ['none', 'bell', 'bow', 'scarf'] as const
-export const pets = ['cat', 'dog', 'fish', 'lizard', 'owl'] as const
+export const pets = ['cat', 'dog', 'fish', 'lizard', 'owl', 'turtle'] as const
 /** What a dog is put together from. */
 export const dogEars = ['hanging', 'long', 'short', 'woolly', 'button', 'small', 'tall', 'round'] as const
 export const dogTails = ['short', 'thin', 'curl', 'pompon', 'plume'] as const
@@ -36,6 +36,17 @@ export const owlPaints = [
 export const [owlFeathers, owlBellies, owlMarks] = [0, 1, 2].map(i => owlPaints.map(paint => paint[i]))
 export const owlIrises = ['#ffbe3d', '#a5693a', '#ffc933', '#ff8a3d', '#a8566b', '#9cdd85', '#77c6ff']
 export const owlBeaks = ['#f0a23c', '#f2b79a', '#55586a', '#f6c27e', '#d9694f', '#8a8f9d', '#4a3a34']
+/** What a turtle is put together from. Any head goes with any shell and any tail. */
+export const turtleHeads = ['round', 'horned', 'finned'] as const
+export const turtleBacks = ['dome', 'studded', 'scallop'] as const
+export const turtleTails = ['stub', 'club', 'splash'] as const
+export const turtlePatterns = ['plain', 'plates', 'petals', 'rings', 'waves'] as const
+export const turtleSkins = ['#b9d08c', '#a9dde0', '#b7a6cb', '#f8dcbb', '#eadbe8', '#9aa0ae', '#fbf1e2']
+export const turtleBellies = ['#f3e0b4', '#fbf3ea', '#f0e2d2', '#fbd9b8', '#d5e6d0', '#f6cfc4', '#dcd8e4']
+export const turtleShells = ['#a9653f', '#e98a7d', '#56788a', '#e3b55e', '#7d64a8', '#5f8a5f', '#33323c']
+export const turtleMarks = ['#cf9157', '#f6b3a3', '#7c9dab', '#f4d690', '#ab92cf', '#8fb67f', '#5b5b6c']
+export const turtleRims = ['#f3e0b4', '#fdeee0', '#9dbcc2', '#cfae6e', '#d9c3e6', '#bcd6a4', '#8a5a3c']
+export const turtleHorns = ['#f3e0b4', '#4fa9bd', '#f2d8ae', '#e98a7d', '#7d64a8', '#fbf3ea', '#5b5b6c']
 /** The fields of the cat are the ones it has always had. The others keep their own next to them. */
 export type Profile = {
   nickname: string
@@ -92,6 +103,22 @@ export type Profile = {
   owlIris: string
   /** Beak and feet. */
   owlBeak: string
+  turtleName: string
+  turtleHead: typeof turtleHeads[number]
+  turtleBack: typeof turtleBacks[number]
+  turtleTail: typeof turtleTails[number]
+  turtlePattern: typeof turtlePatterns[number]
+  turtleSkin: string
+  /** The plate it lies on. */
+  turtleBelly: string
+  turtleShell: string
+  /** What is drawn on the shell. */
+  turtleMark: string
+  /** The roll along the edge of the shell. */
+  turtleRim: string
+  /** Horns, knobs and the fin on its head. */
+  turtleHorn: string
+  turtleCollar: typeof collars[number]
 }
 /** What a coat of the cat is made of. */
 export type CatCoat = Pick<Profile, 'fur' | 'eyes' | 'pattern' | 'collar'>
@@ -123,10 +150,22 @@ export const owlKinds = {
   barn: { owlEars: 'none', owlFace: 'round', owlPattern: 'flecks', owlFeather: owlFeathers[1], owlBelly: owlBellies[1], owlMark: owlMarks[1], owlIris: owlIrises[1], owlBeak: owlBeaks[1] },
   snowy: { owlEars: 'none', owlFace: 'twin', owlPattern: 'bars', owlFeather: owlFeathers[2], owlBelly: owlBellies[2], owlMark: owlMarks[2], owlIris: owlIrises[2], owlBeak: owlBeaks[2] },
 } satisfies Record<string, Partial<Profile>>
+/** The three it comes as. Every part and colour of one goes with those of the others. */
+export const turtleKinds = {
+  pond: { turtleHead: 'round', turtleBack: 'dome', turtleTail: 'stub', turtlePattern: 'plates',
+    turtleSkin: turtleSkins[0], turtleBelly: turtleBellies[0], turtleShell: turtleShells[0], turtleMark: turtleMarks[0], turtleRim: turtleRims[0], turtleHorn: turtleHorns[0] },
+  // After the ankylosaurs: horns at the back of the head, rows of blunt knobs, a club for a tail.
+  armored: { turtleHead: 'horned', turtleBack: 'studded', turtleTail: 'club', turtlePattern: 'plain',
+    turtleSkin: turtleSkins[2], turtleBelly: turtleBellies[2], turtleShell: turtleShells[2], turtleMark: turtleMarks[2], turtleRim: turtleRims[2], turtleHorn: turtleHorns[2] },
+  // After the sea: a shell like a scallop's, a breaking wave on its head and another for a tail.
+  tide: { turtleHead: 'finned', turtleBack: 'scallop', turtleTail: 'splash', turtlePattern: 'waves',
+    turtleSkin: turtleSkins[1], turtleBelly: turtleBellies[1], turtleShell: turtleShells[1], turtleMark: turtleMarks[1], turtleRim: turtleRims[1], turtleHorn: turtleHorns[1] },
+} satisfies Record<string, Partial<Profile>>
 export const initial: Profile = { ...presets[0], nickname: '', pet: 'cat', dogName: '', dogEars: 'hanging', dogTail: 'short', dogHair: 'none', dogPattern: 'patch', dogFur: dogFurs[0], dogAccent: dogAccents[0], dogCollar: 'none',
   fishName: '', fishBody: 'round', fishEyes: 'big', fishTail: 'skirt', fishFin: 'small', fishExtra: 'none', fishPattern: 'belly', fishColor: '#ee7a35', fishAccent: '#ffe3bd', fishTrim: '#ffd9a6',
   lizardName: '', ...lizardKinds.chameleon, lizardCollar: 'none',
-  owlName: '', ...owlKinds.horned }
+  owlName: '', ...owlKinds.horned,
+  turtleName: '', ...turtleKinds.pond, turtleCollar: 'none' }
 
 /** 宿主原生设置可以单独修改每个字段，逐项校验后再绘制。 */
 export function profile(raw: unknown): Profile {
@@ -182,12 +221,25 @@ export function profile(raw: unknown): Profile {
     owlMark: color(data.owlMark, initial.owlMark),
     owlIris: color(data.owlIris, initial.owlIris),
     owlBeak: color(data.owlBeak, initial.owlBeak),
+    turtleName: name(data.turtleName),
+    turtleHead: one(turtleHeads, data.turtleHead, initial.turtleHead),
+    turtleBack: one(turtleBacks, data.turtleBack, initial.turtleBack),
+    turtleTail: one(turtleTails, data.turtleTail, initial.turtleTail),
+    turtlePattern: one(turtlePatterns, data.turtlePattern, initial.turtlePattern),
+    turtleSkin: color(data.turtleSkin, initial.turtleSkin),
+    turtleBelly: color(data.turtleBelly, initial.turtleBelly),
+    turtleShell: color(data.turtleShell, initial.turtleShell),
+    turtleMark: color(data.turtleMark, initial.turtleMark),
+    turtleRim: color(data.turtleRim, initial.turtleRim),
+    turtleHorn: color(data.turtleHorn, initial.turtleHorn),
+    turtleCollar: one(collars, data.turtleCollar, initial.turtleCollar),
   }
 }
 /** Where each pet keeps its name and its collar. A fish has no neck to put one on, and that of an owl is under its chin. */
 const fields = { cat: { name: 'nickname', collar: 'collar' }, dog: { name: 'dogName', collar: 'dogCollar' }, fish: { name: 'fishName', collar: null },
   lizard: { name: 'lizardName', collar: 'lizardCollar' },
-  owl: { name: 'owlName', collar: null } } as const
+  owl: { name: 'owlName', collar: null },
+  turtle: { name: 'turtleName', collar: 'turtleCollar' } } as const
 export const fieldsOf = (pet: Profile['pet']) => fields[pet]
 /** What the pet of a profile wears around its neck. */
 export function collarOf(pet: Profile) { const { collar } = fieldsOf(pet.pet); return collar ? pet[collar] : 'none' }

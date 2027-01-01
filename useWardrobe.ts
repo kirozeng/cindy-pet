@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { collars, dogAccents, dogEars, dogFurs, dogHairs, dogPatterns, dogTails, fishBodies, fishExtras, fishEyes, fishFins, fishPaints, fishPatterns, fishTails, furs, initial, irises, lizardBacks, lizardBellies, lizardEyes, lizardHeads, lizardIrises, lizardMarks, lizardPatterns, lizardPupils, lizardSkins, lizardTails, owlEars, owlFaces, owlPaints, owlPatterns, patterns, profile, type Profile } from './profile.ts'
+import { collars, dogAccents, dogEars, dogFurs, dogHairs, dogPatterns, dogTails, fishBodies, fishExtras, fishEyes, fishFins, fishPaints, fishPatterns, fishTails, furs, initial, irises, lizardBacks, lizardBellies, lizardEyes, lizardHeads, lizardIrises, lizardMarks, lizardPatterns, lizardPupils, lizardSkins, lizardTails, owlEars, owlFaces, owlPaints, owlPatterns, patterns, profile, turtleBacks, turtleBellies, turtleHeads, turtleHorns, turtleMarks, turtlePatterns, turtleRims, turtleShells, turtleSkins, turtleTails, type Profile } from './profile.ts'
 import { canReload, createProfileReader, sameProfile, type EditStatus } from './profileSync.ts'
 import type { Store } from './bridge.ts'
 import { species, wornBy } from './cat3d/fish.ts'
@@ -61,6 +61,7 @@ export function useWardrobe(store: Store, visible: boolean) {
         const [owlFeather, owlBelly, owlMark, owlIris, owlBeak] = pick(owlPaints)
         return edit({ owlEars: pick(owlEars), owlFace: pick(owlFaces), owlPattern: pick(owlPatterns), owlFeather, owlBelly, owlMark, owlIris, owlBeak })
       }
+      if (cat.pet === 'turtle') return edit({ turtleHead: pick(turtleHeads), turtleBack: pick(turtleBacks), turtleTail: pick(turtleTails), turtlePattern: pick(turtlePatterns), turtleSkin: pick(turtleSkins), turtleBelly: pick(turtleBellies), turtleShell: pick(turtleShells), turtleMark: pick(turtleMarks), turtleRim: pick(turtleRims), turtleHorn: pick(turtleHorns), turtleCollar: pick(collars) })
       const dogFur = pick(dogFurs)
       edit({ dogEars: pick(dogEars), dogTail: pick(dogTails), dogHair: pick(dogHairs), dogPattern: pick(dogPatterns), dogFur, dogAccent: pick(dogAccents.filter(color => color !== dogFur)), dogCollar: pick(collars) })
     },

@@ -23,14 +23,15 @@ function createStudio(shader: string) {
     fishes.set(shape, kept)
     return kept
   }
-  const body = -40*DEG, root = { chest: body, hip: body, feet: new Float64Array(4).fill(body), x: 0, y: 0, roll: 0, px: 0, py: 0, sway: 0, shake: 0, tail: 0, curl: 0, raise: 0, drift: { x: 0, y: 0 } }
+  const FRONT = -40*DEG, root = { chest: FRONT, hip: FRONT, feet: new Float64Array(4).fill(FRONT), x: 0, y: 0, roll: 0, px: 0, py: 0, sway: 0, shake: 0, tail: 0, curl: 0, raise: 0, drift: { x: 0, y: 0 } }
   function copy(to: HTMLCanvasElement) { const pen = to.getContext('2d')!; pen.clearRect(0, 0, to.width, to.height); pen.drawImage(canvas, 0, 0) }
   return {
     shader, close() { renderer.dispose() },
     get lost() { return canvas.getContext('webgl2')!.isContextLost() },
-    /** Frames the picture around x, y with room for so many cat units each way. */
-    draw(to: HTMLCanvasElement, animal: Animal, pet: Profile, dark: boolean, [x, y, across, tall]: Frame) {
-      const { width: w, height: h } = to, unit = Math.min(w/across, h/tall)
+    /** Frames the picture around x, y with room for so many cat units each way, turned to show another side if need be. */
+    draw(to: HTMLCanvasElement, animal: Animal, pet: Profile, dark: boolean, [x, y, across, tall, turn]: Frame) {
+      const { width: w, height: h } = to, unit = Math.min(w/across, h/tall), body = turn === undefined ? FRONT : turn*DEG
+      root.chest = root.hip = body; root.feet.fill(body)
       const [wide, upper, lower, open, irisX, irisY] = animal.eye(moods.open), eye = [wide*1.12, upper*1.12, lower*1.12, open], iris = [0, 0, irisX*1.14, irisY*1.14]
       const face = { uLid: Float32Array.from([...eye, ...eye]), uIris: Float32Array.from([...iris, ...iris]), uArc: new Float32Array(2), uTongue: 0 }
       const rig = rigs.get(animal) ?? createRig(animal, mesh)
@@ -60,8 +61,8 @@ function open(shader: string) {
   return studio
 }
 
-export type Frame = [x: number, y: number, across: number, tall: number]
-export const frames = { whole: [6, 34, 104, 100], face: [1, 50, 84, 80], dog: [0, 56, 94, 84], tail: [2.5, 45.6, 104, 108], lizard: [4, 40, 104, 96], lizardFace: [2, 38, 76, 70], lizardBack: [16, 30, 78, 72], owl: [1, 39, 104, 96], owlFace: [0, 54, 82, 74], fish: [19, 0, 128, 112], whale: [21, 14, 148, 124], eyes: [-5, 2, 92, 78] } satisfies Record<string, Frame>
+export type Frame = [x: number, y: number, across: number, tall: number, turn?: number]
+export const frames = { whole: [6, 34, 104, 100], face: [1, 50, 84, 80], dog: [0, 56, 94, 84], tail: [2.5, 45.6, 104, 108], lizard: [4, 40, 104, 96], lizardFace: [2, 38, 76, 70], lizardBack: [16, 30, 78, 72], owl: [1, 39, 104, 96], owlFace: [0, 54, 82, 74], turtle: [2, 31, 104, 96], turtleFace: [-12, 36, 76, 70], turtleShell: [4, 31, 92, 86], turtleTail: [9, 26, 78, 72, -146], turtleBack: [4, 30, 80, 74, -76], fish: [19, 0, 128, 112], whale: [21, 14, 148, 124], eyes: [-5, 2, 92, 78] } satisfies Record<string, Frame>
 
 /** A still of any pet. */
 export function Portrait({ pet, dark, frame, spouts = false }: { pet: Profile, dark: boolean, frame: Frame, spouts?: boolean }) {
