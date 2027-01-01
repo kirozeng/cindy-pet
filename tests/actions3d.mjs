@@ -1,5 +1,5 @@
 // Every action of the official chat page, triggered the way the host would. Each must begin, be drawn and end by itself.
-// node tests/actions3d.mjs [dog]
+// node tests/actions3d.mjs [dog|lizard|owl]
 import assert from 'node:assert/strict'
 import { lab } from './cat3dLab.mjs'
 
@@ -47,7 +47,7 @@ await scene('above', ['stand'], () => path([35, -10, 700]))
 await scene('below', ['extend'], () => path([5, 39, 700]))
 await scene('cheek', ['cheek', 'flinch'], async () => { for (let i = 0; i < 3; i++) await tap(9, 21) })
 await scene('back', ['back'], () => dog ? tap(27, 21) : pet === 'lizard' ? tap(28, 27) : tap(31, 28))
-await scene('tail', ['tail'], () => dog ? tap(34, 28) : tap(32, 38))
+await scene('tail', ['tail'], () => dog ? tap(34, 28) : pet === 'owl' ? tap(26, 32) : tap(32, 38))
 await scene('wash', ['groom'], () => tap(10, 34))
 // A lizard has no ears. What answers in their place is the top of its eyes.
 const [ex, ey] = pet === 'lizard' ? [14, 19] : [8, 5] // it lies low and side on: its near eye, well down the box
@@ -74,7 +74,7 @@ await scene('miss', ['spring', 'miss'], () => path(...chase, [19, 4, 270], [-5, 
 await scene('feint', ['spring', 'brake'], () => path(...chase, [19, 4, 120], [-5, 4]))
 await scene('drop low', ['lift', 'held', 'soft', 'landed'], async () => { await lift(); await drop(130, 6) })
 await scene('drop high', ['lift', 'brace', 'falling', 'firm'], async () => { await lift(); await drop(130, 90) })
-await scene('wall', [dog ? 'falling' : 'grip', 'brace'], async () => { await lift(); await inside(0, () => { Math.random = () => 0 }); await drop(130, 90) })
+await scene('wall', [dog || pet === 'owl' ? 'falling' : 'grip', 'brace'], async () => { await lift(); await inside(0, () => { Math.random = () => 0 }); await drop(130, 90) })
 await scene('typing', ['typing', 'keys', 'pause', 'ponder'], async () => { for (let i = 0; i < 9; i++) { await key(); await pass(90) } await pass(8500) })
 const work = async (ms, end = 'idle') => { await send(0, { kind: 'activity', state: 'running' }); await pass(2000); await page.clock.fastForward(ms); await pass(60); await send(0, { kind: 'activity', state: end }); await pass(1500) }
 await scene('task', ['begin', 'task-start', 'done', 'task-done', 'wake-stretch'], () => work(20_000))
@@ -89,10 +89,10 @@ await scene('deep nap', ['shake', 'dream'], async () => { await nap(6950); await
 for (const [stage, ms] of [['dozing', 900], ['light', 3600], ['deep', 5900], ['dreaming', 7300]])
   await scene('key while '+stage, ['keyWake', 'napping'], async () => { await nap(ms); await key(); await pass(300); await key() })
 const press = (x, y) => at('down', x, y), release = async (x, y) => { await at('up', x, y); await at('tap', x, y) }
-await scene('own tail', ['chase', 'groom'], async () => { for (const kind of ['tap', 'doubletap', 'tap']) { await (dog ? at(kind, 32, 30) : at(kind, 27, 33)); await pass(150) } await pass(dog ? 2200 : 1700) })
+await scene('own tail', ['chase', 'groom'], async () => { for (const kind of ['tap', 'doubletap', 'tap']) { await (dog ? at(kind, 32, 30) : pet === 'owl' ? at(kind, 26, 32) : at(kind, 27, 33)); await pass(150) } await pass(dog ? 2200 : 1700) })
 await scene('belly', ['belly', 'hug', 'laze', 'upright'], async () => { await press(19, 22); await pass(11500); await release(19, 22) })
 const all = 'ponder chase belly hug laze upright stand extend rouse shake nest nod groom dream lean peek trust flinch cheek back tail startle return search pass hesitate spring caught miss brake lift grip brace soft firm keyWake keys pause begin wait noted done triumph lick farewell curious playful nuzzle sniff knead delighted'.split(' ')
-assert.deepEqual(all.filter(name => !done.has(name)), dog ? ['grip'] : []) // a dog never climbs
+assert.deepEqual(all.filter(name => !done.has(name)), dog || pet === 'owl' ? ['grip'] : []) // neither ever climbs
 assert.deepEqual([l.errors, l.noise], [[], []])
 await l.browser.close()
 console.log('PASS', pet, done.size, 'actions', JSON.stringify(Object.fromEntries(done)))

@@ -153,6 +153,19 @@ try {
   await select('小蜥蜴'); assert.equal(await third.page.inputValue('#nickname'), '阿绿')
   assert.equal(await third.page.locator('canvas.cat3d').count(), 1); assert.equal(await third.page.locator('[data-absent]').count(), 0)
   await third.page.close(); console.log('lizard OK')
+  // So does the owl, which has no collar.
+  const night = await open({ data: { ...third.state.data, pet: 'cat' } }), take = name => night.page.getByRole('button', { name, exact: true }).click(), pressed = () => night.page.locator('.card[aria-pressed=true]').allTextContents()
+  await take('小猫头鹰'); assert.equal(await night.page.inputValue('#nickname'), ''); assert.deepEqual(await pressed(), ['角鸮', '长耳羽', '双圆脸', '水滴'])
+  await night.page.screenshot({ path: resolve(root, 'dist/cat3d/wardrobe-owl.png') })
+  await take('仓鸮'); assert.deepEqual(await pressed(), ['仓鸮', '没有', '圆脸', '小点'])
+  for (const part of ['短耳羽', '月牙', '羽毛颜色 #6f86ad', '肚皮颜色 #eef1f5', '斑纹颜色 #3f527c', '眼睛颜色 #77c6ff', '喙和脚的颜色 #d9694f']) await take(part)
+  await night.page.waitForTimeout(150); assert.equal(await night.page.locator('canvas.still').count(), 12); assert.deepEqual(await pressed(), ['短耳羽', '圆脸', '月牙'])
+  await night.page.fill('#nickname', '咕咕'); await night.page.locator('[type=submit]').click(); await night.page.waitForTimeout(300)
+  assert.deepEqual(['pet', 'owlName', 'owlEars', 'owlFace', 'owlPattern', 'owlFeather', 'owlBelly', 'owlMark', 'owlIris', 'owlBeak', 'lizardName', 'dogName'].map(key => night.state.data[key]), ['owl', '咕咕', 'tufts', 'round', 'bars', '#6f86ad', '#eef1f5', '#3f527c', '#77c6ff', '#d9694f', '阿绿', '豆豆'])
+  for (let i = 0; i < 12; i++) { await take('随机搭配'); assert([3, 4].includes((await pressed()).length)) }
+  await take('小蜥蜴'); assert.equal(await night.page.inputValue('#nickname'), '阿绿'); await take('小猫头鹰'); assert.equal(await night.page.inputValue('#nickname'), '咕咕')
+  assert.equal(await night.page.locator('canvas.cat3d').count(), 1); assert.equal(await night.page.locator('[data-absent]').count(), 0)
+  await night.page.close(); console.log('owl OK')
 
   // The graphics process restarts: the cat comes back in the coat of the draft, and new pictures can be drawn.
   const reset = await open()
@@ -202,13 +215,13 @@ try {
   console.log('view OK', await host.evaluate(() => window.size))
   await host.screenshot({ path: resolve(root, 'dist/cat3d/wardrobe-view.png') }); await host.close()
 
-  for (const locale of Object.keys(locales)) for (const [width, height, pet] of [[656, 620, 'cat'], [320, 900, 'cat'], [656, 620, 'dog'], [320, 900, 'dog'], [656, 620, 'fish'], [320, 900, 'fish'], [656, 620, 'lizard'], [320, 900, 'lizard']]) {
+  for (const locale of Object.keys(locales)) for (const [width, height, pet] of [[656, 620, 'cat'], [320, 900, 'cat'], [656, 620, 'dog'], [320, 900, 'dog'], [656, 620, 'fish'], [320, 900, 'fish'], [656, 620, 'lizard'], [320, 900, 'lizard'], [656, 620, 'owl'], [320, 900, 'owl']]) {
     const { page } = await open({ locale, width, height, data: { pet } })
     assert.equal(await page.locator('h1').textContent(), locales[locale].ui.pageTitle)
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), locale+' overflows')
     const cut = await page.evaluate(() => [...document.querySelectorAll('.card > span:last-child, .studio-page h2')].filter(e => e.scrollWidth > e.clientWidth).map(e => e.textContent))
     if (cut.length) console.log(locale, width, pet, 'shortened:', cut.join(' | '))
-    if (locale === 'de') await page.screenshot({ path: resolve(root, `dist/cat3d/wardrobe-de-${pet}-${width}.png`) })
+    if (locale === 'de' || locale === 'zh-CN' && pet === 'owl') await page.screenshot({ path: resolve(root, `dist/cat3d/wardrobe-${locale}-${pet}-${width}.png`) })
     await page.close()
   }
   assert.deepEqual(errors, [])

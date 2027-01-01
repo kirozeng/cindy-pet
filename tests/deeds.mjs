@@ -1,4 +1,4 @@
-// Shared bench of dogs.mjs and lizards.mjs: every deed of a pet at 60 Hz on a canvas of the chat's size. Nothing may pop for a
+// Shared bench of dogs.mjs, lizards.mjs and owls.mjs: every deed of a pet at 60 Hz on a canvas of the chat's size. Nothing may pop for a
 // single frame, leave the picture, or fail to settle.
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -6,7 +6,7 @@ import { chromium } from 'playwright-core'
 import { clock } from './clock.mjs'
 
 const only = process.argv.slice(2).map(Number), browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' })
-const page = await browser.newPage({ viewport: { width: 700, height: 900 }, deviceScaleFactor: 2, reducedMotion: 'no-preference' }), errors = []
+export const page = await browser.newPage({ viewport: { width: 700, height: 900 }, deviceScaleFactor: 2, reducedMotion: 'no-preference' }), errors = []
 page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
 await page.addInitScript(clock)
 await page.goto(pathToFileURL(resolve(import.meta.dirname, '../dist/cat3d/pets.html')).href)
