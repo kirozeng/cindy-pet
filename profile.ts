@@ -1,6 +1,6 @@
 export const patterns = ['solid', 'tabby', 'bib', 'calico'] as const
 export const collars = ['none', 'bell', 'bow', 'scarf'] as const
-export const pets = ['cat', 'dog', 'fish', 'lizard', 'owl', 'turtle', 'sheep', 'duck'] as const
+export const pets = ['cat', 'dog', 'fish', 'lizard', 'owl', 'turtle', 'sheep', 'duck', 'pony'] as const
 /** What a dog is put together from. */
 export const dogEars = ['hanging', 'long', 'short', 'woolly', 'button', 'small', 'tall', 'round'] as const
 export const dogTails = ['short', 'thin', 'curl', 'pompon', 'plume'] as const
@@ -59,6 +59,14 @@ export const duckPatterns = ['plain', 'belly', 'cap', 'ring'] as const
 export const duckFeathers = ['#ffd451', '#fbf5ea', '#8cc4ea', '#f3e3c4', '#f7b3b8', '#b98d68', '#9aa5b8']
 export const duckMarks = ['#f6b32c', '#f1dfbe', '#3d5f96', '#1f7f62', '#8a5a3c', '#dd6f7f', '#31405f']
 export const duckBeaks = ['#f5832f', '#f3b13a', '#f6a548', '#e8694a', '#f2a7a0', '#8a8f9d', '#4a4650']
+/** What a pony is put together from. With a horn it is a unicorn, with stripes a zebra. */
+export const ponyHorns = ['none', 'horn'] as const
+export const ponyManes = ['long', 'short', 'curly'] as const
+export const ponyTails = ['straight', 'curly'] as const
+export const ponyPatterns = ['plain', 'star', 'socks', 'spots', 'stripes'] as const
+export const ponyCoats = ['#cd8a53', '#fbf4f1', '#9a5b3c', '#a9aeb9', '#3b3842', '#f9d9d3', '#f3d9a4']
+/** For mane and tail, and for their ends. */
+export const ponyHairs = ['#f1b973', '#f5a9c4', '#a99be8', '#8fd8cf', '#8fb2ee', '#f7f3ee', '#37323b']
 /** The fields of the cat are the ones it has always had. The others keep their own next to them. */
 export type Profile = {
   nickname: string
@@ -147,6 +155,17 @@ export type Profile = {
   duckMark: string
   /** Bill and feet. */
   duckBeak: string
+  ponyName: string
+  ponyHorn: typeof ponyHorns[number]
+  ponyMane: typeof ponyManes[number]
+  ponyTail: typeof ponyTails[number]
+  ponyPattern: typeof ponyPatterns[number]
+  ponyCoat: string
+  /** Mane and tail. */
+  ponyHair: string
+  /** The ends of mane and tail. */
+  ponyTip: string
+  ponyCollar: typeof collars[number]
 }
 /** What a coat of the cat is made of. */
 export type CatCoat = Pick<Profile, 'fur' | 'eyes' | 'pattern' | 'collar'>
@@ -212,13 +231,23 @@ export const duckKinds = {
   peach: plumage('tuft', 'small', 'round', 'belly', '#f7b3b8', '#dd6f7f', '#f08a3e'),
   grape: plumage('none', 'wide', 'calm', 'cap', '#ece2f5', '#7a62ad', '#f3b13a'),
 }
+/** Ponies, unicorns and a zebra, each a whole set. */
+export const ponyKinds = {
+  pony: { ponyHorn: 'none', ponyMane: 'long', ponyTail: 'straight', ponyPattern: 'plain', ponyCoat: ponyCoats[0], ponyHair: ponyHairs[0], ponyTip: ponyHairs[0] },
+  unicorn: { ponyHorn: 'horn', ponyMane: 'long', ponyTail: 'curly', ponyPattern: 'plain', ponyCoat: ponyCoats[1], ponyHair: ponyHairs[1], ponyTip: ponyHairs[2] },
+  zebra: { ponyHorn: 'none', ponyMane: 'short', ponyTail: 'straight', ponyPattern: 'stripes', ponyCoat: ponyCoats[1], ponyHair: ponyHairs[6], ponyTip: ponyHairs[6] },
+  chestnut: { ponyHorn: 'none', ponyMane: 'short', ponyTail: 'straight', ponyPattern: 'socks', ponyCoat: ponyCoats[2], ponyHair: ponyHairs[6], ponyTip: ponyHairs[6] },
+  mint: { ponyHorn: 'horn', ponyMane: 'curly', ponyTail: 'curly', ponyPattern: 'plain', ponyCoat: ponyCoats[1], ponyHair: ponyHairs[3], ponyTip: ponyHairs[4] },
+  dapple: { ponyHorn: 'none', ponyMane: 'curly', ponyTail: 'curly', ponyPattern: 'spots', ponyCoat: ponyCoats[3], ponyHair: ponyHairs[5], ponyTip: ponyHairs[5] },
+} satisfies Record<string, Partial<Profile>>
 export const initial: Profile = { ...presets[0], nickname: '', pet: 'cat', dogName: '', dogEars: 'hanging', dogTail: 'short', dogHair: 'none', dogPattern: 'patch', dogFur: dogFurs[0], dogAccent: dogAccents[0], dogCollar: 'none',
   fishName: '', fishBody: 'round', fishEyes: 'big', fishTail: 'skirt', fishFin: 'small', fishExtra: 'none', fishPattern: 'belly', fishColor: '#ee7a35', fishAccent: '#ffe3bd', fishTrim: '#ffd9a6',
   lizardName: '', ...lizardKinds.chameleon, lizardCollar: 'none',
   owlName: '', ...owlKinds.horned,
   turtleName: '', ...turtleKinds.pond, turtleCollar: 'none',
   sheepName: '', ...sheepKinds.cream, sheepCollar: 'none',
-  duckName: '', ...duckKinds.duckling }
+  duckName: '', ...duckKinds.duckling,
+  ponyName: '', ...ponyKinds.pony, ponyCollar: 'none' }
 
 /** 宿主原生设置可以单独修改每个字段，逐项校验后再绘制。 */
 export function profile(raw: unknown): Profile {
@@ -299,6 +328,15 @@ export function profile(raw: unknown): Profile {
     duckFeather: color(data.duckFeather, initial.duckFeather),
     duckMark: color(data.duckMark, initial.duckMark),
     duckBeak: color(data.duckBeak, initial.duckBeak),
+    ponyName: name(data.ponyName),
+    ponyHorn: one(ponyHorns, data.ponyHorn, initial.ponyHorn),
+    ponyMane: one(ponyManes, data.ponyMane, initial.ponyMane),
+    ponyTail: one(ponyTails, data.ponyTail, initial.ponyTail),
+    ponyPattern: one(ponyPatterns, data.ponyPattern, initial.ponyPattern),
+    ponyCoat: color(data.ponyCoat, initial.ponyCoat),
+    ponyHair: color(data.ponyHair, initial.ponyHair),
+    ponyTip: color(data.ponyTip, initial.ponyTip),
+    ponyCollar: one(collars, data.ponyCollar, initial.ponyCollar),
   }
 }
 /** Where each pet keeps its name and its collar. A fish has no neck to put one on, and those of an owl and a duck are under the chin. */
@@ -307,7 +345,8 @@ const fields = { cat: { name: 'nickname', collar: 'collar' }, dog: { name: 'dogN
   owl: { name: 'owlName', collar: null },
   turtle: { name: 'turtleName', collar: 'turtleCollar' },
   sheep: { name: 'sheepName', collar: 'sheepCollar' },
-  duck: { name: 'duckName', collar: null } } as const
+  duck: { name: 'duckName', collar: null },
+  pony: { name: 'ponyName', collar: 'ponyCollar' } } as const
 export const fieldsOf = (pet: Profile['pet']) => fields[pet]
 /** What the pet of a profile wears around its neck. */
 export function collarOf(pet: Profile) { const { collar } = fieldsOf(pet.pet); return collar ? pet[collar] : 'none' }

@@ -130,7 +130,7 @@ const FUR = 0, EAR = 2, LEG = 3, BRUSH = 4, RED = 5, SCARF = 7, BOW = 8, CLAPPER
 export const SKULL = 1, BELL = 9, PAD = 12, TONGUE = 13
 
 // Closed shapes that only ever get moved around: position and normal per vertex.
-type Shell = { data: Float32Array, rows: number, columns: number }
+export type Shell = { data: Float32Array, rows: number, columns: number }
 export function shell(rows: number, columns: number, bend = (p: V3) => p): Shell {
   const point = (row: number, column: number) => {
     const a = column / columns * Math.PI * 2, b = row / rows * Math.PI
@@ -173,6 +173,17 @@ export type Limbs = (c: Float64Array, root: Root, tools: {
 /** Puts a shell around the trunk, whose hips, back and chest are where the pose, the gestures and the turn have taken them. */
 export type Case = (body: { hip: V3, mid: V3, chest: V3, mesh: Float32Array, verts: number, stride: number,
   stamp(form: Shell, at: V3, ax: V3, ay: V3, az: V3, mat: number, detail?: number): void }) => void
+/** Hair that hangs from the head, whose middle is `at` and whose `axes` carry it. It is drawn with `hose`, and `free` moves a point
+ *  until it is so far out of head, body and ledge. Tells how much it still moves. */
+export type Hair = (head: { at: V3, axes: V3[] }, dt: number, tools: {
+  hose(points: number[][], rings: number, sides: number, mat: number, up: V3, detail?: number, flat?: number): unknown
+  free(p: V3, off: number, way: V3): V3
+  /** The way a lock takes that would go `way`: along the back while the head is down there. */
+  along(way: V3): V3
+  /** How much it does, 0 to 1. */
+  over: number
+  /** Large enough on the page that a corner would show. */
+  fine: boolean }) => number
 /** Everything one kind of pet does not share with another. */
 export type Animal = {
   look(profile: Profile, dark: boolean): Look
@@ -262,6 +273,12 @@ export type Animal = {
   even?: boolean
   /** Without pads under its feet. */
   hoofs?: boolean
+  /** Another form for a foot than a ball. */
+  sole?: Shell
+  /** Markings on its body keep their size, as on a stout one, but along its middle. */
+  measured?: boolean
+  /** A mane. One of these for every rig, as it has a swing of its own. */
+  hair?(): Hair
   /** Where a collar goes round the neck, if not at the shoulders: the middle of the ring, and where what hangs on it is. */
   collared?(body: { hip: V3, mid: V3, chest: V3, neck: V3, head: V3, front: V3, floor: number }): { at: V3, along: V3, knot: V3 }
   /** A hard shell around the trunk. It is drawn last, and what it covers can be shaded first. */
@@ -391,6 +408,8 @@ export function createRig(animal: Animal, mesh = new Float32Array(MAX_VERTS * ST
   let verts = 0, grids: number[][] = [], shape = '', indices = new Uint16Array(0)
   let links: V3[] = [], spins: V3[] = [], long = 0
   let fine = false, globe = globes[0]
+  const hair = animal.hair?.()
+  let over = 0
   let fold = { x: 1, v: 0 }, was: { yaw: number, y: number, roll: number } | null = null
   const nod = { x: 0, v: 0 }, lean = { x: 0, v: 0 }
   let stood: [yaw: number, pitch: number, roll: number, y: number] | null = null
@@ -406,7 +425,7 @@ export function createRig(animal: Animal, mesh = new Float32Array(MAX_VERTS * ST
   // `roots` it widens and meets that without an edge, as if cast in one piece.
   function hose(points: number[][], rings: number, sides: number, mat: number, up: V3, detail = 0, flat = 1, caps = dome, roots: [trunk: Trunk, soft: number][] = []) {
     const course: number[][] = []
-    const path = extend(points), spans = points.length - 1, around = circle(sides)
+    const path = extend(points), spans = points.length - 1, around = circle(sides), measured = animal.measured && mat === FUR
     // A body wider than it is long: from ring to ring it turns no further than they can without cutting through each other.
     const stout = animal.stout && mat === FUR
     let last: V3 | null = null, lastAt: V3 = [0, 0, 0], run = 0, belly: V3 = [0, 0, 0]
@@ -432,8 +451,8 @@ export function createRig(animal: Animal, mesh = new Float32Array(MAX_VERTS * ST
       if (past <= 0) course.push(p)
       // Markings on a body that is mostly rump keep their size: there the way along the belly is measured, from the hips up and, below 0, down over the round.
       let along = t
-      if (stout) {
-        const front = add(xyz(p), up, -r)
+      if (stout || measured) {
+        const front = stout ? add(xyz(p), up, -r) : xyz(p)
         if (i > 0 && past <= 0) run += size(add(front, belly, -1))
         belly = front; along = i < 0 ? -Math.asin(sin)*r : run
       }
@@ -478,7 +497,7 @@ export function createRig(animal: Animal, mesh = new Float32Array(MAX_VERTS * ST
     const tip = Math.min(1.25, Math.max(0, lift) * .035 + pads * 1.1), c = Math.cos(tip), s = Math.sin(tip)
     const to = facing(yaw), side = to(1, 0, 0), top = to(0, c, -s), toe = to(0, s, c), at = add(p, to(0, .6, 1.6))
     const axes = [scale(side, 5.7*animal.paw), scale(top, 4.7), scale(toe, 6.7*animal.paw)] as const, trunk = rounded(at, [...axes])
-    stamp(globe, at, ...axes, LEG, 1, along)
+    stamp(animal.sole ?? globe, at, ...axes, LEG, 1, along)
     if (pads <= .02 || animal.hoofs) return trunk
     const k = Math.min(1, pads * 1.4), sole = add(at, top, -3.6)
     for (const [x, z, r] of [[0,-1.1,2.5], [-2.9,2.9,1.15], [0,3.9,1.2], [2.9,2.9,1.15]])
@@ -707,7 +726,9 @@ export function createRig(animal: Animal, mesh = new Float32Array(MAX_VERTS * ST
       // The elbow gives whatever length the shoulder–paw distance leaves over.
       const slack = Math.sqrt(Math.max(0, 25*25 - size(add(a, b, -1))**2)) * .30
       const [ex, ey, ez] = animal.elbow ?? [.55, -.12, -.75], elbow = add(mix(a, b, .5), body(m*ex, ey, ez), slack)
-      hose([[b[0], b[1]+heel, b[2], animal.hand?.[1] ?? animal.shank ?? 5.1], [...elbow, c[fs+3]*.74], [...a, c[fs+3]]], fine ? 22 : 14, fine ? 20 : 12, LEG, front, 0, 1, sole,
+      // A leg that may point straight ahead has its front on top then.
+      const shin = animal.sole ? cross(body(1, 0, 0), unit(add(elbow, b, -1))) : front
+      hose([[b[0], b[1]+heel, b[2], animal.hand?.[1] ?? animal.shank ?? 5.1], [...elbow, c[fs+3]*.74], [...a, c[fs+3]]], fine ? 22 : 14, fine ? 20 : 12, LEG, shin, 0, 1, sole,
         [[paw(b, turned, extra.pads[side], c[fp+1]-2.6, .1), ankle], ...thigh])
 
       const hj = HJ+side*4, hk = HK+side*4, hp = HP+side*3, planted = follow(root.feet[2+side], root.hip, .36)
@@ -748,10 +769,20 @@ export function createRig(animal: Animal, mesh = new Float32Array(MAX_VERTS * ST
       spike(shell, onHead(at), onHead(add(at, out, puffs ? 1 + .4*puff : 1)), r*(animal.size ?? 1), axes[0], mat)
     }
     let swung = 0
+    if (hair) {
+      // With the head down by the chest it lies on the back. Without that it would go through the body and hang out below.
+      over += (smooth(27, 13, skullAt[1]-chest[1])*smooth(.4, .7, axes[1][1]) - over)*(dt > 0 ? 1-Math.exp(-dt/.03) : 1)
+      const astern = unit(add(unit(add(xyz(hip), xyz(chest), -1)), [0, -.35, 0])), abeam = unit(cross(astern, [0, 1, 0]))
+      swung = hair({ at: skullAt, axes }, dt, { hose, fine, over, along: way => over ? unit(mix(way, add(astern, abeam, 1.6*dot(way, abeam)), over)) : way, free(p, off, way) {
+        if (skullIs) p = clear(p, off, skullIs, way)
+        p = clear(p, off, trunk, over ? add(way, [0, 1, 0], over*3) : way)
+        return [p[0], Math.max(p[1], ground + off), p[2]]
+      } })
+    }
     if (animal.ear.path) {
       // From the side an ear opens outwards. Edge on, the pair would look like horns.
       const { path, root: [rx, ry], flat, open: [ahead, aside], folded, both, trails, firm = 0 } = animal.ear, open = (ahead + (aside-ahead) * smooth(.42, .94, Math.abs(Math.sin(head.yaw)))) * DEG
-      swung = folded ? flop(head.yaw, skullAt[1], roll, dt) : 0
+      if (folded) swung = Math.max(swung, flop(head.yaw, skullAt[1], roll, dt))
       for (const [side, m] of [[0, -1], [1, 1]]) {
         const out = head.ears[side*2], back = head.ears[side*2+1], co = Math.cos(out), so = Math.sin(out), first = verts
         const folds = folded && (both || !side), ear = folds ? path.map((p, i) => p.map((v, k) => v + (folded[i][k]-v)*fold.x) as P4) : path

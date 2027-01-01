@@ -4,8 +4,8 @@ import * as p from '../profile.ts'
 
 const before = (window as unknown as { before: { side: Side } }).before.side
 const $ = (id: string) => document.getElementById(id)!
-// The released build has no owl, turtle, sheep or duck yet.
-type Kind = Exclude<p.Profile['pet'], 'owl' | 'turtle' | 'sheep' | 'duck'>
+// The released build has no owl, turtle, sheep, duck or pony yet.
+type Kind = Exclude<p.Profile['pet'], 'owl' | 'turtle' | 'sheep' | 'duck' | 'pony'>
 type Card = { more: Partial<p.Profile> & { pet: Kind }, deed: Deed }
 const names: Record<Kind, string> = { cat: '小猫', dog: '小狗', fish: '小鱼', lizard: '蜥蜴' }
 
