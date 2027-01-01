@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN" data-page="light" data-size="pair">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Cindy Pet 新旧对比</title>
+<style>
+:root{--page:#f6f5f2;--card:#fff;--line:#deddd8;--text:#26252b;--soft:#6b6972;--ledge:#ebeae6;color-scheme:light}
+:root[data-page=dark]{--page:#1b1c22;--card:#24252c;--line:#3b3c46;--text:#ecebef;--soft:#a5a3ae;--ledge:#2c2d35;color-scheme:dark}
+:root[data-page=cream]{--card:#f6e8dc;--ledge:#eedccd;--line:#dfcbb9}
+:root[data-page=blue]{--card:#91c5e3;--ledge:#83b8d7;--line:#73a8c7}
+:root[data-page=red]{--card:#d23c3c;--ledge:#c23434;--line:#ab2b2b}
+:root[data-page=black]{--card:#000;--ledge:#101012;--line:#26262a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--page);color:var(--text);font:15px/1.5 -apple-system,"PingFang SC",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:960px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 12px calc(150px + env(safe-area-inset-bottom))}
+h1{font-size:20px;font-weight:600;margin:0 4px}
+main>p{margin:4px 4px 14px;color:var(--soft);font-size:13px}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:14px 12px}
+article{container-type:inline-size}
+article header{display:flex;align-items:center;justify-content:space-between;padding:0 4px;height:44px}
+b{font-weight:600}
+.pair{--size:26cqw;--floor:calc(var(--size)*.46);display:flex;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.pet{position:relative;flex:1;min-width:0;height:calc(var(--size)*1.95);touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;background:linear-gradient(var(--card) calc(100% - var(--floor)),var(--line) 0 calc(100% - var(--floor) + 1px),var(--ledge) 0)}
+.pet+.pet{border-left:1px solid var(--line)}
+.pet i{position:absolute;z-index:1;left:8px;top:8px;padding:0 8px;border-radius:9px;background:#5a5963d9;color:#fff;font-size:11px;line-height:18px;font-style:normal;pointer-events:none}
+.winter-mascot{position:absolute;left:50%;pointer-events:none;width:var(--size);height:calc(var(--size)*37/38);margin-left:calc(var(--size)*-.5);bottom:var(--floor)}
+.cat3d{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+[data-size=big] .pair{--size:52cqw;flex-direction:column}
+[data-size=big] .pet{flex:none;height:calc(var(--size)*1.75)}
+[data-size=big] .pet+.pet{border-left:0;border-top:1px solid var(--line)}
+[data-size=chat] .pair{--size:38px;--floor:44px}
+[data-size=chat] .pet{height:124px}
+button{font:inherit;font-size:14px;color:var(--text);background:none;border:0;border-radius:10px;min-height:40px;padding:0 10px;cursor:pointer;white-space:nowrap}
+header button{background:var(--card);border:1px solid var(--line);min-height:34px;color:var(--text)}
+header button::after{content:' ›';color:var(--soft)}
+:root:not([data-page=light],[data-page=dark]) header button{background:#fff;border-color:#deddd8}
+nav{position:fixed;z-index:2;left:0;right:0;bottom:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--page) 88%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top:1px solid #8883}
+nav>div{display:flex;justify-content:space-between;align-items:center;max-width:560px;margin:0 auto}
+nav span{display:flex}
+nav button{color:var(--soft);padding:0 9px}
+nav button[aria-pressed=true]{color:var(--text);font-weight:600;background:#8882}
+#more{color:var(--page);background:var(--text);font-weight:600;padding:0 14px}
+#page button{padding:0;width:32px;display:grid;place-items:center;background:none}
+#page button::before{content:'';width:20px;height:20px;border-radius:50%;background:var(--dot);border:1px solid #8888}
+#page button[aria-pressed=true]::before{outline:2px solid var(--text);outline-offset:2px}
+button:focus-visible{outline:2px solid #5b8def;outline-offset:2px}
+</style>
+</head>
+<body>
+<main><h1>Cindy Pet 新旧对比</h1><p>同一只宠物同时做同一个动作。左右拖动可以转身，点动作名换下一个动作。</p><div id="cards"></div></main>
+<nav>
+<div><span id="only"><button value="all">全部</button><button value="cat">猫</button><button value="dog">狗</button><button value="fish">鱼</button><button value="lizard">蜥蜴</button></span><button id="more">换一批</button></div>
+<div><span id="size"><button value="pair">并排</button><button value="big">放大</button><button value="chat">聊天大小</button></span>
+<span id="page"><button value="light" aria-label="浅色" style="--dot:#fff"></button><button value="dark" aria-label="深色" style="--dot:#24252c"></button><button value="cream" aria-label="奶油色" style="--dot:#f6e8dc"></button><button value="blue" aria-label="蓝色" style="--dot:#91c5e3"></button><button value="red" aria-label="红色" style="--dot:#d23c3c"></button><button value="black" aria-label="黑色" style="--dot:#000"></button></span></div>
+</nav>
+<template id="card"><article><header><b></b><button></button></header><div class="pair"><div class="pet"><i>0.6.0</i></div><div class="pet"><i>0.7.0</i></div></div></article></template>
+<script>
+// Both looks draw the same lots, so that they blink and fidget together. A new row begins every second.
+const lots=()=>{let row=-1,seed=1;return()=>{const now=Math.floor(performance.now()/1000);if(now!==row){row=now;seed=(now*48271+11)%2147483647}return(seed=seed*16807%2147483647)/2147483647}},lotsBefore=lots(),lotsAfter=lots()
+</script>
+<script>__BEFORE__</script>
+<script>__AFTER__</script>
+</body></html>

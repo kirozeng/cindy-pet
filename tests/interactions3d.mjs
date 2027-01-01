@@ -1,6 +1,10 @@
 // The scenes the user takes part in: how each begins, ends by itself, gives way to typing, a drag or a task, and how rarely it may come.
 import assert from 'node:assert/strict'
+import { PNG } from 'pngjs'
 import { lab } from './cat3dLab.mjs'
+
+/** Soft shading rounds the other way here and there when a clock is a few ms off. */
+const alike = (a, b) => { const [x, y] = [a, b].map(shot => PNG.sync.read(shot).data); return x.every((v, i) => Math.abs(v-y[i]) <= 2) }
 
 /** One cat with helpers. `hour` is the time of day it believes in. */
 async function cat({ hour = 15, random = .3, ...cell } = {}) {
@@ -137,13 +141,13 @@ for (const [name, begin] of Object.entries({ // Each scene gives way at once and
     const c = await cat(), shots = []
     await c.at('pointer', 5, 39); await c.pass(500); await c.is('extend')
     if (spot) await c.at('pointer', ...spot)
-    for (const ms of [250, 600, 500, 1600]) { await c.pass(ms); shots.push((await c.page.screenshot()).toString('base64')) }
+    for (const ms of [250, 600, 500, 1600]) { await c.pass(ms); shots.push(await c.page.screenshot()) }
     await c.end(); return shots
   }
   const still = await stretch()
   for (const spot of [[-60, 17], [98, 17], [19, -55]]) {
     const shots = await stretch(spot)
-    assert.deepEqual(shots.map((shot, i) => shot === still[i]), [true, true, true, false], 'the head follows '+spot)
+    assert.deepEqual(shots.map((shot, i) => alike(shot, still[i])), [true, true, true, false], 'the head follows '+spot)
   }
 }
 { // Day and night

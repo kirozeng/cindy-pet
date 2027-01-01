@@ -7,7 +7,7 @@ import { profile } from './profile.ts'
 import { parsePerch } from './perch.ts'
 
 const from = resolve(import.meta.dirname, 'dist/official'), to = resolve(import.meta.dirname, 'dist/trial')
-const version = '0.6.0-trial.1', suffix = { en: ' Trial', 'zh-CN': ' 试用版', ja: ' 試用版', ko: ' 체험판' }
+const version = '0.7.0-trial.1', suffix = { en: ' Trial', 'zh-CN': ' 试用版', ja: ' 試用版', ko: ' 체험판' }
 await rm(to, { recursive: true, force: true })
 await cp(from, to, { recursive: true })
 for (const file of ['LICENSE', 'NOTICE']) await cp(resolve(import.meta.dirname, file), resolve(to, file))

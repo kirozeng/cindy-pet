@@ -7,6 +7,8 @@ import { createRenderer, MAX_VERTS, STRIDE, TILT_Y, TILT_Z } from './gl.ts'
 import { DEG } from './math.ts'
 import { createRig, type Animal } from './rig.ts'
 
+/** How high a fish swims here: far enough from the ledge not to be in its shade. */
+const ABOVE = 60
 // One hidden canvas draws every still picture and hands out copies. Pictures of two kinds of pet are never shown together.
 function createStudio(shader: string) {
   const canvas = document.createElement('canvas'), renderer = createRenderer(canvas, shader), rigs = new Map<Animal, ReturnType<typeof createRig>>(), mesh = new Float32Array(MAX_VERTS*STRIDE)
@@ -16,7 +18,7 @@ function createStudio(shader: string) {
   function shaped(outfit: Outfit) {
     const shape = shapeOf(outfit), known = fishes.get(shape)
     if (known) return known
-    const built = createFish(outfit).build({ beat: .62*paceOf(outfit)*Math.PI*2, yaw: -58*DEG, pitch: 0, roll: 0, x: 0, y: 0 }), kept = { ...built, mesh: built.mesh.slice(0, built.verts*STRIDE) }
+    const built = createFish(outfit).build({ beat: .62*paceOf(outfit)*Math.PI*2, yaw: -58*DEG, pitch: 0, roll: 0, x: 0, y: ABOVE }), kept = { ...built, mesh: built.mesh.slice(0, built.verts*STRIDE) }
     if (fishes.size >= 40) fishes.delete(fishes.keys().next().value!)
     fishes.set(shape, kept)
     return kept
@@ -34,7 +36,7 @@ function createStudio(shader: string) {
       const rig = rigs.get(animal) ?? createRig(animal, mesh)
       rigs.set(animal, rig)
       const head = { yaw: -9*DEG, pitch: 0, roll: 0, ears: [0, 0, 0, 0] }, extra = { collar: collars.indexOf(collarOf(pet)), bell: 0, bow: 0, scarf: 0, pads: [0, 0, 0, 0] }
-      const { verts, indices } = rig.build(animal.poses.sit, root, head, extra, 0, 0)
+      const { verts, indices } = rig.build(animal.poses.sit, root, head, extra, 0, 0, unit > 2)
       renderer.draw(mesh, verts, indices, animal.look(pet, dark), face, w, h, 1, unit, w/2-x*unit, h/2-y*unit, [], [])
       copy(to)
     },
@@ -42,7 +44,7 @@ function createStudio(shader: string) {
     fish(to: HTMLCanvasElement, outfit: Outfit, dark: boolean, [x, y, across, tall]: Frame, spouts: boolean) {
       const { width: w, height: h } = to, unit = Math.min(w/across, h/tall), look = lookOfFish(outfit, dark)
       const { mesh, verts, indices, hole } = shaped(outfit)
-      renderer.draw(mesh, verts, indices, look, faceOf(1), w, h, 1, unit, w/2-x*unit, h/2-y*unit, [],
+      renderer.draw(mesh, verts, indices, look, faceOf(1), w, h, 1, unit, w/2-x*unit, h/2-(y+ABOVE*TILT_Y)*unit, [],
         spouts && outfit.extra === 'spout' ? jets(640, 760, .8, hole[0], hole[1]*TILT_Y - hole[2]*TILT_Z, look.edge.uRimA as number[], dark) ?? [] : [])
       copy(to)
     },

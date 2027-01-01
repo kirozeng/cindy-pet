@@ -28,9 +28,8 @@ export function lookOf(cat: CatCoat, dark: boolean): Look {
       uPattern: cow ? 4 : patterns.indexOf(cat.pattern),
       uEye: rgb(cat.eyes), uPupil: rgb(darkIris ? '#100e14' : '#1c1b21'), uInk: patched ? rgb('#19171e') : near < 2.6 ? rgb(ink(cat.eyes)) : line,
       uNose: rgb(cat.pattern === 'bib' || contrast(cat.fur, '#a75460') >= 3 && !luminous ? '#a75460' : ink(cat.fur)),
-      uEyeRim: near < 1.35 ? .84 : near < 2.6 ? .58 : 0, uGloss: darkIris ? 1 : 0,
-      uShade: luminous ? .70 : .87, uSheen: luminous ? .045 : .02,
+      uEyeRim: near < 1.35 ? .84 : near < 2.6 ? .58 : 0,
     },
-    edge: { ...rims(dark), uLine: blend(fur, line, luminous ? .34 : .52) },
+    edge: rims(dark),
   }
 }

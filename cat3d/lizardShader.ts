@@ -9,7 +9,7 @@ uniform int uPattern; // 0 plain, 1 spots, 2 bands, 3 leopard
 // Where the eyes sit, their size and that of the opening, the tip of the snout, how much the chin takes the belly colour,
 // and how much bigger the head is than the numbers below are written for.
 uniform vec3 uEyeAt; uniform float uBall, uEyeR, uSnout, uChin, uBig, uCasque;
-uniform vec3 uEye, uPupil; uniform float uShade, uSheen, uTongue, uWorry, uFacing;
+uniform vec3 uEye, uPupil; uniform float uTongue, uWorry, uFacing;
 uniform vec3 uTone; // darker, grey, brighter
 // The skin and its markings, after the mood has had its say.
 vec3 SKIN, MARK;
@@ -47,9 +47,9 @@ vec3 face(vec3 p){
     col = uPattern==3 ? rosette(col, d, 1.9) : mix(col, MARK, cover(d));
   } else if(uPattern==2)
     col = mix(col, MARK, cover(abs(fract(p.z/9.+.6)-.5)*9.-2.1)*step(p.z,-1.));
-  // A chameleon's helmet: a paler plate that runs up between its ridges to the peak.
+  // A chameleon's helmet: a paler glow that runs up between its ridges to the peak.
   float up = clamp((p.y/uBig-8.5)/13., 0., 1.);
-  col = mix(col, mix(SKIN, uPal[3], .42), step(1., uCasque)*cover(x-mix(5.6, .6, up)*uBig)*step(8.5*uBig, p.y)*step(p.z, 6.*uBig));
+  col = mix(col, mix(SKIN, uPal[3], .34), step(1., uCasque)*(1.-smoothstep(-2.2, 1.6, x/uBig-mix(5.6, .6, up)))*smoothstep(7.5, 13., p.y/uBig)*(1.-smoothstep(2., 7., p.z/uBig)));
   // The chin, from the mouth down. Behind the corners it carries on level.
   float chin = a<CORNER ? lip+.2 : mix(lip+.2, -6.4*uBig, smoothstep(CORNER, CORNER+.5, a));
   col = mix(col, uPal[1], uChin*cover(p.y-chin));
@@ -102,6 +102,7 @@ vec3 eyes(vec3 col, vec3 p){
     }
     col = mix(col, line, cover(rim-1.05*S));
     col = mix(col, eye, cover(rim));
+    if(rim<0.) painted = true;
   }
   return col;
 }

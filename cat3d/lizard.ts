@@ -12,7 +12,7 @@ import { TAIL as POINTS, pose, shell, type Animal, type PoseName, type Sketch } 
 const FACE = 1, SPIKE = 2
 
 // A cone with a closed root and a soft point.
-const thorn = shell(8, 9, ([x, y, z]) => {
+const thorn = shell(6, 8, ([x, y, z]) => {
   const t = (y + 1) / 2, round = Math.sqrt(Math.max(1e-6, 1 - y*y)), r = Math.min(round*1.7, (1-t)*1.1 + .06*round) / round
   return [x*r, t, z*r]
 })
@@ -38,6 +38,8 @@ function surface(h: Head, p: V3): V3 {
 }
 const skulls = new Map<Head, ReturnType<typeof shell>>()
 const skullOf = (h: Head) => skulls.get(h) ?? skulls.set(h, shell(30, 44, p => surface(h, p))).get(h)!
+/** Where the neck meets it. */
+const roundOf = (h: Head): Animal['round'] => [h.wide*BIG*.94, h.low*BIG*1.05, h.back*BIG, 2.1]
 /** Spikes and bumps that belong to a head. */
 function crownOf(kind: Profile['lizardHead']): NonNullable<Animal['crown']> {
   const h = heads[kind], out: NonNullable<Animal['crown']> = []
@@ -58,7 +60,7 @@ function crownOf(kind: Profile['lizardHead']): NonNullable<Animal['crown']> {
 // see `look` and `eye`. `ball` is the whole eye, `r` its opening.
 const EYE = { at: scale([7.5, 4.2, 6.8], BIG), ball: 7.6*BIG, r: 6.5*BIG }
 let balls: ReturnType<typeof shell>[] | undefined
-const eyeballs = () => balls ??= [-1, 1].map(side => shell(20, 30, p => add([side*EYE.at[0], EYE.at[1], EYE.at[2]], p, EYE.ball)))
+const eyeballs = () => balls ??= [-1, 1].map(side => shell(16, 24, p => add([side*EYE.at[0], EYE.at[1], EYE.at[2]], p, EYE.ball)))
 
 // Poses are written for a cat's build. A lizard is lower and broader: a short thick neck, round belly,
 // and legs that stand out to the sides, feet planted wide.
@@ -168,9 +170,9 @@ function look({ lizardSkin, lizardBelly, lizardMark, lizardIris, lizardPupil, li
       uPal: [skin, belly, marks, spikes, lids, ...['#d83a43', '#d83a43', '#cf4d3c', '#8b67bd', '#e3e6ec', '#6b7280', '#bb98db', '#5a2a38', '#e88a9c'].map(rgb)].flat(),
       uPattern: lizardPatterns.indexOf(lizardPattern),
       uEyeAt: EYE.at, uBall: EYE.ball, uEyeR: EYE.r, uSnout: head.front*BIG, uBig: BIG, uChin: head.chin, uCasque: head.casque,
-      uEye: rgb(lizardIris), uPupil: rgb(lizardPupil), uShade: .83, uSheen: .03,
+      uEye: rgb(lizardIris), uPupil: rgb(lizardPupil),
     },
-    edge: { ...rims(dark), uLine: mix(skin, rgb('#19171e') as V3, .62) },
+    edge: rims(dark),
   }
 }
 
@@ -200,7 +202,7 @@ export function lizardOf({ lizardHead, lizardEyes, lizardBack, lizardTail }: Pro
     look, shader: lizardFs, jaw: true, poses: posesFor(lizardTail), moves: movesOf(lizardHead), climbs: true, arch: .3, size: 1.08, paw: 1, hand: [3.9, 2.8],
     // Lifted, it spreads its legs, rolls up the end of its tail and turns side on, its face less so, eyes on you.
     clings: 1.5, carried: [-64, -30],
-    darts: true, rest: [-62, -24], tones: lizardHead === 'chameleon', mouth: [-8.6, 15.6], lag: 2.4, wiggle: 9, elbow: [1.05, .3, -.3], ridge: ridges[lizardBack],
+    darts: true, rest: [-62, -24], tones: lizardHead === 'chameleon', mouth: [-8.6, 15.6], lag: 2.4, wiggle: 9, elbow: [1.05, .3, -.3], ridge: ridges[lizardBack], round: roundOf(heads[lizardHead]),
     skull: [{ shell: skullOf(heads[lizardHead]), mat: FACE }, ...eyeballs().map(shell => ({ shell, mat: FACE }))],
     // What answers to a touch where a cat has its ears: the top of either eye.
     ear: { hit: (x, y, side, yaw) => Math.hypot(x - side*EYE.at[0]*Math.cos(yaw), y - EYE.at[1]) < 13 && y > 6 },

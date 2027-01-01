@@ -1,10 +1,10 @@
-// A small WebGL2 renderer for one flat-shaded character. Two passes:
+// A small WebGL2 renderer for one figure of soft matte vinyl. Two passes:
 //   1. colour + packed depth into a supersampled target
-//   2. resolve, outer rim from dilated coverage, inner contour from depth steps
+//   2. resolve, outer rim from dilated coverage, shade where one part lies close behind another
 // Everything is drawn in "cat units": the 86 × 84 space of the SVG cat, y up,
 // origin on the ledge. Orthographic, so the head never changes size.
 export const STRIDE = 11 // position 3, normal 3, material-space 3, material, detail
-export const MAX_VERTS = 14000
+export const MAX_VERTS = 16000
 
 type Uniforms = Record<string, number | ArrayLike<number>>
 /** Shader inputs by name: the coat changes when the cat is dressed, the face every frame. */
@@ -27,6 +27,9 @@ export type Face = {
 }
 /** A round-ended stroke next to the cat, a dot when both ends meet. */
 export type Fx = { uSeg: number[], uR: number, uSoft: number, uTint: number[] }
+/** On the ledge under a pet, warm and in two steps: a wide faint one, and a smaller one of `core` times `alpha`. */
+export const shadow = (x: number, half: number, r: number, alpha: number, core: number): Fx[] => ([[1.35, [.20,.11,.05], .7], [.7, [.12,.06,.03], core]] as const)
+  .map(([wide, tint, much]) => ({ uSeg: [x-half, -.5, x+half, -.5], uR: r*wide, uSoft: 4.6, uTint: [...tint, alpha*much] }))
 
 const PITCH = 9 * Math.PI / 180
 export const TILT_Y = Math.cos(PITCH), TILT_Z = Math.sin(PITCH)
@@ -34,37 +37,49 @@ const sceneVs = `#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec3 aUv; layout(location=3) in vec2 aMat;
 uniform vec4 uView;
 const vec2 PITCH = vec2(${TILT_Y}, ${TILT_Z});
-out vec3 vNor; out vec3 vUv; flat out int vMat; out float vDetail; out float vDepth;
+out vec3 vNor; out vec3 vUv; flat out int vMat; out float vDetail; out float vDepth; out float vLow;
 vec3 tilt(vec3 p){ return vec3(p.x, p.y*PITCH.x - p.z*PITCH.y, p.y*PITCH.y + p.z*PITCH.x); }
 void main(){
   vec3 p = tilt(aPos);
-  vNor = tilt(aNor); vUv = aUv; vMat = int(aMat.x+.5); vDetail = aMat.y; vDepth = p.z;
+  vNor = tilt(aNor); vUv = aUv; vMat = int(aMat.x+.5); vDetail = aMat.y; vDepth = p.z; vLow = aPos.y;
   gl_Position = vec4(p.xy*uView.xy + uView.zw, -p.z/220., 1.);
 }`
 
 /** Every scene shader begins with this. */
 export const head = `#version 300 es
 precision highp float; precision highp int;
-in vec3 vNor; in vec3 vUv; flat in int vMat; in float vDetail; in float vDepth;
+in vec3 vNor; in vec3 vUv; flat in int vMat; in float vDetail; in float vDepth; in float vLow;
 layout(location=0) out vec4 oColor; layout(location=1) out vec4 oData;
+uniform float uUnit; // device pixels per cat unit
+bool painted = false; // flat, without light or shade, like an open eye
+float alpha = 1., wet = 0., bare = 1.; // how much shows through, how much it shines, how deep its shade gets
 float cover(float d){ return clamp(.5 - d/max(fwidth(d),1e-4), 0., 1.); }
 `
-/** Cartoon light on `col`, material `m`, normal `n`: one soft-edged shadow step and a faint top plane. */
+/** The light of a studio on `col`, material `m`, normal `n`: no hard shadow, and no highlight that looks wet unless it is. */
 export const light = `
-  float l = dot(n, normalize(vec3(-.42,.78,.52)));
-  float lit = smoothstep(-.20,-.08,l);
-  bool front = m==1 && vUv.z>4.;
-#ifdef FISH
-  if(m==0) lit = mix(lit, 1., .55*smoothstep(-2.,10.,vUv.z)); // hardly any shadow on the face, as on the others
-#endif
-  col *= mix(front ? mix(1.,uShade,.35) : uShade, 1., lit);
-  if(m<5 && !front) col += uSheen*smoothstep(.70,.86,l);
+  if(!painted){
+    float b = dot(col,vec3(.3,.6,.1)), dark = 1.-smoothstep(.06,.34,b), pale = smoothstep(.62,.92,b);
+    float lit = smoothstep(-.95,.36,dot(n, normalize(vec3(-.30,.80,.52)))), edge = pow(1.-clamp(n.z,0.,1.), 1.9);
+    col = mix(col, vec3(b), .5*dark) + dark*vec3(.012,.012,.014); // black vinyl shows its shape
+    float low = smoothstep(.2,-.6,n.y)*.62*(1.-smoothstep(-1.,7.,vLow)); // turned to the ledge and close to it
+    // In the shade a colour gets deeper, not greyer. White has none of its own and gets a little of a rose.
+    vec3 shade = mix(pow(max(col,.001), vec3(.62))*mix(vec3(.80), vec3(.90,.765,.735), pale), vec3(.62,.62,.66), dark);
+    col *= mix(vec3(1.), mix(shade, vec3(1.045), lit), (uUnit<1.8 ? .95 : .8)*bare); // bolder where it is small
+    col *= mix(vec3(1.), mix(pow(max(col,.001), vec3(.4))*.88, vec3(.78), dark), low);
+    col += dark*vec3(.062,.060,.064)*smoothstep(.1,1.,n.y);
+    col += mix(col*vec3(.13,.11,.09), vec3(.15,.15,.165), dark)*edge*smoothstep(-1.1,.1,n.y)*(m==1 && vUv.z>10. ? .6 : 1.);
+    float gloss = max(0.,dot(n,normalize(vec3(-.30,.80,1.5))));
+    col += wet*vec3(1.,.97,.93)*(.07*pow(gloss,10.) + .08*smoothstep(.90,1.,gloss));
+    if(m==12) col += .16*pow(gloss,22.);
+    else if(m>=5 && m!=13) col += .05*pow(gloss,14.);
+    col = mix(min(col,1.), col/max(1., max(col.r, max(col.g,col.b))), .5); // merely cut off where it is too bright, white turns green
+  }
   float far = vDepth;
 `
 /** Colour and depth, packed the way postFs reads them. */
 export const output = `
   float d = clamp(far/240.+.5, 0., 1.)*255.;
-  oColor = vec4(col, 1.);
+  oColor = vec4(clamp(col,0.,1.)*alpha, alpha);
   oData = vec4(floor(d)/255., fract(d), m==1?1.:0., 1.);
 `
 /** The cat's scene shader, with DOG defined the dog's and with FISH the fish's. */
@@ -75,14 +90,14 @@ uniform vec3 uPal[14];
 uniform vec3 uPal[13];
 #endif
 uniform int uPattern;
-uniform vec3 uEye, uPupil, uInk, uNose; uniform float uEyeRim, uGloss, uShade, uSheen, uTongue;
+uniform vec3 uEye, uPupil, uInk, uNose; uniform float uEyeRim, uTongue;
 uniform vec4 uLid[2]; uniform vec4 uIris[2]; uniform float uArc[2];
 #ifdef DOG
 const vec2 EYE = vec2(10.8, 2.0), TILT = vec2(1., 0.);
 // How far each marking reaches, 0 for none.
 uniform vec4 uMark; // blaze, mask, belly, saddle
 uniform vec4 uTrim; // socks, tip of the tail, spots, patch around one eye
-uniform float uWorry; uniform vec3 uIrisRim; // rim of an eye on black fur
+uniform float uWorry, uShade; uniform vec3 uIrisRim; // rim of an eye on black fur
 uniform vec3 uLining; uniform float uFold; // inside of the ears, how far up it shows where they fold
 float bright(vec3 c){ return dot(c, vec3(.3,.6,.1)); }
 // Lines are drawn darker than what they are on, or lighter where that is black.
@@ -212,17 +227,17 @@ vec3 eyes(vec3 col, vec3 p){
       d = max(d, (q.y + .42*q.x*side - mix(12., .74*r.y, uWorry))*.92); // the lid slants down on the outside
 #endif
       if(uEyeRim>.01) col = mix(col, uInk, uEyeRim*cover(d-1.15));
-      vec3 eye = mix(uEye, vec3(1.,.97,.91), uGloss*smoothstep(2.,-8.,q.y)*.6);
+      vec3 eye = uEye;
       vec4 k = uIris[i];
       vec2 pq = (q-k.xy)/k.zw;
       eye = mix(eye, uPupil, cover((length(pq)-1.)*min(k.z,k.w)));
-      if(uGloss>.01) eye = mix(eye, vec3(1.,.98,.94), cover(length(q-vec2(-3.2,3.6))-1.2));
 #ifdef DOG
       bool lost = bright(col)<.25; // on black fur the eye would not show
       eye = mix(uPupil, vec3(1.,.98,.94), cover(length(q-mix(vec2(-.9,1.7), vec2(-side*.7,1.3), uWorry))-1.05)*smoothstep(2.5,3.3,r.y));
       if(lost) col = mix(col, uIrisRim, cover(d-1.25));
 #endif
       col = mix(col, eye, cover(d));
+      if(d<-.2) painted = true;
 #ifdef DOG
       if(uWorry>.01){ // a short brow, up in the middle
         vec2 b = vec2(q.x*side+.6, q.y-lid.y-2.6); float bx = clamp(b.x,-2.3,2.3);
@@ -290,9 +305,17 @@ vec3 fishBody(vec3 p){
   vec2 o = (p.xy-vec2(0.,uMouth.x))/(vec2(4.6,5.)*uFace.z); float hole = (length(o)-1.)*4.*uFace.z;
   return mix(mix(c, c*vec3(.55,.45,.45), cover(hole-1.1)), vec3(.36,.12,.15), cover(hole));
 }
-vec3 fishFin(vec3 p){ return mix(uPal[3], uPal[4], cover(uTip-p.x)); }
+// Ribbed, and light comes through towards the edge.
+vec3 fishFin(vec3 p){
+  vec3 c = mix(uPal[3], uPal[4], cover(uTip-p.x));
+  float thin = smoothstep(.25,1.,p.x)*smoothstep(.04,.30,dot(c,vec3(.3,.6,.1)));
+  c *= 1.-.08*smoothstep(.30,.5,abs(fract(p.y*6.5)-.5))*smoothstep(.08,.4,p.x);
+  alpha = mix(1., .84, smoothstep(.45,1.,p.x)*thin); bare = 1.-.6*thin; wet = .4;
+  return mix(c, 1.-(1.-c)*(1.-c*.25), thin*.6);
+}
 // On the ball of the eye: x and y across it, z out of the head.
 vec3 fishEye(vec3 p, float side){
+  painted = p.z>.24;
   vec2 q = p.xy-uGaze;
   vec3 c = mix(uPal[5], uPal[6], cover(length(q/vec2(.94,1.06))-.56));
   float bow = (uFace.x<0. ? .62 : .34)*uFace.x*(1.-uOpen), lid = mix(-.05-.25*uFace.x, 1.3, uOpen) + bow*p.x*p.x;
@@ -303,11 +326,19 @@ vec3 fishEye(vec3 p, float side){
   if(uOpen<.99 || uFace.y>.01 || uLazy>0.) c = mix(mix(c, uPal[8]*.94, cover(p.y-lid)*(1.-smoothstep(0.,.35,uOpen))), uPal[8]*.30, cover(abs(p.y-lid)-.09));
   return mix(c, uPal[8]*.78, cover(p.z-.24));
 }
+#else
+// Fine creases in the vinyl, once it is large enough to see them. In cat units, along a part and around it.
+float creases(vec3 p){
+  p *= vec3(.48,2.6,1.6); vec3 c = floor(p), f = p-c, h = f*f*(3.-2.*f); float at[8];
+  for(int i=0;i<8;i++) at[i] = fract(sin(dot(c+vec3(i&1, (i>>1)&1, i>>2), vec3(12.9,78.2,37.7)))*4375.5);
+  return mix(mix(mix(at[0],at[1],h.x), mix(at[2],at[3],h.x), h.y), mix(mix(at[4],at[5],h.x), mix(at[6],at[7],h.x), h.y), h.z);
+}
 #endif
 void main(){
   vec3 n = normalize(vNor), col;
   int m = vMat;
 #ifdef FISH
+  if(m==0){ wet = 1.; bare = .8; }
   col = m==0 ? fishBody(vUv) : m==2 ? fishFin(vUv) : m==3 ? fishEye(vUv, vDetail) : uPal[m];
 #else
   if(m==0) col = bodyCoat(vUv, uPal[0]);
@@ -338,6 +369,12 @@ void main(){
     if(uPattern==4) col = uPal[4];
   }
   else { col = uPal[m]; if(m==7 && vDetail>.5) col = mix(col, vec3(.737,.894,.831), cover(abs(abs(vUv.x-.76)-.13)-.045)); }
+  float grain = clamp((uUnit-1.8)/2., 0., 1.);
+  if(grain>0. && (m<5||m==13) && !painted){
+    vec3 p = vUv*(m==0 ? vec3(46.,14.,14.) : m==2 ? vec3(24.,7.,7.) : m==3 ? vDetail>.5 ? vec3(5.7) : vec3(27.,6.,6.) : m==4 ? vec3(60.,5.,5.) : vec3(1.));
+    float g = mix(creases(p), creases(p.yzx), smoothstep(.45,.8,abs(n.x))); // lying across the front, upright at the sides
+    n = normalize(n - vec3(dFdx(g),dFdy(g),0.)*uUnit*grain*.10); col *= 1.+.03*grain*(g-.45);
+  }
 #endif
 ${light}#ifdef DOG
   if(m==12 && uTongue>1.99) col = lick(col, vUv.xy);
@@ -350,45 +387,38 @@ layout(location=0) in vec2 aPos; out vec2 vUv; void main(){ vUv=aPos*.5+.5; gl_P
 const postFs = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 oColor;
-uniform sampler2D uColor, uData; uniform vec2 uTexel; uniform float uRim, uLineWidth, uSs;
-uniform vec3 uRimA, uRimB, uRimC, uLine; uniform vec2 uRimX;
+uniform sampler2D uColor, uData; uniform vec2 uTexel; uniform float uRim, uUnit, uSs; // all three in subsamples, uSs of them side by side in a pixel
+uniform vec3 uRimA, uRimB, uRimC; uniform vec2 uRimX;
 float depth(vec2 p){ vec4 d = texture(uData,p); return d.a<.5 ? -999. : (d.r*255.+d.g)/255.*240.-120.; }
 void main(){
-  vec3 sum = vec3(0.); float a = 0., line = 0.;
+  vec3 sum = vec3(0.); float a = 0., rim = 0.;
   int n = int(uSs);
   for(int j=0;j<n;j++) for(int i=0;i<n;i++){
-    vec2 p = vUv + (vec2(i,j) - .5*(uSs-1.))*uTexel;
-    vec4 c = texture(uColor,p);
-    sum += c.rgb*c.a; a += c.a;
-    if(c.a>.5){
-      // Draw the contour on the farther surface, next to whatever covers it.
-      float here = depth(p), step_ = 0.; vec2 w = uTexel*uLineWidth;
-      step_ = max(step_, depth(p+vec2(w.x,0.))-here); step_ = max(step_, depth(p-vec2(w.x,0.))-here);
-      step_ = max(step_, depth(p+vec2(0.,w.y))-here); step_ = max(step_, depth(p-vec2(0.,w.y))-here);
-      line += smoothstep(5.5,10.5,step_);
-    }
-  }
-  float inv = 1./(uSs*uSs); a *= inv; line *= inv; sum *= inv;
-  sum = mix(sum, uLine*a, line*.85);
-  // Dilate per subsample, so the outer edge is as smooth as the fur's.
-  float grown = a;
-  if(a<.999){
-    grown = 0.;
-    for(int j=0;j<n;j++) for(int i=0;i<n;i++){
-      vec2 p = vUv + (vec2(i,j) - .5*(uSs-1.))*uTexel;
-      float hit = texture(uColor,p).a; vec2 o = vec2(uRim,0.);
+    vec2 p = vUv + (vec2(i,j) - .5*(uSs-1.))*uTexel; vec4 c = texture(uColor,p);
+    sum += c.rgb; a += c.a;
+    // Dilate per subsample, so the outer edge is as smooth as the pet's. By the depth, as fins are not quite opaque.
+    if(texture(uData,p).a<.5){
+      float hit = 0.; vec2 o = vec2(uRim,0.);
       for(int k=0;k<20 && hit<.99;k++){
-        hit = max(hit, max(texture(uColor,p+o*uTexel).a, texture(uColor,p+o*.5*uTexel).a));
+        hit = max(hit, max(texture(uData,p+o*uTexel).a, texture(uData,p+o*.5*uTexel).a));
         o = mat2(.95105652,.30901699,-.30901699,.95105652)*o; // a twentieth of a turn
       }
-      grown += hit;
+      rim += hit;
     }
-    grown = max(a, grown*inv);
+  }
+  float inv = 1./(uSs*uSs); a *= inv; sum *= inv; rim *= inv;
+  // Where one part lies close behind another, light hardly gets in. The larger the picture, the more it takes to be smooth.
+  float here = depth(vUv), near = 0.; int taps = uUnit>6. ? 40 : 14;
+  if(here>-900.) for(int k=0;k<taps;k++){
+    float r = (.25+.75*float(k)/float(taps-1))*7.5*uUnit, t = float(k)*2.39996, step_ = depth(vUv+vec2(cos(t),sin(t))*r*uTexel)-here;
+    near += smoothstep(1.5,7.,step_)*(1.-smoothstep(22.,46.,step_))/float(taps);
+  }
+  if(near>0.){
+    vec3 own = sum/a; float dark = 1.-smoothstep(.06,.34,dot(own,vec3(.3,.6,.1)));
+    sum *= mix(vec3(1.), mix(pow(max(own,.001), vec3(.9))*.72, vec3(.56,.50,.46), dark), near*.8); // deeper, not greyer
   }
   float g = clamp((vUv.x-uRimX.x)/(uRimX.y-uRimX.x),0.,1.);
-  vec3 rim = g<.46 ? mix(uRimA,uRimB,g/.46) : mix(uRimB,uRimC,(g-.46)/.54);
-  float r = grown*(1.-a);
-  oColor = vec4(sum + rim*r, a + r);
+  oColor = vec4(sum + (g<.46 ? mix(uRimA,uRimB,g/.46) : mix(uRimB,uRimC,(g-.46)/.54))*rim, a + rim);
 }`
 
 const fxVs = `#version 300 es
@@ -456,7 +486,7 @@ export function createRenderer(canvas: HTMLCanvasElement, shader: string) {
   })
   post({ uColor: 0, uData: 1 })
   gl.clearColor(0, 0, 0, 0)
-  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
 
   let width = 0, height = 0, ss = 0, bound: Uint16Array | null = null, worn: Look | null = null
   const resize = (w: number, h: number, samples: number) => {
@@ -493,25 +523,25 @@ export function createRenderer(canvas: HTMLCanvasElement, shader: string) {
       const view = { uView: [2 * unit / w, 2 * unit / h, 2 * ox / w - 1, 2 * oy / h - 1] }
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo)
       gl.viewport(0, 0, w * ss, h * ss)
-      gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST)
+      gl.enable(gl.DEPTH_TEST)
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
       gl.bindVertexArray(sceneVao)
       if (indices !== bound) gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, bound = indices, gl.STATIC_DRAW)
       gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, mesh, 0, verts * STRIDE)
       if (look !== worn) { worn = look; scene(look.coat); post(look.edge) }
-      scene(view, face)
+      scene(view, face, { uUnit: unit })
       gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_SHORT, 0)
 
       gl.bindFramebuffer(gl.FRAMEBUFFER, null)
       gl.viewport(0, 0, w, h)
-      gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND)
+      gl.disable(gl.DEPTH_TEST)
       gl.clear(gl.COLOR_BUFFER_BIT)
       gl.bindVertexArray(quadVao)
       const strokes = (list: Fx[]) => { fx(view); for (const stroke of list) { fx(stroke); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4) } }
       strokes(under)
       const rim = Math.max(1.55 * unit, 1.05)
-      post({ uTexel: [1 / (w * ss), 1 / (h * ss)], uSs: ss, uRim: rim * ss, uLineWidth: 1.15 * unit * ss, uRimX: [(ox - 29 * unit) / w, (ox + 39 * unit) / w] })
+      post({ uTexel: [1 / (w * ss), 1 / (h * ss)], uSs: ss, uRim: rim * ss, uUnit: unit * ss, uRimX: [(ox - 29 * unit) / w, (ox + 39 * unit) / w] })
       // The outline costs far more than the pet. Most of the page is empty and needs none.
       gl.enable(gl.SCISSOR_TEST); gl.scissor(...covered(mesh, verts * STRIDE, unit, ox, oy, rim + 2))
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)

@@ -22,6 +22,8 @@ type Fin = {
   sweep?: number
   /** How far the tips sink, how much the edge ripples and how hard it paddles. */
   droop?: number, ripple?: number, paddle?: number
+  /** How thick it is where it grows out of the body, twice as thick as its edge by default. One that lies close to the body stays thin. */
+  stout?: number
   /** Lies flat, like the tail of a whale. */
   flat?: boolean
 }
@@ -83,7 +85,7 @@ const backs: Record<Outfit['fin'], (body: Body) => Fin[]> = {
 function finsOf(outfit: Outfit): Fin[] {
   const b = bodies[outfit.body], half = b.high*b.stem*.72, whale = outfit.body === 'whale'
   return [
-    { ...tails[outfit.tail], root: k => [0, half*(1-2*k), -.87*b.long] },
+    { ...tails[outfit.tail], root: k => [0, half*(1-2*k), -.87*b.long], stout: Math.max(2.6, b.wide*b.stem*.8) },
     ...backs[outfit.fin](b),
     whale ? { root: k => skin(b, -.46-.14*k, .22-.16*k), fan: [-12,-34], long: s => 29*(1 - .30*Math.abs(s-.1)**2), lean: 42, paddle: 1 } : { root: k => skin(b, -.20-.34*k, .20-.05*k), fan: [14,-52], long: round(14.5,.18), lean: 40, paddle: 1.2 },
     ...whale ? [] : [{ root: ridge(b,-1,.24,.02,.28), fan: [-84,-38], long: round(12), lean: 14 } as Fin],
@@ -124,15 +126,15 @@ const marks: Record<Outfit['pattern'], (body: Body) => Marks> = {
 }
 export function lookOfFish(outfit: Outfit, dark: boolean): Look {
   const { color, accent, trim, pattern } = outfit, b = bodies[outfit.body]
-  // The outline and the light are the cat's own.
-  const { fur, coat, edge } = lookOf({ ...initial, fur: color, pattern: 'solid' }, dark), body = rgb(color)
+  // The outline is the cat's own.
+  const { fur, edge } = lookOf({ ...initial, fur: color, pattern: 'solid' }, dark), body = rgb(color)
   // Markings always show: in a shade of their own where both colours are alike.
   const second = contrast(color, accent) < 1.2 ? blend(body, rgb(contrast(color, '#000000') < 3 ? WHITE : DARK), .4) : rgb(accent)
   const fin = blend(blend(body, rgb(WHITE), .10), rgb(trim), contrast(trim, '#000000') < 3 ? 0 : .28), tip = contrast(color, trim) < 1.12 ? blend(body, rgb(WHITE), .45) : rgb(trim)
   const faced = pattern === 'mask' || pattern === 'halves', { uBand = Array(12).fill(0), uBelly = [-NO,0], uMask = [NO,0], uBack = NO, uDot = dots([]) } = marks[pattern](b)
   // Only pale bands have a dark edge.
   if (contrast(accent, DARK) < 5) for (const i of [3, 7, 11]) uBand[i] = 0
-  return { fur, edge, coat: { uLazy: outfit.eyes === 'lazy' ? 1 : 0, uBand, uBelly, uMask, uBack, uDot, uHalf: [b.long, b.high], uPleat: outfit.body === 'whale' && uBelly[0] > -NO ? 1 : 0, uMouth: outfit.body === 'whale' ? [-.36*b.high,14,.016] : [-.27*b.high,2.9,.075], uTip: tails[outfit.tail].tip, uShade: coat.uShade, uSheen: coat.uSheen,
+  return { fur, edge, coat: { uLazy: outfit.eyes === 'lazy' ? 1 : 0, uBand, uBelly, uMask, uBack, uDot, uHalf: [b.long, b.high], uPleat: outfit.body === 'whale' && uBelly[0] > -NO ? 1 : 0, uMouth: outfit.body === 'whale' ? [-.36*b.high,14,.016] : [-.27*b.high,2.9,.075], uTip: tails[outfit.tail].tip,
     uPal: [body, second, rgb(DARK), fin, tip, rgb(WHITE), rgb('#1c1b21'), rgb(DARK), faced ? second : body, blend(body, rgb(WHITE), .5), contrast(color, DARK) > 9 ? blend(body, rgb('#c9764a'), .72) : contrast(color, DARK) > 3.5 ? body.map(v => v*.68) : blend(body, rgb(WHITE), .45)].flat() } }
 }
 
@@ -196,7 +198,7 @@ export function createFish(outfit: Outfit, fine = 1) {
   })
   const fins = finsOf(outfit).map(fin => ({ fin, skin: surface(14, 52, FIN, (u, a) => {
     const s = Math.sign(Math.cos(a))*Math.abs(Math.cos(a))**.8, k = (s+1)/2, [first, last] = fin.fan
-    return { uv: [u, s, 0] as V3, root: fin.root(k), angle: first + (last-first)*k, reach: u*fin.long(s), thick: 1.25*Math.sin(a)*Math.sqrt(Math.max(0, 1 - u**5)),
+    return { uv: [u, s, 0] as V3, root: fin.root(k), angle: first + (last-first)*k, reach: u*fin.long(s), thick: (1.25 + ((fin.stout ?? (fin.paddle ? 1.25 : 2.6)) - 1.25)*(1 - Math.min(1, u/.3))**2)*Math.sin(a)*Math.sqrt(Math.max(0, 1 - u**5)),
       ripple: (fin.ripple ?? 0)*u*u, phase: s*5.2 + u*1.6, bend: (fin.sweep ?? 0)*u, droop: (fin.droop ?? 0)*u*u*(fin.flat ? Math.abs(s) : 1) }
   }) }))
   const spines = outfit.extra === 'spines' ? spinesOf(body).map(({ at, out }) => {
@@ -266,7 +268,7 @@ export function createFish(outfit: Outfit, fine = 1) {
       const lean = ((fin.lean ?? 0) + (paddle ? Math.sin(beat*paddle + (m > 0 ? 0 : 1.1))*13*stroke : 0))*Math.PI/180*m, sl = Math.sin(lean), cl = Math.cos(lean)
       put(skin, p => {
         const angle = p.angle*narrow*Math.PI/180, reach = p.reach*short, sin = Math.sin(angle), rise = Math.abs(sin), [x, y, z] = p.root
-        const thick = p.thick + p.ripple*Math.sin(p.phase - beat*1.15), up = reach*sin*(1 - p.bend), behind = reach*(Math.cos(angle) + p.bend*rise)
+        const thick = p.thick + (fin.lean ? m : 1)*p.ripple*Math.sin(p.phase - beat*1.15), up = reach*sin*(1 - p.bend), behind = reach*(Math.cos(angle) + p.bend*rise)
         if (flat) return [y + up, x + thick - p.droop, z - behind]
         // A paired fin leans away from the middle: a tail around the length of the fish, the others about their root.
         if (paddle) return [x*m + thick + behind*sl, y + up - p.droop, z - behind*cl]

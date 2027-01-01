@@ -4,7 +4,7 @@ import type { NapStage, Reaction } from './reactions.ts'
 import type { Greeting } from './clips.ts'
 import { blink, BLINK_MS, createFish, faceOf, FISH, jets, lookOfFish, paceOf, shapeOf, sizeOf, type Outfit, type Swim } from './fish.ts'
 import { angles, channels, greetingsOf, party, patience, pulses, reactions, recover, reminders, sided, type Channel, type Move } from './fishMoves.ts'
-import { createRenderer, STRIDE, TILT_Y, TILT_Z, type Fx, type Renderer } from './gl.ts'
+import { createRenderer, shadow, STRIDE, TILT_Y, TILT_Z, type Fx, type Renderer } from './gl.ts'
 import { rgb } from './look.ts'
 import { clamp, DEG, smooth, wrap } from './math.ts'
 import type { Stance } from './stances.ts'
@@ -348,7 +348,7 @@ export function createFishStage(el: HTMLElement, wearing: Outfit) {
     return true
   }
 
-  const dot = (x: number, y: number, r: number, color: number[], alpha = 1, x2 = x, soft = 0): Fx => ({ uSeg: [x, y, x2, y], uR: r, uSoft: soft, uTint: [...color, alpha] })
+  const dot = (x: number, y: number, r: number, color: number[], alpha = 1, x2 = x): Fx => ({ uSeg: [x, y, x2, y], uR: r, uSoft: 0, uTint: [...color, alpha] })
   /** However long the tail and high the leap, it stays below the surface and between the edges. */
   function contain(mesh: Float32Array, end: number, hole: number[], air: boolean) {
     // In the hand it may go anywhere, as far as the picture reaches.
@@ -388,7 +388,7 @@ export function createFishStage(el: HTMLElement, wearing: Outfit) {
     if (!air) {
       // Darker and tighter the closer it is to the ground.
       const close = 1 - clamp((swim.y-size.high)/34, 0, 1)
-      under.push(dot(swim.x-9-4*close, -.5, 13+3*close, [0,0,0], .11 + .15*close, swim.x+9+4*close, 4.6))
+      under.push(...shadow(swim.x, 9+4*close, 13+3*close, .09 + .12*close, .4))
     }
     const ring = look.edge.uRimA as number[], water = dark ? [.24,.29,.36] : [.90,.96,1]
     if (spout) fountain(t, hole[0], hole[1]*TILT_Y - hole[2]*TILT_Z, over)

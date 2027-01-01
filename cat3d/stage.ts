@@ -3,7 +3,7 @@
 import { collarOf, collars, initial, type Profile } from '../profile.ts'
 import type { Reaction } from './reactions.ts'
 import { moods, type Beats, type Clip, type Expression, type Greeting, type Mood, type Pulse, type Wave } from './clips.ts'
-import { createRenderer, type Face, type Fx, type Renderer } from './gl.ts'
+import { createRenderer, shadow, type Face, type Fx, type Renderer } from './gl.ts'
 import { rgb } from './look.ts'
 import type { Size } from './party.ts'
 import type { Stance } from './stances.ts'
@@ -316,7 +316,7 @@ export function createStage(el: HTMLElement, animal = feline) {
     const cat = rig.build(out, root, head, {
       collar, bell: charm.x - angle*.4, bow: -Math.abs(charm.x)*.35 + charm.x*.15, scarf: charm.x*1.2 - angle*.5,
       pads: [o[O.padL], o[O.padR], hind, hind], flick: o[O.flick], flickTo: o[O.flickTo], ahead: o[O.ahead], puff: o[O.puff],
-    }, reduced ? 0 : dt, air ? .55 : sleeping ? .35 : 0)
+    }, reduced ? 0 : dt, air ? .55 : sleeping ? .35 : 0, (measured()?.k ?? 1) > 2)
     headBox = { x: cat.head[0], y: cat.head[1] }; tail = cat.tail
     energy = Math.max(energy, cat.energy*.07, expression(t, dt, s, cat.axes))
     paint(t, cat, s, root)
@@ -351,9 +351,13 @@ export function createStage(el: HTMLElement, animal = feline) {
     if (reduced) { value.set(goal); speed.fill(0); return 0 }
     const omega = s.held ? 17 : s.gripping ? 24 : s.falling ? 22 : s.sleeping ? 3.4 : s.name === 'crouch' ? 17 : s.name === 'sit' ? 14 : 13
     const zeta = s.sleeping ? .92 : s.held ? .62 : .56, n = Math.max(1, Math.ceil(dt/.008)), h = dt/n
+    // A tail on its way up leaves with its tip first, on its way down with its root, and so goes around the body and not through it.
+    let climb = 0
+    if (!animal.tail.points) for (let i = TL+4; i < SIZE; i += 3) climb += goal[i]-value[i]
+    climb = clamp(climb/12, -1, 1)*.75
     let energy = 0
     for (let i = 0; i < SIZE; i++) {
-      const w = omega*rate[i], k = w*w, c = 2*zeta*w
+      const w = omega*rate[i]*(climb && i >= TL ? 1 + climb*(Math.floor((i-TL)/3)/3.5 - 1) : 1), k = w*w, c = 2*zeta*w
       let x = value[i], v = speed[i]
       for (let j = 0; j < n; j++) { v += ((goal[i]-x)*k - v*c)*h; x += v*h }
       value[i] = x; speed[i] = v
@@ -435,7 +439,7 @@ export function createStage(el: HTMLElement, animal = feline) {
     const swish = o[O.swish]
     if (swish) {
       for (const [i, k] of [[H,1], [M,.55], [C,-.15], [N,-.25], [HEAD,-.35], [HJ,.9], [HJ+4,.9], [HK,.45], [HK+4,.45]]) out[i] += swish*k
-      for (let i = TL; i < SIZE; i += 3) out[i] += swish
+      out[TL] += swish
     }
     if (animal.paddle && s.air && !reduced) {
       // Each leg against the one beside it, in bouts. On a wall they run in place.
@@ -654,13 +658,22 @@ export function createStage(el: HTMLElement, animal = feline) {
     return energy
   }
 
-  const stroke = (x: number, y: number, r: number, color: number[], alpha = 1, x2 = x, y2 = y, soft = 0): Fx => ({ uSeg: [x, y, x2, y2], uR: r, uSoft: soft, uTint: [...color, alpha] })
+  /** Where the pet is on its page. Reading the layout is only needed again after that was resized. */
+  function measured() {
+    if (!page && canvas) {
+      const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight, k = el.offsetWidth/38 || 1
+      page = { w, h, x: el.offsetLeft+ORIGIN_X*k, y: h-el.offsetTop-el.offsetHeight-lifted(), k }
+    }
+    return page
+  }
+  const stroke = (x: number, y: number, r: number, color: number[], alpha = 1, x2 = x, y2 = y): Fx => ({ uSeg: [x, y, x2, y2], uR: r, uSoft: 0, uTint: [...color, alpha] })
   function paint(t: number, cat: ReturnType<typeof rig.build>, s: State, root: Point) {
-    if (!canvas || !renderer) return
+    const page = measured()
+    if (!page || !renderer) return
     const under: Fx[] = [], over: Fx[] = []
     if (!s.air) {
       const half = s.lying ? 24 : s.sleeping || s.name === 'bow' || s.name === 'peer' ? 15 : 11.5, x = root.x+3
-      under.push(stroke(x-half, -.5, 17, [0,0,0], .30, x+half, -.5, 4.6))
+      under.push(...shadow(x, half, 17, .24, 1.1))
     }
     if (s.gripping) {
       const claws = (look.edge.uRimB as number[]).map(c => c*.9+.1), alpha = css('--scrape')*1.4
@@ -678,11 +691,6 @@ export function createStage(el: HTMLElement, animal = feline) {
     if (thinking && !s.air && !s.lying) {
       for (const [x, y, r, x2] of [[-27,72,1.5,-27], [-32,78,2.6,-32], [-45,88,7,-37]]) over.push(stroke(x, y, r+1.2, outline, 1, x2), stroke(x, y, r, cream, 1, x2))
       for (const x of [-45, -41, -37]) over.push(stroke(x, 88, 1.35, dots))
-    }
-    // Reading the layout is only needed again after the page was resized.
-    if (!page) {
-      const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight, k = el.offsetWidth/38 || 1
-      page = { w, h, x: el.offsetLeft+ORIGIN_X*k, y: h-el.offsetTop-el.offsetHeight-lifted(), k }
     }
     const dpr = window.devicePixelRatio || 1, pixels = (n: number) => Math.max(1, Math.round(n*dpr))
     renderer.draw(cat.mesh, cat.verts, cat.indices, look, face, pixels(page.w), pixels(page.h), dpr, UNIT*dpr*page.k, page.x*dpr, page.y*dpr, under, over)
