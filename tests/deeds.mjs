@@ -1,4 +1,4 @@
-// Shared bench of dogs.mjs, lizards.mjs and owls.mjs: every deed of a pet at 60 Hz on a canvas of the chat's size. Nothing may pop for a
+// Shared bench of dogs.mjs, lizards.mjs, owls.mjs and turtles.mjs: every deed of a pet at 60 Hz on a canvas of the chat's size. Nothing may pop for a
 // single frame, leave the picture, or fail to settle.
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'

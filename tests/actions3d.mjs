@@ -1,9 +1,10 @@
 // Every action of the official chat page, triggered the way the host would. Each must begin, be drawn and end by itself.
-// node tests/actions3d.mjs [dog|lizard|owl]
+// node tests/actions3d.mjs [dog|lizard|owl|turtle]
 import assert from 'node:assert/strict'
 import { lab } from './cat3dLab.mjs'
 
 const pet = process.argv[2] ?? 'cat', dog = pet === 'dog' // its tail stands beside it, where the cat has its back
+const grounded = dog || pet === 'owl' || pet === 'turtle'
 const l = await lab([{ profile: { pet, collar: 'bell', dogCollar: 'bell' } }], { columns: 1, live: true, clock: true }), { pass, page, send, inside } = l
 await inside(0, () => {
   const el = document.querySelector('.winter-mascot'), open = new Map()
@@ -23,6 +24,8 @@ async function scene(title, expected, play) {
   await page.evaluate(() => window.layout(0)); await pass(700)
   await inside(0, () => { window.log.length = 0; Math.random = () => .99 })
   await play(); await pass(3200)
+  // A turtle takes its time: as long as it needs to finish, but no longer, or it gets bored and begins something else.
+  if (pet === 'turtle') for (let i = 0; i < 20 && await inside(0, () => document.querySelector('.winter-mascot').matches('[data-reaction],[data-greeting]')); i++) await pass(150)
   const log = await inside(0, () => window.log), names = log.map(e => e.name === 'reaction' || e.name === 'greeting' ? e.value : e.name)
   for (const name of expected) {
     const entry = log[names.indexOf(name)]
@@ -46,11 +49,11 @@ const drop = async (left, high) => { await at('drag', 19, 17, { left, lift: high
 await scene('above', ['stand'], () => path([35, -10, 700]))
 await scene('below', ['extend'], () => path([5, 39, 700]))
 await scene('cheek', ['cheek', 'flinch'], async () => { for (let i = 0; i < 3; i++) await tap(9, 21) })
-await scene('back', ['back'], () => dog ? tap(27, 21) : pet === 'lizard' ? tap(28, 27) : tap(31, 28))
-await scene('tail', ['tail'], () => dog ? tap(34, 28) : pet === 'owl' ? tap(26, 32) : tap(32, 38))
+await scene('back', ['back'], () => dog ? tap(27, 21) : pet === 'lizard' ? tap(28, 27) : pet === 'turtle' ? tap(28, 21) : tap(31, 28))
+await scene('tail', ['tail'], () => dog ? tap(34, 28) : pet === 'owl' ? tap(26, 32) : pet === 'turtle' ? tap(31, 30) : tap(32, 38))
 await scene('wash', ['groom'], () => tap(10, 34))
 // A lizard has no ears. What answers in their place is the top of its eyes.
-const [ex, ey] = pet === 'lizard' ? [14, 19] : [8, 5] // it lies low and side on: its near eye, well down the box
+const [ex, ey] = pet === 'lizard' ? [14, 19] : pet === 'turtle' ? [8, 17] : [8, 5] // it lies low and side on: its near eye, well down the box. A turtle's crown is as low
 await scene('ear', ['nuzzle', 'petted'], () => tap(ex, ey))
 // Lying low, its eye and face are where a cat's chest is: a lizard is tapped higher up, clear of them.
 const [bx, by] = pet === 'lizard' ? [8, 12] : [18, 22]
@@ -60,7 +63,7 @@ await scene('half a stroke', ['lean', 'peek'], () => path([7, 15, 115], [13, 15,
 await scene('stroke on', ['trust'], () => path([7, 15, 115], [13, 15, 300], [23, 15]))
 await scene('stroke', ['affection'], () => path([6, 14, 80], [11, 14, 80], [18, 14]))
 // Brushing past keeps the cat's fixed ear corners for anything whose ears do not hang, the lizard too.
-await scene('ear hair', ['brushed'], () => pet === 'lizard' ? path([8, 8, 60], [19, 30]) : path([ex, ey, 60], [19, 30]))
+await scene('ear hair', ['brushed'], () => pet === 'lizard' || pet === 'turtle' ? path([8, 8, 60], [19, 30]) : path([ex, ey, 60], [19, 30]))
 await scene('nearby', ['listening'], () => path([48, 12, 500]))
 await scene('rush', ['startle'], () => path([-12, 15], [11, 15]))
 await scene('pass', ['pass'], () => path([-2, 23], [36, 23]))
@@ -74,7 +77,7 @@ await scene('miss', ['spring', 'miss'], () => path(...chase, [19, 4, 270], [-5, 
 await scene('feint', ['spring', 'brake'], () => path(...chase, [19, 4, 120], [-5, 4]))
 await scene('drop low', ['lift', 'held', 'soft', 'landed'], async () => { await lift(); await drop(130, 6) })
 await scene('drop high', ['lift', 'brace', 'falling', 'firm'], async () => { await lift(); await drop(130, 90) })
-await scene('wall', [dog || pet === 'owl' ? 'falling' : 'grip', 'brace'], async () => { await lift(); await inside(0, () => { Math.random = () => 0 }); await drop(130, 90) })
+await scene('wall', [grounded ? 'falling' : 'grip', 'brace'], async () => { await lift(); await inside(0, () => { Math.random = () => 0 }); await drop(130, 90) })
 await scene('typing', ['typing', 'keys', 'pause', 'ponder'], async () => { for (let i = 0; i < 9; i++) { await key(); await pass(90) } await pass(8500) })
 const work = async (ms, end = 'idle') => { await send(0, { kind: 'activity', state: 'running' }); await pass(2000); await page.clock.fastForward(ms); await pass(60); await send(0, { kind: 'activity', state: end }); await pass(1500) }
 await scene('task', ['begin', 'task-start', 'done', 'task-done', 'wake-stretch'], () => work(20_000))
@@ -92,7 +95,7 @@ const press = (x, y) => at('down', x, y), release = async (x, y) => { await at('
 await scene('own tail', ['chase', 'groom'], async () => { for (const kind of ['tap', 'doubletap', 'tap']) { await (dog ? at(kind, 32, 30) : pet === 'owl' ? at(kind, 26, 32) : at(kind, 27, 33)); await pass(150) } await pass(dog ? 2200 : 1700) })
 await scene('belly', ['belly', 'hug', 'laze', 'upright'], async () => { await press(19, 22); await pass(11500); await release(19, 22) })
 const all = 'ponder chase belly hug laze upright stand extend rouse shake nest nod groom dream lean peek trust flinch cheek back tail startle return search pass hesitate spring caught miss brake lift grip brace soft firm keyWake keys pause begin wait noted done triumph lick farewell curious playful nuzzle sniff knead delighted'.split(' ')
-assert.deepEqual(all.filter(name => !done.has(name)), dog || pet === 'owl' ? ['grip'] : []) // neither ever climbs
+assert.deepEqual(all.filter(name => !done.has(name)), grounded ? ['grip'] : []) // none of them ever climbs
 assert.deepEqual([l.errors, l.noise], [[], []])
 await l.browser.close()
 console.log('PASS', pet, done.size, 'actions', JSON.stringify(Object.fromEntries(done)))

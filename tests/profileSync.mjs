@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { dogEars, dogHairs, dogPatterns, dogTails, fishBodies, fishExtras, fishEyes, fishFins, fishPatterns, fishTails, initial, lizardBacks, lizardEyes, lizardHeads, lizardPatterns, lizardTails, owlEars, owlFaces, owlPatterns, presets, profile } from '../profile.ts'
+import { dogEars, dogHairs, dogPatterns, dogTails, fishBodies, fishExtras, fishEyes, fishFins, fishPatterns, fishTails, initial, lizardBacks, lizardEyes, lizardHeads, lizardPatterns, lizardTails, owlEars, owlFaces, owlPatterns, presets, profile, turtleBacks, turtleHeads, turtlePatterns, turtleTails } from '../profile.ts'
 import { canReload, createProfileReader, sameAppearance, sameProfile } from '../profileSync.ts'
 
 test('a rename needs no SVG update, but each visual field does', () => {
@@ -65,17 +65,18 @@ test('background sync only runs for clean drafts, preserving pending saves and r
   }
 })
 
-test('the pet, the dog, the fish, the lizard and the owl', () => {
+test('the pet, the dog, the fish, the lizard, the owl and the turtle', () => {
   assert.deepEqual(profile({}), initial)
   assert.equal(profile({}).pet, 'cat')
-  assert(sameProfile(initial, { ...initial })); for (const [key, value] of [['nickname', 'x'], ['pet', 'dog'], ['dogName', 'x'], ['dogEars', 'round'], ['dogTail', 'curl'], ['dogFur', '#000000'], ['dogCollar', 'bow'], ['pet', 'fish'], ['fishName', 'x'], ['fishBody', 'whale'], ['fishFin', 'none'], ['fishEyes', 'lazy'], ['fishColor', '#000000'], ['pet', 'lizard'], ['lizardName', 'x'], ['lizardHead', 'gecko'], ['lizardPupil', '#000000'], ['pet', 'owl'], ['owlName', 'x'], ['owlEars', 'tufts'], ['owlBeak', '#000000']]) assert(!sameProfile(initial, { ...initial, [key]: value }), key)
-  const odd = profile({ pet: 'bird', dogEars: 'toString', dogTail: 'brush', dogHair: 'fringe', dogPattern: 'plaid', dogFur: 'red', dogAccent: 7, dogCollar: 1, dogName: ' a\nb ', fishBody: 'shark', fishEyes: 'three', fishTail: 7, fishFin: 'toString', fishExtra: 'legs', fishPattern: 'plaid', fishColor: 'blue', fishAccent: null, fishTrim: '#12', fishName: ' c\td ', lizardHead: 'iguana', lizardSkin: 'green', lizardName: ' e\nf ', owlEars: 'round', owlFace: 'heart', owlPattern: 7, owlFeather: 'brown', owlIris: '#12', owlName: ' g\th ' })
-  assert.deepEqual(odd, { ...initial, dogName: 'a b', fishName: 'c d', lizardName: 'e f', owlName: 'g h' })
+  assert(sameProfile(initial, { ...initial })); for (const [key, value] of [['nickname', 'x'], ['pet', 'dog'], ['dogName', 'x'], ['dogEars', 'round'], ['dogTail', 'curl'], ['dogFur', '#000000'], ['dogCollar', 'bow'], ['pet', 'fish'], ['fishName', 'x'], ['fishBody', 'whale'], ['fishFin', 'none'], ['fishEyes', 'lazy'], ['fishColor', '#000000'], ['pet', 'lizard'], ['lizardName', 'x'], ['lizardHead', 'gecko'], ['lizardPupil', '#000000'], ['pet', 'owl'], ['owlName', 'x'], ['owlEars', 'tufts'], ['owlBeak', '#000000'], ['pet', 'turtle'], ['turtleName', 'x'], ['turtleHead', 'horned'], ['turtleRim', '#000000'], ['turtleCollar', 'bow']]) assert(!sameProfile(initial, { ...initial, [key]: value }), key)
+  const odd = profile({ pet: 'bird', dogEars: 'toString', dogTail: 'brush', dogHair: 'fringe', dogPattern: 'plaid', dogFur: 'red', dogAccent: 7, dogCollar: 1, dogName: ' a\nb ', fishBody: 'shark', fishEyes: 'three', fishTail: 7, fishFin: 'toString', fishExtra: 'legs', fishPattern: 'plaid', fishColor: 'blue', fishAccent: null, fishTrim: '#12', fishName: ' c\td ', lizardHead: 'iguana', lizardSkin: 'green', lizardName: ' e\nf ', owlEars: 'round', owlFace: 'heart', owlPattern: 7, owlFeather: 'brown', owlIris: '#12', owlName: ' g\th ', turtleHead: 'square', turtleBack: 'toString', turtleTail: 3, turtlePattern: 'plaid', turtleShell: 'brown', turtleRim: null, turtleCollar: 'rope', turtleName: ' g\th ' })
+  assert.deepEqual(odd, { ...initial, dogName: 'a b', fishName: 'c d', lizardName: 'e f', owlName: 'g h', turtleName: 'g h' })
   const { dogEars: ears, dogTail: tail, dogHair: hair, dogPattern: pattern, ...rest } = JSON.parse(readFileSync(new URL('../ghost.json', import.meta.url))).tools[0].parameters.properties.patch.properties
   assert.deepEqual([ears.enum, tail.enum, hair.enum, pattern.enum], [dogEars, dogTails, dogHairs, dogPatterns])
   assert.deepEqual(['fishBody', 'fishEyes', 'fishTail', 'fishFin', 'fishExtra', 'fishPattern'].map(key => rest[key].enum), [fishBodies, fishEyes, fishTails, fishFins, fishExtras, fishPatterns])
   assert.deepEqual(['lizardHead', 'lizardEyes', 'lizardBack', 'lizardTail', 'lizardPattern'].map(key => rest[key].enum), [lizardHeads, lizardEyes, lizardBacks, lizardTails, lizardPatterns])
   assert.deepEqual(['owlEars', 'owlFace', 'owlPattern'].map(key => rest[key].enum), [owlEars, owlFaces, owlPatterns])
-  const own = fields => Object.keys(fields).filter(key => /^(fish|lizard|owl)/.test(key)).sort()
+  assert.deepEqual(['turtleHead', 'turtleBack', 'turtleTail', 'turtlePattern'].map(key => rest[key].enum), [turtleHeads, turtleBacks, turtleTails, turtlePatterns])
+  const own = fields => Object.keys(fields).filter(key => /^(fish|lizard|owl|turtle)/.test(key)).sort()
   assert.deepEqual(own(rest), own(initial))
 })

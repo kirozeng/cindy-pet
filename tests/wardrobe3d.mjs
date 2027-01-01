@@ -6,7 +6,7 @@ import { spy } from './spy.mjs'
 import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { lookOf } from '../cat3d/look.ts'
-import { collars, presets } from '../profile.ts'
+import { collars, presets, profile } from '../profile.ts'
 const root = resolve(import.meta.dirname, '..'), dir = resolve(root, 'dist/official')
 const locales = JSON.parse(await readFile(resolve(root, 'locales.json')))
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' })
@@ -166,6 +166,21 @@ try {
   await take('小蜥蜴'); assert.equal(await night.page.inputValue('#nickname'), '阿绿'); await take('小猫头鹰'); assert.equal(await night.page.inputValue('#nickname'), '咕咕')
   assert.equal(await night.page.locator('canvas.cat3d').count(), 1); assert.equal(await night.page.locator('[data-absent]').count(), 0)
   await night.page.close(); console.log('owl OK')
+  // And the turtle: its kinds are only a start, every part and colour can be had with every other.
+  const fourth = await open({ data: { ...both.state.data, pet: 'cat' } }), wear = name => fourth.page.getByRole('button', { name, exact: true }).click(), picked = () => fourth.page.locator('.card[aria-pressed=true]').allTextContents()
+  await wear('小乌龟'); assert.equal(await fourth.page.inputValue('#nickname'), ''); assert.deepEqual(await picked(), ['小乌龟', '圆头', '圆壳', '短尾', '格纹', '不戴'])
+  assert.equal(await fourth.page.getByRole('button', { name: /^角和头鳍颜色 / }).count(), 0, 'nothing on it has that colour')
+  await fourth.page.locator('.card', { hasText: '海浪龟' }).click(); assert.deepEqual(await picked(), ['海浪龟', '浪尖鳍', '扇贝壳', '浪花尾', '波浪', '不戴'])
+  for (const part of ['圆头', '圆壳', '格纹', '龟壳颜色 #a9653f', '壳纹颜色 #cf9157', '壳边颜色 #f3e0b4', '铃铛']) await wear(part)
+  await fourth.page.waitForTimeout(150); assert.equal(await fourth.page.locator('canvas.still').count(), 17)
+  assert.deepEqual(await picked(), ['圆头', '圆壳', '浪花尾', '格纹', '铃铛'])
+  await fourth.page.fill('#nickname', '阿慢'); await fourth.page.screenshot({ path: resolve(root, 'dist/cat3d/wardrobe-turtle.png') })
+  await fourth.page.locator('[type=submit]').click(); await fourth.page.waitForTimeout(300)
+  assert.deepEqual(['pet', 'turtleName', 'turtleHead', 'turtleBack', 'turtleTail', 'turtlePattern', 'turtleSkin', 'turtleShell', 'turtleMark', 'turtleRim', 'turtleCollar', 'dogName'].map(key => profile(fourth.state.data)[key]), ['turtle', '阿慢', 'round', 'dome', 'splash', 'plates', '#a9dde0', '#a9653f', '#cf9157', '#f3e0b4', 'bell', '豆豆'])
+  await wear('小狗'); assert.equal(await fourth.page.inputValue('#nickname'), '豆豆')
+  await fourth.page.locator('[role=group] >> nth=0').getByRole('button', { name: '小乌龟' }).click(); assert.equal(await fourth.page.inputValue('#nickname'), '阿慢')
+  assert.equal(await fourth.page.locator('canvas.cat3d').count(), 1); assert.equal(await fourth.page.locator('[data-absent]').count(), 0)
+  await fourth.page.close(); console.log('turtle OK')
 
   // The graphics process restarts: the cat comes back in the coat of the draft, and new pictures can be drawn.
   const reset = await open()
@@ -215,7 +230,7 @@ try {
   console.log('view OK', await host.evaluate(() => window.size))
   await host.screenshot({ path: resolve(root, 'dist/cat3d/wardrobe-view.png') }); await host.close()
 
-  for (const locale of Object.keys(locales)) for (const [width, height, pet] of [[656, 620, 'cat'], [320, 900, 'cat'], [656, 620, 'dog'], [320, 900, 'dog'], [656, 620, 'fish'], [320, 900, 'fish'], [656, 620, 'lizard'], [320, 900, 'lizard'], [656, 620, 'owl'], [320, 900, 'owl']]) {
+  for (const locale of Object.keys(locales)) for (const [width, height, pet] of [[656, 620, 'cat'], [320, 900, 'cat'], [656, 620, 'dog'], [320, 900, 'dog'], [656, 620, 'fish'], [320, 900, 'fish'], [656, 620, 'lizard'], [320, 900, 'lizard'], [656, 620, 'owl'], [320, 900, 'owl'], [656, 620, 'turtle'], [320, 900, 'turtle']]) {
     const { page } = await open({ locale, width, height, data: { pet } })
     assert.equal(await page.locator('h1').textContent(), locales[locale].ui.pageTitle)
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), locale+' overflows')
