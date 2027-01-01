@@ -68,6 +68,8 @@ export type Clip = {
   puff?: [number, number][]
   /** Pupils of a lizard, on top of what its mood makes of them: −1 a pinprick, 1 all the way open. */
   pupil?: [number, number][]
+  /** The head goes out on its neck, further ahead and up, in no hurry. */
+  crane?: [at: number, ahead: number, up: number][]
   /** Each eye on its own: near eye x, y, far eye x, y. */
   stray?: [at: number, nx: number, ny: number, fx: number, fy: number][]
 }

@@ -168,6 +168,9 @@ export type Limbs = (c: Float64Array, root: Root, tools: {
   stamp(shell: Shell, at: V3, ax: V3, ay: V3, az: V3, mat: number, detail?: number): void
   /** Large enough on the page that a corner would show. */
   fine: boolean }) => void
+/** Puts a shell around the trunk, whose hips, back and chest are where the pose, the gestures and the turn have taken them. */
+export type Case = (body: { hip: V3, mid: V3, chest: V3, mesh: Float32Array, verts: number, stride: number,
+  stamp(form: Shell, at: V3, ax: V3, ay: V3, az: V3, mat: number, detail?: number): void }) => void
 /** Everything one kind of pet does not share with another. */
 export type Animal = {
   look(profile: Profile, dark: boolean): Look
@@ -207,12 +210,16 @@ export type Animal = {
     /** The same for swinging it aside. A long straight tail would sweep out of the picture. */
     sweep?: number }
   paw: number
+  /** How thick a leg is just above its paw, about 5 by default. */
+  shank?: number
   /** Toed hands of this size instead of paws, and how thick the leg is just above them. */
   hand?: [size: number, wrist: number]
   /** Holds its head still and snaps it round in one go, instead of following the pointer smoothly. */
   darts?: boolean
   /** Which way it faces when nothing goes on, body and head, in degrees. A long animal turns more of its side to you. */
   rest?: [number, number]
+  /** The same while it sleeps, −50 and −30 by default. */
+  nap?: [number, number]
   /** Its skin goes darker at work, grey after a failure and bright when it is happy, as a chameleon's does. */
   tones?: boolean
   /** Which way an elbow bends, for the right leg: out, up, ahead. A cat's tuck in under it, a lizard's stick out. */
@@ -241,6 +248,14 @@ export type Animal = {
   climbs?: boolean
   /** Runs in a circle on quick feet, where a cat turns on the spot. */
   trots?: boolean
+  /** Always built as finely as it is close up: big round feet show their corners. */
+  even?: boolean
+  /** Without pads under its feet. */
+  hoofs?: boolean
+  /** Where a collar goes round the neck, if not at the shoulders: the middle of the ring, and where what hangs on it is. */
+  collared?(body: { hip: V3, mid: V3, chest: V3, neck: V3, head: V3, front: V3, floor: number }): { at: V3, along: V3, knot: V3 }
+  /** A hard shell around the trunk. It is drawn last, and what it covers can be shaded first. */
+  encase?: Case
   /** Turns the lids and pupils of a mood into its own. */
   eye(mood: number[], pupil?: number): number[]
 }
@@ -452,7 +467,7 @@ export function createRig(animal: Animal, mesh = new Float32Array(MAX_VERTS * ST
     const to = facing(yaw), side = to(1, 0, 0), top = to(0, c, -s), toe = to(0, s, c), at = add(p, to(0, .6, 1.6))
     const axes = [scale(side, 5.7*animal.paw), scale(top, 4.7), scale(toe, 6.7*animal.paw)] as const, trunk = rounded(at, [...axes])
     stamp(globe, at, ...axes, LEG, 1, along)
-    if (pads <= .02) return trunk
+    if (pads <= .02 || animal.hoofs) return trunk
     const k = Math.min(1, pads * 1.4), sole = add(at, top, -3.6)
     for (const [x, z, r] of [[0,-1.1,2.5], [-2.9,2.9,1.15], [0,3.9,1.2], [2.9,2.9,1.15]])
       stamp(globes[0], add(add(sole, side, x), toe, z), scale(side, r*k), scale(top, -1.7*k), scale(toe, r*k), PAD)
@@ -566,7 +581,7 @@ export function createRig(animal: Animal, mesh = new Float32Array(MAX_VERTS * ST
       // The page ends 24 px below the ledge. Ease the curve flat well before it.
       const u = i / LINKS, low = -34 + z*.158 - y
       return [x, low > 0 ? y + low - 12.5*(1 - Math.exp(-low/12.5)) : y, z, animal.tail.radius(u)]
-    }), fine ? Math.max(rings, 64) : rings, fine ? Math.max(sides, 16) : sides, BRUSH, tubeUp, 0, animal.tail.flat ?? 1, dome, animal.tail.apart ? [] : [[trunk, 3]])
+    }), fine && !animal.even ? Math.max(rings, 64) : rings, fine && !animal.even ? Math.max(sides, 16) : sides, BRUSH, tubeUp, 0, animal.tail.flat ?? 1, animal.even ? rump : dome, animal.tail.apart ? [] : [[trunk, 3]])
     return { energy, points }
   }
 
@@ -583,9 +598,9 @@ export function createRig(animal: Animal, mesh = new Float32Array(MAX_VERTS * ST
   }
 
   /** `floor` is where the bell comes to lie. */
-  function collar(floor: number, kind: number, body: Trunk, head: Trunk | undefined, chest: number[], neck: number[], yaw: number, look: number, roll: number, { bell, bow, scarf }: Extras) {
+  function collar(floor: number, kind: number, body: Trunk, head: Trunk | undefined, chest: number[], neck: number[], yaw: number, look: number, roll: number, { bell, bow, scarf }: Extras, own?: { at: V3, along: V3, knot: V3 }) {
     // Sits square to the spine just above the shoulders, whatever the pose.
-    const k = .22, centre = mix(xyz(chest), xyz(neck), k), axis = unit(add(xyz(neck), xyz(chest), -1))
+    const k = .22, centre = own?.at ?? mix(xyz(chest), xyz(neck), k), axis = own?.along ?? unit(add(xyz(neck), xyz(chest), -1))
     const to = facing(yaw + clamp(look - yaw, -.7, .7) * .4), side = to(1, 0, 0), up = to(0, 1, 0), front = to(0, 0, 1)
     // Front of the ring: where the chest faces, flattened into the ring's plane.
     const ahead: V3 = [front[0]*Math.cos(roll), front[0]*Math.sin(roll), front[2]], fore = unit(add(ahead, axis, -dot(ahead, axis))), left = cross(axis, fore)
@@ -600,9 +615,9 @@ export function createRig(animal: Animal, mesh = new Float32Array(MAX_VERTS * ST
     }
     hose(Array.from({ length: 13 }, (_, i) => [...around(i/12*Math.PI*2 + Math.PI, 0), kind === 3 ? 3.5 : 2.3]), fine ? 48 : 36, fine ? 12 : 8, [RED, BOW, SCARF][kind - 1], axis)
     // Never up in the chin.
-    const free = (p: V3, r: number) => head ? clear(p, r, head, add(front, up, -.5)) : p, knot = free(around(0, 1.4, -1.6), 2.6)
+    const free = (p: V3, r: number) => head ? clear(p, r, head, add(front, up, -.5)) : p, knot = own?.knot ?? free(around(0, 1.4, -1.6), 2.6)
     if (kind === 1) {
-      const at = free(add(knot, to(Math.sin(bell)*4.4, -Math.cos(bell)*3.4, 1.2)), 3.4)
+      const hung = add(knot, to(Math.sin(bell)*4.4, -Math.cos(bell)*3.4, 1.2)), at = own ? hung : free(hung, 3.4)
       at[1] = Math.max(at[1], floor + 3.9)
       stamp(globe, at, scale(side, 3.9), scale(up, 3.9), scale(front, 3.9), BELL)
       stamp(globes[0], add(at, to(0, -1.1, 2.7)), scale(side, 1.3), scale(up, 1.3), scale(front, 1.4), CLAPPER)
@@ -613,14 +628,14 @@ export function createRig(animal: Animal, mesh = new Float32Array(MAX_VERTS * ST
       }
       stamp(globe, add(knot, to(0, -.6, 2.2)), scale(side, 2.8), scale(up, 2.8), scale(front, 2.6), BOW)
     } else {
-      const base = around(.55, 1.2, -1)
+      const base = own ? add(knot, side, 3) : around(.55, 1.2, -1)
       hose([0, 1, 2, 3].map(i => [...add(add(base, to(Math.sin(scarf)*5.2, -Math.cos(scarf)*5.2, .5), i), [side[0], 0, 0], i*.9), i < 3 ? 4 : 4.4]), 10, 10, SCARF, front, 1, .5)
     }
   }
 
   /** `close`: large enough on the page that a corner would show. */
   function build(c: Float64Array, root: Root, head: HeadPose, extra: Extras, dt: number, loose: number, close = false) {
-    verts = 0; grids = []; fine = close; globe = globes[+fine]
+    verts = 0; grids = []; fine = close || !!animal.even; globe = globes[+fine]
     const cr = Math.cos(root.roll), sr = Math.sin(root.roll)
     // Cat space → view space. `k` blends hips (0) to shoulders (1).
     const place = (p: V3, yaw: number, k: number): V3 => {
@@ -642,6 +657,8 @@ export function createRig(animal: Animal, mesh = new Float32Array(MAX_VERTS * ST
     const { round } = animal, skullIs = round && rounded(skullAt, axes.map((axis, i) => scale(axis, round[i])), round[3])
     const course = hose(spine, fine ? 36 : 26, fine ? 30 : 20, FUR, [ux*cr - uy*sr, ux*sr + uy*cr, uz], 0, 1, rump, skullIs ? [[skullIs, 4]] : [])
     const trunk = tubular(course), ankle = animal.hand ? 1.5 : 3
+    // A thick leg ends higher up and rounder, or it would come out below its paw.
+    const heel = animal.shank ? animal.shank - 3 : .8, sole = animal.shank ? rump : dome
 
     const body = facing(root.chest), front = body(0, 0, 1)
     // In a fast spin the feet come along, or the legs would cross. The hind ones sooner: they would get in front of the others.
@@ -657,12 +674,12 @@ export function createRig(animal: Animal, mesh = new Float32Array(MAX_VERTS * ST
       // The elbow gives whatever length the shoulder–paw distance leaves over.
       const slack = Math.sqrt(Math.max(0, 25*25 - size(add(a, b, -1))**2)) * .30
       const [ex, ey, ez] = animal.elbow ?? [.55, -.12, -.75], elbow = add(mix(a, b, .5), body(m*ex, ey, ez), slack)
-      hose([[b[0], b[1]+.8, b[2], animal.hand?.[1] ?? 5.1], [...elbow, c[fs+3]*.74], [...a, c[fs+3]]], fine ? 22 : 14, fine ? 20 : 12, LEG, front, 0, 1, dome,
+      hose([[b[0], b[1]+heel, b[2], animal.hand?.[1] ?? animal.shank ?? 5.1], [...elbow, c[fs+3]*.74], [...a, c[fs+3]]], fine ? 22 : 14, fine ? 20 : 12, LEG, front, 0, 1, sole,
         [[paw(b, turned, extra.pads[side], c[fp+1]-2.6, .1), ankle], [trunk, 5]])
 
       const hj = HJ+side*4, hk = HK+side*4, hp = HP+side*3, planted = follow(root.feet[2+side], root.hip, .36)
       const foot = clear(place(xyz(c, hp), planted, 0), 2, trunk, facing(root.hip)(m, 0, 0)), knee = place(xyz(c, hk), (root.hip+planted)/2, 0), joint = place(xyz(c, hj), root.hip, 0)
-      hose([[foot[0], foot[1]+.8, foot[2], animal.hand ? animal.hand[1] + .4 : 5], [...knee, c[hk+3]], [...joint, c[hj+3]]], fine ? 22 : 16, fine ? 20 : 14, LEG, front, -1, 1, dome,
+      hose([[foot[0], foot[1]+heel, foot[2], animal.hand ? animal.hand[1] + .4 : animal.shank ?? 5], [...knee, c[hk+3]], [...joint, c[hj+3]]], fine ? 22 : 16, fine ? 20 : 14, LEG, front, -1, 1, sole,
         [[paw(foot, planted, extra.pads[2+side], c[hp+1]-2.6, .2), ankle], [trunk, 5]])
     }
 
@@ -719,7 +736,11 @@ export function createRig(animal: Animal, mesh = new Float32Array(MAX_VERTS * ST
       if (shoot > .5) hose([[...onHead(add(end, [0, 0, -1.2])), 1.8], [...onHead(end), 2.9], [...onHead(add(end, [0, 0, 1.6])), 1.2]], 6, 8, TONGUE, axes[2], 0, 1)
       else for (const f of [-.5, .5]) hose([end, [end[0] + Math.sin(a+f)*fork, end[1] - Math.cos(a+f)*fork, end[2]] as V3].map((q, i) => [...onHead(q), 1.35 - .75*i]), 4, 7, TONGUE, axes[2], 0, .8)
     }
-    if (extra.collar) collar(ground, extra.collar, trunk, skullIs, chest, neck, root.chest, head.yaw, root.roll, extra)
+    /** The trunk as one stiff piece. */
+    const stiff = () => { const turn = (root.hip+root.chest)/2, at = (i: number) => place(xyz(c, i), turn, .5); return { hip: at(H), mid: at(M), chest: at(C) } }
+    if (extra.collar) collar(ground, extra.collar, trunk, skullIs, chest, neck, root.chest, head.yaw, root.roll, extra, animal.collared?.({ ...stiff(), neck: xyz(neck), head: skullAt, front: look(0, 0, 1), floor: ground }))
+
+    if (animal.encase) animal.encase({ ...stiff(), mesh, verts, stride: STRIDE, stamp })
 
     // The triangles only change with the collar or when pads come into view.
     const next = grids.join(';')
