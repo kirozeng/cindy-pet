@@ -142,7 +142,7 @@ export function createStage(el: HTMLElement, animal = feline) {
   }
   /** Within a frame, where the clock is already running. */
   function begin(clip: Clip, side: number, slot: Slot, done?: () => void) {
-    playing = playing.filter(p => p.slot !== slot)
+    playing = playing.filter(p => p.slot !== slot && !(animal.drops && p.clip === fidgeting && (slot === 'reaction' || slot === 'greeting')))
     const run: Playing = { clip, side: side < 0 ? -1 : 1, start: now(), from: heading, slot, done }
     if (clip.bat && touch) {
       // Near the fingertip, though never tucked in front of the chest.

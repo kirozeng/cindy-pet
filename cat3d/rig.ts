@@ -161,8 +161,13 @@ export type Ear = { path: P4[], root: [x: number, y: number], flat: number, open
   firm?: number
   /** How much of a gesture reaches it, 1 by default. */
   swing?: number
+  /** Bends along its length and swings after the head, instead of turning about its root in one piece. One of these for every rig. */
+  soft?(): Drape
   /** Whether a point is on it: from the middle of the head, up being positive, `side` −1 for the left one. */
   hit(x: number, y: number, side: number, yaw: number): boolean }
+/** Where a soft ear is now: its points with their radii, which way it opens, and whether it still moves. `axes` carry the head,
+ *  whose middle is `at`. `out` and `back` are what a gesture asks for, in radians. */
+export type Drape = (side: 0 | 1, head: { at: V3, axes: V3[], yaw: number, out: number, back: number, asleep: boolean, air: boolean }, dt: number) => { points: P4[], open: V3, energy: number }
 /** The means to draw limbs of another build: `place` takes a point of the skeleton to where it is now, `k` being 0 for the hips and 1 for the shoulders. */
 export type Limbs = (c: Float64Array, root: Root, tools: {
   place(p: V3, yaw: number, k: number): V3
@@ -210,6 +215,8 @@ export type Animal = {
   tail: { long: [number, number], radius(u: number): number, inward?: number,
     /** Of another colour, so it is set in instead of growing out of the body. A soft root would make the border ragged. */
     apart?: boolean
+    /** All but its two ends is hidden, so these are rounded with care. */
+    ball?: boolean
     /** How thick it is for its width, 1 being round. */
     flat?: number
     /** Guide points in a pose and links in the chain, 8 and 16 by default. */
@@ -227,6 +234,8 @@ export type Animal = {
     /** The same for swinging it aside. A long straight tail would sweep out of the picture. */
     sweep?: number }
   paw: number
+  /** Hind feet of their own, as parts of a paw: how wide, high and long. */
+  foot?: V3
   /** How thick a leg is just above its paw, about 5 by default. */
   shank?: number
   /** Wool, grown on the body once its tube is there, and how finely that tube is cut for it. */
@@ -269,6 +278,8 @@ export type Animal = {
   climbs?: boolean
   /** Runs in a circle on quick feet, where a cat turns on the spot. */
   trots?: boolean
+  /** Lets go of what it does by itself once something else begins. Paws at its ear would get in the way of a hop. */
+  drops?: boolean
   /** Always built as finely as it is close up: big round feet show their corners. */
   even?: boolean
   /** Without pads under its feet. */
@@ -408,6 +419,7 @@ export function createRig(animal: Animal, mesh = new Float32Array(MAX_VERTS * ST
   let verts = 0, grids: number[][] = [], shape = '', indices = new Uint16Array(0)
   let links: V3[] = [], spins: V3[] = [], long = 0
   let fine = false, globe = globes[0]
+  const drape = animal.ear.path ? animal.ear.soft?.() : undefined
   const hair = animal.hair?.()
   let over = 0
   let fold = { x: 1, v: 0 }, was: { yaw: number, y: number, roll: number } | null = null
@@ -491,12 +503,12 @@ export function createRig(animal: Animal, mesh = new Float32Array(MAX_VERTS * ST
   }
 
   /** What the leg above it runs into. */
-  function paw(p: V3, yaw: number, pads: number, lift: number, along: number): Trunk {
+  function paw(p: V3, yaw: number, pads: number, lift: number, along: number, [wide, high, long]: V3 = [animal.paw, 1, animal.paw]): Trunk {
     if (animal.hand) return hand(p, yaw, pads, lift, along, animal.hand[0])
     // A raised paw tips over, so its pads show for a moment.
     const tip = Math.min(1.25, Math.max(0, lift) * .035 + pads * 1.1), c = Math.cos(tip), s = Math.sin(tip)
     const to = facing(yaw), side = to(1, 0, 0), top = to(0, c, -s), toe = to(0, s, c), at = add(p, to(0, .6, 1.6))
-    const axes = [scale(side, 5.7*animal.paw), scale(top, 4.7), scale(toe, 6.7*animal.paw)] as const, trunk = rounded(at, [...axes])
+    const axes = [scale(side, 5.7*wide), scale(top, 4.7*high), scale(toe, 6.7*long)] as const, trunk = rounded(at, [...axes])
     stamp(animal.sole ?? globe, at, ...axes, LEG, 1, along)
     if (pads <= .02 || animal.hoofs) return trunk
     const k = Math.min(1, pads * 1.4), sole = add(at, top, -3.6)
@@ -612,7 +624,7 @@ export function createRig(animal: Animal, mesh = new Float32Array(MAX_VERTS * ST
       // The page ends 24 px below the ledge. Ease the curve flat well before it.
       const u = i / LINKS, low = -34 + z*.158 - y
       return [x, low > 0 ? y + low - 12.5*(1 - Math.exp(-low/12.5)) : y, z, animal.tail.radius(u)]
-    }), fine && !animal.even ? Math.max(rings, 64) : rings, fine && !animal.even ? Math.max(sides, 16) : sides, BRUSH, tubeUp, 0, animal.tail.flat ?? 1, animal.even ? rump : dome, animal.tail.apart ? [] : [[trunk, 3]])
+    }), fine && !animal.even ? Math.max(rings, 64) : rings, fine && !animal.even ? Math.max(sides, 16) : sides, BRUSH, tubeUp, 0, animal.tail.flat ?? 1, animal.even || animal.tail.ball ? rump : dome, animal.tail.apart ? [] : [[trunk, 3]])
     return { energy, points }
   }
 
@@ -734,7 +746,7 @@ export function createRig(animal: Animal, mesh = new Float32Array(MAX_VERTS * ST
       const hj = HJ+side*4, hk = HK+side*4, hp = HP+side*3, planted = follow(root.feet[2+side], root.hip, .36)
       const foot = clear(place(xyz(c, hp), planted, 0), 2, trunk, facing(root.hip)(m, 0, 0)), knee = place(xyz(c, hk), (root.hip+planted)/2, 0), joint = place(xyz(c, hj), root.hip, 0)
       hose([[foot[0], foot[1]+heel, foot[2], animal.hand ? animal.hand[1] + .4 : animal.shank ?? 5], [...knee, c[hk+3]], [...joint, c[hj+3]]], fine ? 22 : 16, fine ? 20 : 14, LEG, front, -1, 1, sole,
-        [[paw(foot, planted, extra.pads[2+side], c[hp+1]-2.6, .2), ankle], ...thigh])
+        [[paw(foot, planted, extra.pads[2+side], c[hp+1]-2.6, .2, animal.foot), ankle], ...thigh])
     }
 
     const start = place(xyz(c, TL), root.hip, 0), guide = [mix(xyz(hip), start, .5), start]
@@ -779,7 +791,19 @@ export function createRig(animal: Animal, mesh = new Float32Array(MAX_VERTS * ST
         return [p[0], Math.max(p[1], ground + off), p[2]]
       } })
     }
-    if (animal.ear.path) {
+    if (drape) for (const [side, m] of [[0, -1], [1, 1]] as const) {
+      const first = verts, { points, open, energy } = drape(side, { at: skullAt, axes, yaw: head.yaw, out: head.ears[side*2], back: head.ears[side*2+1], asleep: loose > .3 && loose < .5, air: loose > .5 }, dt)
+      // Past its root it lies on the head, on the shoulder or on the ground, never in them.
+      const lies = points.map(([x, y, z, r], i): number[] => {
+        let p: V3 = [x, y, z]
+        if (i > 1) { if (skullIs) p = clear(p, r*.5, skullIs, scale(axes[0], m)); p = clear(p, r*.5, trunk, scale(axes[0], m)); p[1] = Math.max(p[1], ground + r*.6) }
+        return [...p, r]
+      })
+      hose(lies, fine ? 24 : 16, fine ? 22 : 14, EAR, open, 0, animal.ear.path ? animal.ear.flat : .5, fine ? rump : dome, skullIs ? [[skullIs, 3]] : [])
+      for (let o = first*STRIDE; o < verts*STRIDE; o += STRIDE) { mesh[o+10] = mesh[o+8]; mesh[o+8] = mesh[o+6]; mesh[o+6] = m }
+      swung = Math.max(swung, energy)
+    }
+    else if (animal.ear.path) {
       // From the side an ear opens outwards. Edge on, the pair would look like horns.
       const { path, root: [rx, ry], flat, open: [ahead, aside], folded, both, trails, firm = 0 } = animal.ear, open = (ahead + (aside-ahead) * smooth(.42, .94, Math.abs(Math.sin(head.yaw)))) * DEG
       if (folded) swung = Math.max(swung, flop(head.yaw, skullAt[1], roll, dt))

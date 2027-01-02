@@ -1,6 +1,6 @@
 export const patterns = ['solid', 'tabby', 'bib', 'calico'] as const
 export const collars = ['none', 'bell', 'bow', 'scarf'] as const
-export const pets = ['cat', 'dog', 'fish', 'lizard', 'owl', 'turtle', 'sheep', 'duck', 'pony'] as const
+export const pets = ['cat', 'dog', 'fish', 'lizard', 'owl', 'turtle', 'sheep', 'duck', 'pony', 'rabbit'] as const
 /** What a dog is put together from. */
 export const dogEars = ['hanging', 'long', 'short', 'woolly', 'button', 'small', 'tall', 'round'] as const
 export const dogTails = ['short', 'thin', 'curl', 'pompon', 'plume'] as const
@@ -67,6 +67,11 @@ export const ponyPatterns = ['plain', 'star', 'socks', 'spots', 'stripes'] as co
 export const ponyCoats = ['#cd8a53', '#fbf4f1', '#9a5b3c', '#a9aeb9', '#3b3842', '#f9d9d3', '#f3d9a4']
 /** For mane and tail, and for their ends. */
 export const ponyHairs = ['#f1b973', '#f5a9c4', '#a99be8', '#8fd8cf', '#8fb2ee', '#f7f3ee', '#37323b']
+/** What a rabbit is put together from. */
+export const rabbitEars = ['up', 'half', 'lop'] as const
+export const rabbitPatterns = ['plain', 'belly', 'dutch', 'tips'] as const
+export const rabbitFurs = ['#d9b48f', '#fbf3ea', '#8797ab', '#d98545', '#4f3d3c', '#f0b4b4', '#b7aea6']
+export const rabbitAccents = ['#fff4e4', '#fdf7ee', '#ecd3b4', '#d9a37c', '#8a6350', '#4f3d3c', '#f6c6c4']
 /** The fields of the cat are the ones it has always had. The others keep their own next to them. */
 export type Profile = {
   nickname: string
@@ -166,6 +171,13 @@ export type Profile = {
   /** The ends of mane and tail. */
   ponyTip: string
   ponyCollar: typeof collars[number]
+  rabbitName: string
+  rabbitEars: typeof rabbitEars[number]
+  rabbitPattern: typeof rabbitPatterns[number]
+  rabbitFur: string
+  /** Belly, face and paws, whichever the pattern has. */
+  rabbitAccent: string
+  rabbitCollar: typeof collars[number]
 }
 /** What a coat of the cat is made of. */
 export type CatCoat = Pick<Profile, 'fur' | 'eyes' | 'pattern' | 'collar'>
@@ -240,6 +252,15 @@ export const ponyKinds = {
   mint: { ponyHorn: 'horn', ponyMane: 'curly', ponyTail: 'curly', ponyPattern: 'plain', ponyCoat: ponyCoats[1], ponyHair: ponyHairs[3], ponyTip: ponyHairs[4] },
   dapple: { ponyHorn: 'none', ponyMane: 'curly', ponyTail: 'curly', ponyPattern: 'spots', ponyCoat: ponyCoats[3], ponyHair: ponyHairs[5], ponyTip: ponyHairs[5] },
 } satisfies Record<string, Partial<Profile>>
+/** Rabbits, each a whole set. */
+export const rabbitKinds = {
+  cream: { rabbitEars: 'up', rabbitPattern: 'belly', rabbitFur: rabbitFurs[0], rabbitAccent: rabbitAccents[0] },
+  snow: { rabbitEars: 'half', rabbitPattern: 'plain', rabbitFur: rabbitFurs[1], rabbitAccent: rabbitAccents[2] },
+  dusk: { rabbitEars: 'lop', rabbitPattern: 'dutch', rabbitFur: rabbitFurs[2], rabbitAccent: rabbitAccents[1] },
+  caramel: { rabbitEars: 'up', rabbitPattern: 'belly', rabbitFur: rabbitFurs[3], rabbitAccent: rabbitAccents[0] },
+  cocoa: { rabbitEars: 'half', rabbitPattern: 'tips', rabbitFur: rabbitFurs[4], rabbitAccent: rabbitAccents[2] },
+  rose: { rabbitEars: 'lop', rabbitPattern: 'belly', rabbitFur: rabbitFurs[5], rabbitAccent: rabbitAccents[0] },
+} satisfies Record<string, Partial<Profile>>
 export const initial: Profile = { ...presets[0], nickname: '', pet: 'cat', dogName: '', dogEars: 'hanging', dogTail: 'short', dogHair: 'none', dogPattern: 'patch', dogFur: dogFurs[0], dogAccent: dogAccents[0], dogCollar: 'none',
   fishName: '', fishBody: 'round', fishEyes: 'big', fishTail: 'skirt', fishFin: 'small', fishExtra: 'none', fishPattern: 'belly', fishColor: '#ee7a35', fishAccent: '#ffe3bd', fishTrim: '#ffd9a6',
   lizardName: '', ...lizardKinds.chameleon, lizardCollar: 'none',
@@ -247,7 +268,8 @@ export const initial: Profile = { ...presets[0], nickname: '', pet: 'cat', dogNa
   turtleName: '', ...turtleKinds.pond, turtleCollar: 'none',
   sheepName: '', ...sheepKinds.cream, sheepCollar: 'none',
   duckName: '', ...duckKinds.duckling,
-  ponyName: '', ...ponyKinds.pony, ponyCollar: 'none' }
+  ponyName: '', ...ponyKinds.pony, ponyCollar: 'none',
+  rabbitName: '', ...rabbitKinds.cream, rabbitCollar: 'none' }
 
 /** 宿主原生设置可以单独修改每个字段，逐项校验后再绘制。 */
 export function profile(raw: unknown): Profile {
@@ -337,6 +359,12 @@ export function profile(raw: unknown): Profile {
     ponyHair: color(data.ponyHair, initial.ponyHair),
     ponyTip: color(data.ponyTip, initial.ponyTip),
     ponyCollar: one(collars, data.ponyCollar, initial.ponyCollar),
+    rabbitName: name(data.rabbitName),
+    rabbitEars: one(rabbitEars, data.rabbitEars, initial.rabbitEars),
+    rabbitPattern: one(rabbitPatterns, data.rabbitPattern, initial.rabbitPattern),
+    rabbitFur: color(data.rabbitFur, initial.rabbitFur),
+    rabbitAccent: color(data.rabbitAccent, initial.rabbitAccent),
+    rabbitCollar: one(collars, data.rabbitCollar, initial.rabbitCollar),
   }
 }
 /** Where each pet keeps its name and its collar. A fish has no neck to put one on, and those of an owl and a duck are under the chin. */
@@ -346,7 +374,8 @@ const fields = { cat: { name: 'nickname', collar: 'collar' }, dog: { name: 'dogN
   turtle: { name: 'turtleName', collar: 'turtleCollar' },
   sheep: { name: 'sheepName', collar: 'sheepCollar' },
   duck: { name: 'duckName', collar: null },
-  pony: { name: 'ponyName', collar: 'ponyCollar' } } as const
+  pony: { name: 'ponyName', collar: 'ponyCollar' },
+  rabbit: { name: 'rabbitName', collar: 'rabbitCollar' } } as const
 export const fieldsOf = (pet: Profile['pet']) => fields[pet]
 /** What the pet of a profile wears around its neck. */
 export function collarOf(pet: Profile) { const { collar } = fieldsOf(pet.pet); return collar ? pet[collar] : 'none' }
