@@ -1,9 +1,9 @@
-// Lifecycle checks for the 3D cat: when it may draw, and what happens when WebGL goes away. PET=duck asks the same of the duck, PET=pony of the pony.
+// Lifecycle checks for the 3D cat: when it may draw, and what happens when WebGL goes away. PET=duck asks the same of the duck, PET=pony of the pony, PET=rabbit of the rabbit.
 import assert from 'node:assert/strict'
 import { PNG } from 'pngjs'
 import { lab } from './cat3dLab.mjs'
 
-const pony = process.env.PET === 'pony', profile = process.env.PET === 'duck' ? { pet: 'duck', duckFeather: '#db8a47', duckPattern: 'belly' } : pony ? { pet: 'pony', ponyCoat: '#db8a47', ponyMane: 'curly', ponyPattern: 'star', ponyCollar: 'bell' } : { fur: '#db8a47', eyes: '#9cdd85', pattern: 'tabby', collar: 'bell' }
+const pony = process.env.PET === 'pony', profile = process.env.PET === 'duck' ? { pet: 'duck', duckFeather: '#db8a47', duckPattern: 'belly' } : pony ? { pet: 'pony', ponyCoat: '#db8a47', ponyMane: 'curly', ponyPattern: 'star', ponyCollar: 'bell' } : process.env.PET === 'rabbit' ? { pet: 'rabbit', rabbitFur: '#db8a47', rabbitEars: 'half', rabbitCollar: 'bell' } : { fur: '#db8a47', eyes: '#9cdd85', pattern: 'tabby', collar: 'bell' }
 const l = await lab([{ profile }], { columns: 1, live: true })
 const { page, send, inside, noise } = l
 const wait = ms => page.waitForTimeout(ms)

@@ -71,7 +71,7 @@ try {
   // The new fields only have their defaults, and nothing asks for another pet.
   const get = async plugin => JSON.parse(JSON.stringify((await plugin.call({ operation: 'get' })).result.structuredContent.state))
   const { value: { pet, dogName, dogEars, dogTail, dogHair, dogPattern, dogFur, dogAccent, dogCollar, ...others }, ...rest } = await get(after)
-  const value = Object.fromEntries(Object.entries(others).filter(([key]) => !/^(fish|lizard|owl|turtle|sheep|duck|pony)/.test(key))), known = await get(before)
+  const value = Object.fromEntries(Object.entries(others).filter(([key]) => !/^(fish|lizard|owl|turtle|sheep|duck|pony|rabbit)/.test(key))), known = await get(before)
   known.value = Object.fromEntries(Object.entries(known.value).filter(([key]) => key in value))
   assert.deepEqual({ value, ...rest }, known); assert.deepEqual([pet, dogName], ['cat', ''])
   await after.settings()
@@ -123,6 +123,8 @@ try {
   for (const patch of [{ duckBill: 'hooked' }, { duckEyes: 'laser' }, { duckBeak: 'orange' }]) assert.equal((await after.call({ operation: 'update', patch })).ok, false)
   assert.equal((await after.call({ operation: 'update', patch: { pet: 'pony', ponyHorn: 'horn', ponyTip: '#a99be8' } })).ok, true); assert.deepEqual([kv.pet, kv.ponyHorn, kv.ponyTip], ['pony', 'horn', '#a99be8'])
   assert.equal((await after.call({ operation: 'update', patch: { ponyPattern: 'plaid' } })).ok, false)
+  assert.equal((await after.call({ operation: 'update', patch: { pet: 'rabbit', rabbitEars: 'lop', rabbitFur: '#8797ab' } })).ok, true); assert.deepEqual([kv.pet, kv.rabbitEars, kv.rabbitFur], ['rabbit', 'lop', '#8797ab'])
+  assert.equal((await after.call({ operation: 'update', patch: { rabbitEars: 'hanging' } })).ok, false)
   assert.deepEqual(errors, [])
   console.log('PASS upgrade', JSON.stringify(saved), JSON.stringify(now))
 } finally { await browser.close() }

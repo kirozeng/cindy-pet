@@ -1,6 +1,6 @@
 // Is the cat still the same cat? Two builds of the chat page get the same events, clock and
 // random numbers. Every pixel of every frame they paint must agree.
-// node tests/sameCat.mjs <pet.html of the other build> [seed], with PET=dog, PET=fish, PET=lizard, PET=owl, PET=turtle, PET=sheep, PET=duck or PET=pony for the others
+// node tests/sameCat.mjs <pet.html of the other build> [seed], with PET=dog, PET=fish, PET=lizard, PET=owl, PET=turtle, PET=sheep, PET=duck, PET=pony or PET=rabbit for the others
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { lab, pages } from './cat3dLab.mjs'
@@ -52,6 +52,7 @@ const lists = {
   sheep: { sheepHorns: 'sheepHorns', sheepWool: 'sheepWools', sheepFace: 'sheepFaces', sheepCollar: 'collars' },
   duck: { duckHair: 'duckHairs', duckBill: 'duckBills', duckEyes: 'duckEyes', duckPattern: 'duckPatterns', duckFeather: 'duckFeathers', duckMark: 'duckMarks', duckBeak: 'duckBeaks' },
   pony: { ponyHorn: 'ponyHorns', ponyMane: 'ponyManes', ponyTail: 'ponyTails', ponyPattern: 'ponyPatterns', ponyCoat: 'ponyCoats', ponyHair: 'ponyHairs', ponyTip: 'ponyHairs', ponyCollar: 'collars' },
+  rabbit: { rabbitEars: 'rabbitEars', rabbitPattern: 'rabbitPatterns', rabbitFur: 'rabbitFurs', rabbitAccent: 'rabbitAccents', rabbitCollar: 'collars' },
 }
 const fish = Object.values(species).map(outfit => ({ pet: 'fish', ...wornBy(outfit) }))
 const pet = process.env.PET, presets = pet === 'fish' ? fish : lists[pet] ? Array.from({ length: 5 }, (_, i) => ({ pet, ...Object.fromEntries(Object.entries(lists[pet]).map(([key, list], n) => [key, profiles[list][(pet === 'dog' ? i : i + n*(i > 2)) % profiles[list].length]])) })) : profiles.presets

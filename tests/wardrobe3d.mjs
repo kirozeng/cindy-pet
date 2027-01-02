@@ -236,6 +236,19 @@ try {
   await ride('小狗'); assert.equal(await herd.page.inputValue('#nickname'), '豆豆'); await ride('小马'); assert.equal(await herd.page.inputValue('#nickname'), '棉花糖')
   assert.equal(await herd.page.locator('canvas.cat3d').count(), 1); assert.equal(await herd.page.locator('[data-absent]').count(), 0)
   await herd.page.close(); console.log('pony OK')
+  // And so does the rabbit. Of one colour it has no use for a second.
+  const burrow = await open({ data: { ...both.state.data, pet: 'cat' } }), hop = name => burrow.page.getByRole('button', { name, exact: true }).click(), dressed = () => burrow.page.locator('.card[aria-pressed=true]').allTextContents()
+  await hop('小兔子'); assert.equal(await burrow.page.inputValue('#nickname'), ''); assert.deepEqual(await dressed(), ['奶茶', '竖耳', '浅肚皮', '不戴'])
+  await burrow.page.waitForTimeout(150); assert.equal(await burrow.page.locator('canvas.still').count(), 13); await burrow.page.screenshot({ path: resolve(root, 'dist/cat3d/wardrobe-rabbit.png') })
+  await hop('雪团'); assert.deepEqual(await dressed(), ['雪团', '折一只', '纯色', '不戴']); assert.equal(await burrow.page.getByText('花纹颜色', { exact: true }).count(), 0, 'nothing has that colour now')
+  for (const part of ['灰蓝', '铃铛', '白爪子', '花纹颜色 #ecd3b4']) await hop(part)
+  assert.deepEqual(await dressed(), ['垂耳', '白爪子', '铃铛']); await burrow.page.fill('#nickname', '麻薯')
+  await burrow.page.locator('[type=submit]').click(); await burrow.page.waitForTimeout(300)
+  assert.deepEqual(['pet', 'rabbitName', 'rabbitEars', 'rabbitPattern', 'rabbitFur', 'rabbitAccent', 'rabbitCollar', 'dogName'].map(key => burrow.state.data[key]), ['rabbit', '麻薯', 'lop', 'tips', '#8797ab', '#ecd3b4', 'bell', '豆豆'])
+  for (let i = 0; i < 5; i++) await hop('随机搭配')
+  await hop('小狗'); assert.equal(await burrow.page.inputValue('#nickname'), '豆豆'); await hop('小兔子'); assert.equal(await burrow.page.inputValue('#nickname'), '麻薯')
+  assert.equal(await burrow.page.locator('canvas.cat3d').count(), 1); assert.equal(await burrow.page.locator('[data-absent]').count(), 0)
+  await burrow.page.close(); console.log('rabbit OK')
 
   // The graphics process restarts: the cat comes back in the coat of the draft, and new pictures can be drawn.
   const reset = await open()
@@ -285,7 +298,7 @@ try {
   console.log('view OK', await host.evaluate(() => window.size))
   await host.screenshot({ path: resolve(root, 'dist/cat3d/wardrobe-view.png') }); await host.close()
 
-  for (const locale of Object.keys(locales)) for (const [width, height, pet] of [[656, 620, 'cat'], [320, 900, 'cat'], [656, 620, 'dog'], [320, 900, 'dog'], [656, 620, 'fish'], [320, 900, 'fish'], [656, 620, 'lizard'], [320, 900, 'lizard'], [656, 620, 'owl'], [320, 900, 'owl'], [656, 620, 'turtle'], [320, 900, 'turtle'], [656, 620, 'sheep'], [390, 900, 'sheep'], [320, 900, 'sheep'], [656, 620, 'duck'], [390, 900, 'duck'], [320, 900, 'duck'], [656, 620, 'pony'], [390, 900, 'pony'], [320, 900, 'pony']]) {
+  for (const locale of Object.keys(locales)) for (const [width, height, pet] of [[656, 620, 'cat'], [320, 900, 'cat'], [656, 620, 'dog'], [320, 900, 'dog'], [656, 620, 'fish'], [320, 900, 'fish'], [656, 620, 'lizard'], [320, 900, 'lizard'], [656, 620, 'owl'], [320, 900, 'owl'], [656, 620, 'turtle'], [320, 900, 'turtle'], [656, 620, 'sheep'], [390, 900, 'sheep'], [320, 900, 'sheep'], [656, 620, 'duck'], [390, 900, 'duck'], [320, 900, 'duck'], [656, 620, 'pony'], [390, 900, 'pony'], [320, 900, 'pony'], [656, 620, 'rabbit'], [390, 900, 'rabbit'], [320, 900, 'rabbit']]) {
     const { page } = await open({ locale, width, height, data: { pet } })
     assert.equal(await page.locator('h1').textContent(), locales[locale].ui.pageTitle)
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), locale+' overflows')
