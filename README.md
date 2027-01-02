@@ -54,7 +54,7 @@ npm test          # 类型、构建、宠物生命周期、装扮页和 11 种�
 1. **身体**：新建 `cat3d/<宠物>.ts`，参照 `cat3d/dog.ts` 写出 `Animal`：头（`skull`，在头部空间里的外壳）、耳朵（`ear`，含点中判断 `hit`）、尾巴（`tail`）、姿势（`poses`，`sit`、`stand`、`sleep`、`held`、`fall` 等全套）、上色（`look`）和眼睛（`eye`）。`shader` 是整份着色器：和小猫差得不多就给 `sceneFs` 加一个宏，像小狗的 `#define DOG`；差得多就像小蜥蜴那样自己写一份。嘴会张开的加 `jaw`。尾巴节数、手、头上的刺和舌头也都在 `Animal` 里，见 `lizard.ts`。
 2. **动作**：`moves` 给出这只宠物的反应、问候、任务姿势和庆祝。参照 `cat3d/dogClips.ts` 和 `cat3d/dogTasks.ts`，没写的沿用小猫的。
 3. **装扮和保存**：在 `profile.ts` 的 `pets` 里加上它，自己的字段加前缀（像 `dogName`、`dogFur`），小猫的字段保持原名，老用户升级后不受影响。`ghost.json` 里 `pet_profile` 的 `patch` 也要列出新字段。名字和项圈存在哪写进 `fields`，身体登记到 `cat3d/animals.ts`，漏了类型检查会报错。装扮页在 `cat3d/Wardrobe.tsx`，文案在 `locales.json`，11 种语言都要有。
-4. **清单不要动的地方**：聊天里的点击区 `hitArea` 和右键菜单 `menu` 改了会让所有人重新授权，所以新宠物沿用小猫的。
+4. **清单不要动的地方**：聊天里的点击区 `hitArea` 是所有宠物共用的一份，按九种宠物和蓝鲸在聊天里的轮廓取的。改动它，或者增减右键菜单项，每个人更新时都要重新确认一次，所以新宠物尽量长在这个范围里。只改菜单文字不用确认。
 5. **检查**：`node tests/sameCat.mjs <改之前的 pet.html>`（`PET=dog` 比小狗）确认猫狗一个像素都没变；照 `tests/dogs.mjs` 和 `tests/pets.mjs` 给新宠物做逐帧检查和总览图；`node tests/cat3dPerf.mjs` 看帧数和 CPU。
 
 ## 互动场景
@@ -108,7 +108,7 @@ npm test          # 类型、构建、宠物生命周期、装扮页和 11 种�
 | 拎起 | 四腿垂着划动，眼睛看你。松手直接落下，不像小猫那样会扒墙 |
 | 自己待着 | 后腿挠耳朵、抖毛、舔鼻子、刨窝、伸懒腰 |
 
-聊天里的点击区由清单的 `hitArea` 决定，改动它会让所有人重新授权，所以沿用小猫的。垂耳伸出去的一小截点不到，点靠近头的那半边。框内的耳朵和尾巴按狗的外形判断。
+聊天里的点击区和别的宠物共用一份，耳朵和尾巴伸得最远的一小截点不到。框内的耳朵和尾巴按狗的外形判断。
 
 ## 小鱼和蓝鲸
 
@@ -128,12 +128,12 @@ npm test          # 类型、构建、宠物生命周期、装扮页和 11 种�
 - 鱼没有腿和脖子，不用猫狗的骨架。`cat3d/fish.ts` 是身体、鳍、花纹和上色，一道波从头传到鳍尖。`cat3d/fishMoves.ts` 是动作表，每个动作是叠在泳姿上的一组数。`cat3d/fishStage.ts` 是它的舞台，回应的调用和 `stage.ts` 一样，所以计时、拎放和任务判断不用改。`cat3d/stages.ts` 在换宠物时换舞台。着色器只在 `FISH` 处分开。
 - 歇着时画面没变就不重画，只为眨眼醒来。改动时用 `PET=fish node tests/cat3dPerf.mjs` 看 CPU。
 - 随机搭配时蓝鲸总是整套出现，自己选可以混搭。加一种体型、尾巴、背鳍、特征或花纹要改 `fish.ts`、`profile.ts`、`ghost.json` 和 `locales.json`。
-- 点击区沿用小猫的，所以鱼头和鱼尾伸出去的部分点不到。
+- 点击区和别的宠物共用一份。小鱼基本都点得到，蓝鲸比点击区大，头尾两端和喷出的水点不到。
 - `node tests/fish.mjs` 用正式包的聊天页检查换宠物、干活、点击、拎放、睡着和没有 WebGL。`node tests/fishActs.mjs` 检查所有外形搭配的网格，再按 60 Hz 逐帧检查每种鱼的每个动作有没有跳帧、出框，结束后有没有回到原位，后面加名字（如 `whale`）只查一种。
 
 ## 小蜥蜴
 
-计时和触发方式也跟小猫一样，不加右键菜单，点击区沿用小猫的，所以不用重新授权。
+计时和触发方式也跟小猫一样，不加右键菜单，点击区和别的宠物共用一份。
 
 装扮页先选品种：变色龙（头盔、圆瞳、锯齿冠、卷尾）、守宫（圆头、竖瞳、光滑、胖尾、豹纹）或鬃狮蜥（刺须、圆瞳、背刺、长尖尾、环纹）。眼睛都是大眼睛，瞳孔只分圆瞳和竖瞳，大小不用设，跟着情绪变：吓一跳、被拎起来时缩成一点，盯住东西时变窄，好奇、扑到、等你时放大。选完还能逐项换头型、瞳孔、背脊、尾巴、花纹（纯色、斑点、环纹、豹纹），以及身体、肚皮、斑纹、眼睛、瞳孔五种颜色，随意混搭。选纯色时不显示斑纹颜色。
 
@@ -160,7 +160,7 @@ npm test          # 类型、构建、宠物生命周期、装扮页和 11 种�
 
 ## 小猫头鹰
 
-计时和触发方式跟小猫一样，不加右键菜单，点击区沿用小猫的，所以不用重新授权。它没有项圈。
+计时和触发方式跟小猫一样，不加右键菜单，点击区和别的宠物共用一份。它没有项圈。
 
 装扮页先选品种：角鸮（长耳羽、双圆脸、水滴）、仓鸮（没有耳羽、圆脸、小点）或雪鸮（没有耳羽、双圆脸、月牙）。选完还能逐项换耳羽（短、长、没有）、脸型、花纹（纯色、水滴、月牙、小点），以及羽毛、肚皮、斑纹、眼睛、喙和脚五种颜色，随意混搭。七组配色（`owlPaints`）是整套配好的，随机搭配会整组用。自选的斑纹颜色和肚皮太接近时会自动加深或提亮，花纹不会消失；羽毛和肚皮一样浅时，交界处稍微深一点。
 
@@ -204,7 +204,7 @@ npm test          # 类型、构建、宠物生命周期、装扮页和 11 种�
 
 ## 小羊
 
-一团毛茸茸的云，四条短腿，一张光滑的圆脸。和猫狗共用骨架，计时和触发方式也一样，不加右键菜单，点击区沿用小猫的，所以不用重新授权。猫狗歇着时坐着，它站着，睡觉时四脚跪下来缩成一团毛。
+一团毛茸茸的云，四条短腿，一张光滑的圆脸。和猫狗共用骨架，计时和触发方式也一样，不加右键菜单，点击区和别的宠物共用一份。猫狗歇着时坐着，它站着，睡觉时四脚跪下来缩成一团毛。
 
 装扮页有六套预设，也能逐项换羊角（没有、小角、盘角）、毛色、脸和腿的颜色、项圈。角的颜色不用选，从浅象牙、琥珀、深棕里自动挑和毛、脸反差最大的。
 
@@ -226,7 +226,7 @@ npm test          # 类型、构建、宠物生命周期、装扮页和 11 种�
 
 ## 小鸭
 
-计时和触发方式跟小猫一样，不加右键菜单，点击区沿用小猫的，所以不用重新授权。
+计时和触发方式跟小猫一样，不加右键菜单，点击区和别的宠物共用一份。
 
 装扮页先选现成款：小黄团、池塘绅士、雪球、晴天懵懵、可可栗、夜航员、蜜桃、葡萄。选完还能逐项换头顶毛（光头、弯毛、竖毛）、嘴（小圆嘴、宽扁嘴）、眼睛（圆眼、豆豆眼、慵懒眼、呆眼）、花纹（纯色、浅肚皮、深头顶、白颈环），以及身体、花纹和头顶毛、嘴和脚三种颜色，随意混搭。没有花纹也没有头顶毛时不显示那一种颜色。小鸭不戴项圈。
 
@@ -282,7 +282,7 @@ npm test          # 类型、构建、宠物生命周期、装扮页和 11 种�
 
 插件通过顶层 `settingsHtml` 嵌入装扮页。详情页通过同源 `/kv` 读写原实例顶层的 `nickname`、`fur`、`eyes`、`pattern`、`collar`。`pet` 是现在养的（`cat`、`dog`、`fish`、`lizard`、`owl`、`turtle`、`sheep`、`duck` 或 `pony`，没存过就是猫），小狗用自己的 `dogName`、`dogEars`、`dogTail`、`dogHair`、`dogPattern`、`dogFur`、`dogAccent`、`dogCollar`，小鱼用 `fishName`、`fishBody`、`fishEyes`、`fishTail`、`fishFin`、`fishExtra`、`fishPattern`、`fishColor`、`fishAccent`、`fishTrim`，小蜥蜴用 `lizardName`、`lizardHead`、`lizardEyes`、`lizardBack`、`lizardTail`、`lizardPattern`、`lizardSkin`、`lizardBelly`、`lizardMark`、`lizardIris`、`lizardPupil`、`lizardCollar`，小猫头鹰用 `owlName`、`owlEars`、`owlFace`、`owlPattern`、`owlFeather`、`owlBelly`、`owlMark`、`owlIris`、`owlBeak`，小乌龟用 `turtleName`、`turtleHead`、`turtleBack`、`turtleTail`、`turtlePattern`、`turtleSkin`、`turtleBelly`、`turtleShell`、`turtleMark`、`turtleRim`、`turtleHorn`、`turtleCollar`，小羊用 `sheepName`、`sheepHorns`、`sheepWool`、`sheepFace`、`sheepCollar`，小鸭用 `duckName`、`duckHair`、`duckBill`、`duckEyes`、`duckPattern`、`duckFeather`、`duckMark`、`duckBeak`，小马用 `ponyName`、`ponyHorn`、`ponyMane`、`ponyTail`、`ponyPattern`、`ponyCoat`、`ponyHair`、`ponyTip`、`ponyCollar`。PUT 会替换整份数据，因此写入前重读并合并改动字段。读取失败时禁用保存，保存失败保留草稿。多个页面同时写入同一字段可能相互覆盖。
 
-聊天宠物使用页面私有工具 `pet_profile`，让宠物和右键装扮页访问同一份实例数据。除上述各项外，宠物在收到主动拖放的落地确认后，保存相对位置 petPerch.ratio 和用于丢弃旧请求的时间戳 at。早上伸过懒腰后，再存一个当天日期 petMorning（如 `Fri Dec 25 2026`），每天覆盖，不记录时刻和其他行为。工具对模型不可见。插件不请求网络、文件或聊天正文权限。空配置直接渲染无名黑猫，SDK 连接后读取外观，可见时每 5 秒刷新，悬停也会触发刷新。悬停时不显示名字。右键菜单只有一项「Cindy Pet」，打开装扮页。
+聊天宠物使用页面私有工具 `pet_profile`，让宠物和右键装扮页访问同一份实例数据。除上述各项外，宠物在收到主动拖放的落地确认后，保存相对位置 petPerch.ratio 和用于丢弃旧请求的时间戳 at。早上伸过懒腰后，再存一个当天日期 petMorning（如 `Fri Dec 25 2026`），每天覆盖，不记录时刻和其他行为。工具对模型不可见。插件不请求网络、文件或聊天正文权限。空配置直接渲染无名黑猫，SDK 连接后读取外观，可见时每 5 秒刷新，悬停也会触发刷新。悬停时不显示名字。右键菜单只有一项「换宠物和装扮 · Customize」，打开装扮页。宿主不翻译菜单项，所以中英写在一起。
 
 [挂载协议](https://github.com/makecindy/cindy/blob/59ac8f8fd2b00bb0ba69cc447acd696a03ec24b0/apps/desktop/resources/system-skills/cindy-plugin-creator/references/plugin-host-ui.md) 来自 Cindy #19766。聊天画布为 88 × 84 CSS 像素，宠物本体按 38 × 37 的盒子定位，底部预留 24 像素给下垂的尾巴与后腿，该区域允许点击穿透。只接收父窗口的 v1 宠物事件，收到布局后再处理互动。视线只跟随宿主转发的聊天区指针或预览内指针。页面隐藏时停绘并暂停刷新，释放时移除监听与渲染内容。
 

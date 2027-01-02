@@ -65,13 +65,12 @@ assert(api.getApprovedGhostHostUi(next).composerPet)
 assert(!api.getApprovedGhostHostUi({...next,enabled:false}))
 if (process.argv.includes('--electron')) process.exit(0)
 if(process.argv.includes('--perch')){
-  // dev.13 removed two menu commands. Cindy compares the entire menu for
-  // consent, so check the actual installed predecessor, including its icon.
+  // 0.8.0 widened the hit area, which Cindy counts as part of the chat pet. That one grant is all an update asks for.
   for(const file of ['manifest-dev14.json','manifest-0.1.4.json','manifest-0.2.0.json']){
     const prior=installed(load(resolve(import.meta.dirname,file)))
     prior.approvedComposerPet=api.composerPetApproval(prior.manifest.mcpApps.host)
-    assert.equal(api.evaluateGhostInstallConsent(prior,next.manifest),null)
-    console.log(prior.manifest.version,'→',next.manifest.version,'no new grants')
+    assert.deepEqual(api.evaluateGhostInstallConsent(prior,next.manifest).added.map(x=>x.key),['ui:host:composerPet'])
+    console.log(prior.manifest.version,'→',next.manifest.version,'asks for the chat pet again')
   }
 }
 const renderer=resolve(src,'renderer')

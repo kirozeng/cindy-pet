@@ -5,14 +5,16 @@ import { cp, readFile, rm, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { profile } from './profile.ts'
 import { parsePerch } from './perch.ts'
+import manifest from './ghost.json' with { type: 'json' }
 
 const from = resolve(import.meta.dirname, 'dist/official'), to = resolve(import.meta.dirname, 'dist/trial')
-const version = '0.7.0-trial.1', suffix = { en: ' Trial', 'zh-CN': ' 试用版', ja: ' 試用版', ko: ' 체험판' }
+// The last number goes up with every trial package that gets installed.
+const version = manifest.version + '-trial.2', suffix = { en: ' Trial', 'zh-CN': ' 试用版', ja: ' 試用版', ko: ' 체험판' }
 await rm(to, { recursive: true, force: true })
 await cp(from, to, { recursive: true })
 for (const file of ['LICENSE', 'NOTICE']) await cp(resolve(import.meta.dirname, file), resolve(to, file))
 const json = async (file, change) => { const data = JSON.parse(await readFile(resolve(to, file), 'utf8')); change(data); await writeFile(resolve(to, file), JSON.stringify(data, null, 2)+'\n') }
-await json('ghost.json', m => { m.id = 'cindy-pet-trial'; m.name += suffix.en; m.version = version; for (const v of m.mcpApps.host.views) v.title = m.name; for (const item of m.mcpApps.host.composerPet.menu) item.title = m.name })
+await json('ghost.json', m => { m.id = 'cindy-pet-trial'; m.name += suffix.en; m.version = version; for (const v of m.mcpApps.host.views) v.title = m.name })
 for (const [locale, text] of Object.entries(suffix)) await json(`locales/${locale}.json`, l => { l.name += text })
 if (process.argv[2]) {
   // The cat begins as it looked and sat in the published plugin. Only while nothing is saved yet.
